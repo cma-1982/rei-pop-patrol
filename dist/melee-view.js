@@ -9,6 +9,15 @@ export const MELEE_WEAPONS=Object.freeze([
 export function chooseMelee(random=Math.random){return MELEE_WEAPONS[Math.min(3,Math.max(0,Math.floor(random()*4)))]}
 export const MELEE_DURATION=.56;
 
+
+const POSES={
+ chainsaw:[[.6,-.35,-.95,-.05,-.35,.1],[.7,-.25,-.9,-.05,-.5,.1],[.12,-.3,-1.15,-.1,.9,-.15],[.55,-.8,-.95,-.1,.3,0]],
+ drill:[[.48,-.42,-.9,0,.1,0],[.5,-.4,-.78,0,.1,0],[.07,-.23,-1.3,0,0,0],[.48,-.8,-.9,0,.1,0]],
+ hammer:[[.45,-.42,-1,.15,.15,0],[.45,-.12,-.95,.35,.1,0],[.14,-.34,-1.2,-1.05,.1,.06],[.45,-.85,-1,-.2,.15,0]],
+ circular:[[.6,-.38,-.95,0,-.3,0],[.67,-.28,-.9,0,-.4,.1],[.1,-.3,-1.17,0,.6,-.2],[.55,-.8,-.95,0,.25,0]]
+};
+export function sampleMeleePose(id,p){const points=POSES[id],times=[0,.18,.52,1];p=T.MathUtils.clamp(p,0,1);let i=0;while(i<2&&p>times[i+1])i++;const t=(p-times[i])/(times[i+1]-times[i]),f=t*t*(3-2*t),a=points[i],b=points[i+1],v=a.map((n,k)=>T.MathUtils.lerp(n,b[k],f));return{position:v.slice(0,3),rotation:v.slice(3)}}
+
 // Camera-attached view model. No player body is placed in the world.
 export function createMeleeView(camera){
  const root=new T.Group();root.name='melee-arm';root.scale.setScalar(.7);root.visible=false;camera.add(root);
@@ -45,10 +54,8 @@ export function createMeleeView(camera){
  function start(spec){reset();current=spec;remaining=MELEE_DURATION;models.get(spec.id).visible=true;root.visible=true;update(0,'playing')}
  function update(dt,state){
  if(state==='paused')return;if(state!=='playing'){reset();return}remaining=Math.max(0,remaining-dt);root.visible=remaining>0;if(!root.visible)return;
- const p=1-remaining/MELEE_DURATION,swing=Math.sin(p*Math.PI),retract=Math.max(0,(p-.62)/.38);spinTime+=dt;
- root.position.set(.46-.35*swing,-.45+.18*swing-.4*retract,-1.1-.15*swing);root.rotation.set(-.12+.12*swing,.48-.3*swing,-.15-.45*swing);
- if(current.id==='hammer'){root.position.y=-.35+.18*Math.cos(p*Math.PI*2)-.4*retract;root.rotation.x=-.55+1.4*swing;root.rotation.z=-.5+.9*swing;}
- if(current.id==='drill'){root.position.z=-1-.4*swing;root.position.x=.4-.12*swing;parts.drill.rotation.z=spinTime*60;}
+ const p=1-remaining/MELEE_DURATION,pose=sampleMeleePose(current.id,p);spinTime+=dt;root.position.fromArray(pose.position);root.rotation.set(...pose.rotation);
+ if(current.id==='drill')parts.drill.rotation.z=spinTime*60;
  if(current.id==='circular')parts.circular.rotation.x=spinTime*48;
  if(current.id==='chainsaw'){root.position.y+=Math.sin(spinTime*115)*.006;parts.chainsaw.forEach((tooth,i)=>{const a=i/20*Math.PI*2+spinTime*30;tooth.position.set(.04,.075+Math.sin(a)*.14,-.77+Math.cos(a)*.36);tooth.rotation.x=-a})}
  }

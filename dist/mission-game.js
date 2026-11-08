@@ -2,18 +2,22 @@ import {T,scene,camera,renderer,obstacles,worldBlockers,box,ball,cyl,mat} from '
 import {createNavigator} from './navigation.js';
 import {createPortrait} from './portrait-simple.js';
 import {createAudio} from './audio.js';
+import {createFingerView} from './finger-view.js';
+import {spreadDirection,advanceProjectile} from './ballistics.js';
+import {createDestructibles} from './destructibles.js';
 import {createMeleeView,chooseMelee,MELEE_DURATION} from './melee-view.js';
 
 const $=id=>document.getElementById(id),nav=createNavigator(obstacles),portrait=createPortrait($('reiPortrait'),$('portraitState')),audio=createAudio($('sound'));
+const fingerView=createFingerView(camera);let missileCharge=0,missileCooldown=0;
 const meleeView=createMeleeView(camera);scene.add(camera);
-let meleeWeapon=null;
+let meleeWeapon=null,pendingMelee=null,projectiles=[],bloom=0;
 const player={position:new T.Vector3(0,0,17)},ray=new T.Raycaster(),clock=new T.Clock(),up=new T.Vector3(0,1,0);
 const radio=new T.Vector3(0,0,12),exitPoint=new T.Vector3(0,0,21);
 let state='intro',stage='search',enemies=[],survivors=[],effects=[],pickups=[],keys={},mouseDown=false,dragLook=false,pointerFallback=false;
 let yaw=0,pitch=0,hp=100,ammo=18,kills=0,headshots=0,rescued=0,elapsed=0,missionTime=0,hold=0,extractHold=0;
 let shotTimer=0,reloadTimer=0,meleeTimer=0,meleeAnim=0,hurtTimer=0,groundY=0,vertical=0,hitTimer=0,hitStop=0,recoil=0,shake=0;
 let waveTimer=18,toastTimer=0,interactProgress=0,isMoving=false,isRunning=false,portraitEvent='',portraitEventTimer=0,turn=0,reducedMotion=false,hudTimer=0;
-const ENEMY_TYPES={walker:{hp:2,speed:1.2,damage:12,windup:.85,color:'#b3ce91',shirt:'#c9a1c4',label:'WALKER'},runner:{hp:1.5,speed:2.35,damage:9,windup:.65,color:'#9bd2bd',shirt:'#eca26c',label:'RUNNER'},heavy:{hp:5,speed:.9,damage:20,windup:1.1,color:'#b4a2d5',shirt:'#7893ae',label:'HEAVY'}};
+const ENEMY_TYPES={walker:{hp:2,speed:1.2,damage:12,windup:.85,color:'#b3ce91',shirt:'#c9a1c4',label:'WALKER'},runner:{hp:1.5,speed:2.35,damage:9,windup:.65,color:'#9bd2bd',shirt:'#eca26c',label:'RUNNER'},heavy:{hp:5,speed:.9,damage:20,windup:1.1,color:'#b4a2d5',shirt:'#7893ae',label:'HEAVY'},flanker:{hp:2,speed:1.95,damage:10,windup:.7,color:'#cfb2db',shirt:'#ad739e',label:'FLANKER'},spitter:{hp:2,speed:1.35,damage:8,windup:1.05,color:'#bee098',shirt:'#83a663',label:'SPITTER'},charger:{hp:3,speed:1.35,damage:17,windup:.95,color:'#d7ae94',shirt:'#ca7968',label:'CHARGER'}};
 
 function body(color,shirt,civilian=false){
  const g=new T.Group();box(g,.62,.7,.36,shirt,0,1.16,0);box(g,.6,.16,.4,'#495a70',0,.78,0);box(g,.56,.54,.49,color,0,1.82,0);
@@ -29,6 +33,7 @@ const antenna=new T.Group();scene.add(antenna);box(antenna,.8,.7,.6,'#608f9d',2.
 const exitLight=new T.PointLight('#a4eccc',8,9,1.3);exitLight.position.set(0,3,21);scene.add(exitLight);
 const scanLight=new T.PointLight('#9ddfd7',5,8,1.3);scene.add(scanLight);
 
+const props=createDestructibles(scene,obstacles,worldBlockers,p=>audio.play(p.kind==='crate'?'wood_hit':'metal_hit'),(p,point)=>{burst(point,p.kind==='crate'?'b9915d':'82abb0',20);audio.play(p.kind==='crate'?'wood_break':'metal_break');for(const actor of [...enemies,...survivors]){actor.path=[];actor.repath=0}notify(p.kind==='crate'?'木箱を破壊。通路を確保しました。':'ゴミ箱を破壊。通路を確保しました。')});
 function notify(text,duration=2.5){$('toast').textContent=text;$('toast').style.opacity=1;toastTimer=duration}
 function eventPortrait(kind){portraitEvent=kind;portraitEventTimer=1.3}
 function disposeObject(g){scene.remove(g);g.traverse(m=>{if(m.geometry)m.geometry.dispose();if(m.userData.ownMaterial)m.material.dispose()})}
@@ -43,48 +48,75 @@ function setCamera(){
 }
 function spawnEnemy(x,z,type='walker'){
  const spec=ENEMY_TYPES[type],g=body(spec.color,spec.shirt);g.position.set(x,0,z);nav.resolve(g.position,.55);
+ if(type==='flanker'){g.scale.set(1,.95,1);for(const side of [-1,1])box(g,.14,.14,.05,'#edcef1',side*.25,1.93,-.27)}if(type==='spitter'){ball(g,.18,'#68864c',0,1.69,-.28,1,.75,.8);box(g,.12,.15,.04,'#dff5a4',0,1.7,-.43)}if(type==='charger'){box(g,.78,.19,.46,'#f6b072',0,1.5,0);for(const side of [-1,1])box(g,.08,.22,.1,'#ead6b3',side*.22,2.18,0)}
  if(type==='runner')box(g,.66,.13,.4,'#ffca7d',0,1.51,0);if(type==='heavy'){g.scale.set(1.15,1.12,1.15);box(g,.79,.19,.48,'#536780',0,1.38,0)}
- const e={g,type,...spec,maxHp:spec.hp,stun:0,windupLeft:0,cooldown:1,attackTarget:null,path:[],repath:0,phase:Math.random()*6};
+ const e={g,type,...spec,maxHp:spec.hp,stun:0,windupLeft:0,cooldown:1,attackTarget:null,path:[],repath:0,phase:Math.random()*6,flankSign:Math.random()<.5?-1:1,chargeLeft:0,chargeDir:null,chargeHit:false};
  e.warning=ring(g.position,'#ffad6d',1.12);e.warning.visible=false;e.warning.userData.ownMaterial=true;
  enemies.push(e);return e;
 }
-function spawnGroup(count){for(let i=0;i<count&&enemies.length<12;i++){const a=Math.random()*Math.PI*2;let x=Math.cos(a)*21,z=Math.sin(a)*21;if(Math.hypot(x-player.position.x,z-player.position.z)<9){x=-x;z=-z}spawnEnemy(x,z,missionTime>45&&i%3===0?'heavy':i%2?'runner':'walker')}}
+function spawnGroup(count){for(let i=0;i<count&&enemies.length<12;i++){const a=Math.random()*Math.PI*2;let x=Math.cos(a)*21,z=Math.sin(a)*21;if(Math.hypot(x-player.position.x,z-player.position.z)<9){x=-x;z=-z}spawnEnemy(x,z,['walker','runner','flanker','spitter','charger',...(missionTime>35?['heavy']:[])][Math.floor(Math.random()*(missionTime>35?6:5))])}}
 function spawnSurvivors(){for(const [i,x,z] of [[0,-11,-13],[1,11,-13]]){const g=body('#ffe2bd',i?'#a6c9dd':'#e4c393',true);g.position.set(x,0,z);const marker=ring(g.position,'#b7f7dc',1.15);survivors.push({g,hp:100,rescued:false,arrived:false,path:[],repath:0,marker,name:i?'ユイ':'ハル',hurt:0,phase:i})}}
 function spawnPickups(){for(const [x,z] of [[-4,1],[15,4],[-14,-4]]){const g=new T.Group();scene.add(g);box(g,.5,.38,.32,'#e8efe8',0,.3,0);box(g,.3,.09,.035,'#79cbb4',0,.3,-.18);box(g,.09,.27,.035,'#79cbb4',0,.3,-.18);g.position.set(x,0,z);pickups.push(g)}}
 function begin(){
- for(const e of enemies){disposeObject(e.g);disposeObject(e.warning)}for(const s of survivors){disposeObject(s.g);disposeObject(s.marker)}for(const p of pickups)disposeObject(p);clearEffects();
+ for(const e of enemies){disposeObject(e.g);disposeObject(e.warning)}for(const s of survivors){disposeObject(s.g);disposeObject(s.marker)}for(const p of pickups)disposeObject(p);clearEffects();for(const b of projectiles)disposeObject(b.mesh);projectiles=[];pendingMelee=null;bloom=0;missileCharge=0;missileCooldown=0;fingerView.reset();props.reset();
  enemies=[];survivors=[];pickups=[];keys={};hp=100;ammo=18;kills=0;headshots=0;rescued=0;missionTime=0;hold=0;extractHold=0;interactProgress=0;
  shotTimer=0;reloadTimer=0;meleeTimer=0;meleeAnim=0;hurtTimer=0;hitStop=0;groundY=0;vertical=0;recoil=0;shake=0;hitTimer=0;portraitEventTimer=0;waveTimer=18;mouseDown=false;dragLook=false;yaw=0;pitch=0;
  meleeView.reset();meleeWeapon=null;state='playing';stage='search';player.position.set(0,0,17);$('intro').hidden=true;$('pause').hidden=true;$('end').hidden=true;$('crosshair').style.display='block';$('interactPrompt').hidden=true;
- spawnSurvivors();spawnPickups();for(const [x,z,type] of [[-6,-6,'walker'],[5,-7,'walker'],[-15,-17,'walker'],[15,-17,'walker'],[-18,4,'runner'],[18,3,'walker']])spawnEnemy(x,z,type);
+ spawnSurvivors();spawnPickups();for(const [x,z,type] of [[-6,-6,'walker'],[5,-7,'walker'],[-15,-17,'walker'],[15,-17,'walker'],[-18,4,'runner'],[18,3,'flanker'],[13,-4,'spitter'],[-12,-3,'charger']])spawnEnemy(x,z,type);
  audio.unlock();setCamera();notify('F長押しで生存者を救助。まずは2人の反応地点へ。',4);updateHUD();lock();
 }
 function lock(){if(pointerFallback)return;try{const p=renderer.domElement.requestPointerLock?.();if(!p&& !renderer.domElement.requestPointerLock){pointerFallback=true;return}p?.catch(()=>{pointerFallback=true;notify('左ドラッグで視点操作 / Eで近接 / Fで救助',4)})}catch{pointerFallback=true}}
 function pause(){if(state!=='playing')return;state='paused';mouseDown=false;dragLook=false;keys={};$('pause').hidden=false;$('crosshair').style.display='none';document.exitPointerLock?.();updateHUD()}
 function finish(win,reason=''){
- meleeView.reset();state=win?'won':'lost';mouseDown=false;dragLook=false;keys={};$('end').hidden=false;$('pause').hidden=true;$('crosshair').style.display='none';$('interactPrompt').hidden=true;
+ fingerView.reset();pendingMelee=null;for(const b of projectiles)disposeObject(b.mesh);projectiles=[];meleeView.reset();state=win?'won':'lost';mouseDown=false;dragLook=false;keys={};$('end').hidden=false;$('pause').hidden=true;$('crosshair').style.display='none';$('interactPrompt').hidden=true;
  $('endtag').textContent=win?'HUMANITY RESCUE / COMPLETE':'MISSION / FAILED';$('endtitle').textContent=win?'2人の未来を、救いました。':'もう一度、救いに行きます。';
  const time=`${Math.floor(missionTime/60)}分${Math.floor(missionTime%60)}秒`;$('endtext').textContent=win?`救助 2/2 · 討伐 ${kills} · HEADSHOT ${headshots} · ${time}。人類救済作戦、完了。`:`${reason} 討伐 ${kills} · 救助 ${rescued}/2。`;
  audio.play(win?'win':'lose');document.exitPointerLock?.();updateHUD();
 }
 function hurtPlayer(amount,source){if(hurtTimer>0||state!=='playing')return;hp=Math.max(0,hp-amount);hurtTimer=.65;shake=.035;$('damage').style.opacity=.65;audio.play('hurt');notify(source||'接触を検出。距離を取ってください。');if(hp<=0)finish(false,'機体のHPがなくなりました。');updateHUD()}
 function reload(){if(state!=='playing'||reloadTimer>0||ammo===18)return;reloadTimer=1.35;audio.play('reload');notify('エネルギー充填中。近接攻撃は使用できます。');updateHUD()}
-function damageEnemy(e,amount,dir,head=false){
+function damageEnemy(e,amount,dir,head=false,source='normal'){
  if(!enemies.includes(e))return;e.hp-=amount;e.stun=.28;e.windupLeft=0;e.warning.visible=false;audio.play(head?'head':'hit');hitStop=.035;shake=reducedMotion?0:.009;flashText(head?`${amount} / HEADSHOT`:`${amount} / HIT`,head);burst(e.g.position.clone().add(new T.Vector3(0,head?1.9:1.2,0)),head?'ffda91':'9eead4',head?14:8);
  if(head){headshots++;eventPortrait('headshot')}const knocked=e.g.position.clone().addScaledVector(dir,.3);nav.resolve(knocked,.48);e.g.position.copy(knocked);
- if(e.hp<=0){burst(e.g.position.clone().add(new T.Vector3(0,1,0)),'b5d9cc',16);disposeObject(e.g);disposeObject(e.warning);enemies.splice(enemies.indexOf(e),1);kills++;audio.play('kill')}updateHUD();
+ if(e.hp<=0){burst(e.g.position.clone().add(new T.Vector3(0,1,0)),'b5d9cc',16);disposeObject(e.g);disposeObject(e.warning);enemies.splice(enemies.indexOf(e),1);kills++;const oldCharge=missileCharge;missileCharge=Math.min(100,missileCharge+(source==='missile'?5:20));if(oldCharge<100&&missileCharge===100){audio.play('ready');notify('足立ミサイル充填完了。Qキーで発射できます。',3)}audio.play('kill')}updateHUD();
 }
-function shoot(){
- if(state!=='playing'||shotTimer>0||reloadTimer>0||meleeAnim>0)return;if(ammo<=0){reload();return}setCamera();ammo--;shotTimer=.17;recoil=.028;audio.play('shot');ray.setFromCamera(new T.Vector2(0,0),camera);
- const origin=ray.ray.origin,dir=ray.ray.direction,out=new T.Vector3();let nearest=65,victim=null,isHead=false;
- for(const e of enemies){const p=e.g.position,k=e.g.scale.y,bodyBox=new T.Box3(p.clone().add(new T.Vector3(-.43,.1,-.34)),p.clone().add(new T.Vector3(.43,1.55,.34).multiplyScalar(k)));if(ray.ray.intersectBox(bodyBox,out)){const d=origin.distanceTo(out);if(d<nearest){nearest=d;victim=e;isHead=false}}if(ray.ray.intersectSphere(new T.Sphere(p.clone().add(new T.Vector3(0,1.84*k,0)),.34*k),out)){const d=origin.distanceTo(out);if(d<nearest){nearest=d;victim=e;isHead=true}}}
- const cover=ray.intersectObjects(worldBlockers);if(cover.length&&cover[0].distance<nearest){nearest=cover[0].distance;victim=null}const end=origin.clone().addScaledVector(dir,nearest),start=origin.clone().addScaledVector(dir,.35).add(new T.Vector3(.08,-.07,0));
- const line=new T.Line(new T.BufferGeometry().setFromPoints([start,end]),new T.LineBasicMaterial({color:'#fff0a1',transparent:true,opacity:.9}));line.userData.ownMaterial=true;scene.add(line);effects.push({m:line,life:.06,maxLife:.06});if(victim)damageEnemy(victim,isHead?3:1,dir,isHead);else if(nearest<65)burst(end,'b3c8d3',4);updateHUD();
+function getSpread(){return .0015+(isMoving?.0055:0)+(isRunning?.008:0)+(groundY>.1?.012:0)+bloom*.012}
+function makeProjectile(position,velocity,owner='player',target=null){const mesh=new T.Line(new T.BufferGeometry().setFromPoints([position,position]),new T.LineBasicMaterial({color:owner==='player'?'#fff1a6':'#bcf46c',transparent:true,opacity:.92}));mesh.userData.ownMaterial=true;scene.add(mesh);const b={position:position.clone(),velocity:velocity.clone(),gravity:owner==='player'?5:0,life:owner==='player'?2:2.4,owner,target,mesh};if(owner!=='player'){const orb=ball(mesh,.11,'#bce883',0,0,0);orb.material=new T.MeshBasicMaterial({color:'#c9fa7f'});orb.userData.ownMaterial=true;b.orb=orb}projectiles.push(b);return b}
+function traceProjectile(origin,dir,distance,b){
+ const r=new T.Raycaster(origin,dir,0,distance),out=new T.Vector3();let best=null,nearest=distance+.001;const cover=r.intersectObjects(worldBlockers);if(cover.length){const hit=cover[0];nearest=hit.distance;best={point:hit.point.clone(),prop:hit.object.userData.destructible,cover:true}}
+ function boxHit(box,info){if(r.ray.intersectBox(box,out)){const d=origin.distanceTo(out);if(d<=distance&&d<nearest){nearest=d;best={...info,point:out.clone()}}}}
+ if(b.owner==='player'||b.owner==='missile'){for(const e of enemies){const p=e.g.position,k=e.g.scale.y;boxHit(new T.Box3(p.clone().add(new T.Vector3(-.43*k,.1,-.34*k)),p.clone().add(new T.Vector3(.43*k,1.55*k,.34*k))),{enemy:e,head:false});if(r.ray.intersectSphere(new T.Sphere(p.clone().add(new T.Vector3(0,1.84*k,0)),.34*k),out)){const d=origin.distanceTo(out);if(d<=distance&&d<nearest){nearest=d;best={point:out.clone(),enemy:e,head:true}}}}}
+ else{const pp=player.position.clone().add(new T.Vector3(0,groundY,0));boxHit(new T.Box3(pp.clone().add(new T.Vector3(-.43,.2,-.43)),pp.clone().add(new T.Vector3(.43,1.85,.43))),{player:true});for(const s of survivors)if(s.rescued)boxHit(new T.Box3(s.g.position.clone().add(new T.Vector3(-.4,.1,-.4)),s.g.position.clone().add(new T.Vector3(.4,2.1,.4))),{survivor:s})}return best;
 }
-function melee(){
- if(state!=='playing'||meleeTimer>0)return;meleeTimer=.75;meleeAnim=MELEE_DURATION;mouseDown=false;meleeWeapon=chooseMelee();meleeView.start(meleeWeapon);audio.play(meleeWeapon.sound);const forward=new T.Vector3(0,0,-1).applyAxisAngle(up,yaw),origin=player.position.clone().add(new T.Vector3(0,1.1,0));
- for(const e of [...enemies]){const d=e.g.position.clone().sub(player.position);d.y=0;const distance=d.length();if(distance>2.6)continue;d.normalize();if(distance>.2&&d.dot(forward)<.15)continue;const sight=new T.Raycaster(origin,d,0,Math.max(0,distance-.4));if(!sight.intersectObjects(worldBlockers).length)damageEnemy(e,2,d)}updateHUD();
+function updateProjectiles(dt){for(let i=projectiles.length-1;i>=0;i--){const b=projectiles[i],hit=advanceProjectile(b,dt,traceProjectile);if(hit){if(b.owner==='missile')explodeMissile(hit.point);else if(hit.enemy)damageEnemy(hit.enemy,hit.head?3:1,b.velocity.clone().normalize(),hit.head);else if(hit.prop)props.damage(hit.prop,b.owner==='player'?1:.5);else if(hit.player)hurtPlayer(8,'飛び道具を受けました。横へ動くと避けられます。');else if(hit.survivor)hurtSurvivor(hit.survivor,8);else burst(hit.point,b.owner==='player'?'bac6cf':'b8dc79',5)}
+ if(!hit&&b.life<=0&&b.owner==='missile')explodeMissile(b.position);if(hit||b.life<=0){disposeObject(b.mesh);const at=projectiles.indexOf(b);if(at>=0)projectiles.splice(at,1);if(state!=='playing')break;continue}if(b.owner==='missile'){b.mesh.position.copy(b.position);b.smoke-=dt;if(b.smoke<=0){burst(b.position.clone(),'d9d7c7',2);b.smoke=.08}continue}const tail=b.position.clone().addScaledVector(b.velocity.clone().normalize(),b.owner==='player'?-.9:-.4),attr=b.mesh.geometry.attributes.position;attr.setXYZ(0,tail.x,tail.y,tail.z);attr.setXYZ(1,b.position.x,b.position.y,b.position.z);attr.needsUpdate=true;b.mesh.geometry.computeBoundingSphere();if(b.orb)b.orb.position.copy(b.position)}}
+function shoot(){if(state!=='playing'||shotTimer>0||reloadTimer>0||meleeAnim>0)return;if(ammo<=0){reload();return}setCamera();fingerView.update(0,state,missileCharge===100);const muzzle=fingerView.getTip(),forward=camera.getWorldDirection(new T.Vector3()),aimHit=traceProjectile(camera.position,forward,65,{owner:'player'}),aimPoint=aimHit&&aimHit.point.clone().sub(muzzle).dot(forward)>.15?aimHit.point:camera.position.clone().addScaledVector(forward,40),direction=spreadDirection(aimPoint.sub(muzzle).normalize(),getSpread());fingerView.fire();ammo--;shotTimer=.17;recoil=.022;bloom=Math.min(1,bloom+.19);audio.play('shot');makeProjectile(muzzle,direction.multiplyScalar(140));updateHUD()}
+
+function launchMissile(){
+ if(state!=='playing'||meleeAnim>0||missileCooldown>0)return;if(missileCharge<100){notify('ミサイル充填 '+Math.round(missileCharge)+'%。敵の討伐で充填します。');return}
+ missileCharge=0;missileCooldown=1.3;setCamera();fingerView.update(0,state);fingerView.launch();const direction=camera.getWorldDirection(new T.Vector3()),position=fingerView.getTip().addScaledVector(direction,.3),g=new T.Group();
+ function piece(geometry,color,x,y,z){const m=new T.Mesh(geometry,new T.MeshBasicMaterial({color}));m.position.set(x,y,z);m.userData.ownMaterial=true;g.add(m);return m}
+ piece(new T.CylinderGeometry(.1,.1,.42,12),'#edf3eb',0,0,0);piece(new T.ConeGeometry(.105,.25,12),'#f39a3c',0,.33,0);piece(new T.SphereGeometry(.095,12,8),'#ffe5bf',0,.16,-.035);
+ for(const side of [-1,1])piece(new T.BoxGeometry(.025,.035,.02),'#354350',side*.033,.17,-.12);
+ for(let i=0;i<4;i++){const a=i*Math.PI/2,m=piece(new T.BoxGeometry(.04,.19,.16),'#f5a245',Math.cos(a)*.12,-.16,Math.sin(a)*.12);m.rotation.y=-a}
+ const flame=piece(new T.ConeGeometry(.075,.26,10),'#ffd46c',0,-.33,0);flame.rotation.z=Math.PI;g.position.copy(position);g.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),direction);scene.add(g);
+ projectiles.push({position:position.clone(),velocity:direction.multiplyScalar(24),gravity:0,life:3,owner:'missile',mesh:g,smoke:0});eventPortrait('missile');audio.play('missile_launch');notify('足立ミサイル、発射。');updateHUD();
 }
+function explodeMissile(point){
+ burst(point,'ffbf65',35);audio.play('missile_boom');shake=reducedMotion?0:.025;
+ const flash=new T.PointLight('#ffcc7f',25,8,1.2);flash.position.copy(point);scene.add(flash);effects.push({m:flash,life:.16,maxLife:.16});
+ for(const p of [...props.items]){const distance=p.g.position.distanceTo(point);if(distance<5)props.damage(p,6-distance*.5)}
+ for(const e of [...enemies]){const center=e.g.position.clone().add(new T.Vector3(0,1,0)),distance=center.distanceTo(point);if(distance>5)continue;const direction=center.clone().sub(point).normalize(),cover=new T.Raycaster(point.clone().addScaledVector(direction,.08),direction,0,Math.max(0,distance-.4));if(cover.intersectObjects(worldBlockers).length)continue;damageEnemy(e,distance<1?8:4-distance*.25,direction,false,'missile')}
+}
+
+function performMelee(){const forward=new T.Vector3(0,0,-1).applyAxisAngle(up,yaw),origin=player.position.clone().add(new T.Vector3(0,1.1,0));if(meleeWeapon.id==='hammer')audio.play('hammer_impact');
+ for(const e of [...enemies]){const d=e.g.position.clone().sub(player.position);d.y=0;const distance=d.length();if(distance>2.6)continue;d.normalize();if(distance>.2&&d.dot(forward)<.15)continue;const sight=new T.Raycaster(origin,d,0,Math.max(0,distance-.4));if(!sight.intersectObjects(worldBlockers).length)damageEnemy(e,2,d)}
+ for(const p of [...props.items]){const d=p.g.position.clone().sub(player.position);d.y=0;const distance=d.length();if(distance>2.6||distance>.2&&d.normalize().dot(forward)<.15)continue;const center=p.g.position.clone().add(new T.Vector3(0,p.h*.6,0)),v=center.clone().sub(origin),r=new T.Raycaster(origin,v.clone().normalize(),0,v.length()+.1),hit=r.intersectObjects(worldBlockers)[0];if(hit?.object.userData.destructible===p)props.damage(p,2)}
+}
+function melee(){if(state!=='playing'||meleeTimer>0)return;meleeTimer=.75;meleeAnim=MELEE_DURATION;mouseDown=false;meleeWeapon=chooseMelee();meleeView.start(meleeWeapon);pendingMelee={delay:MELEE_DURATION*.52};audio.play(meleeWeapon.sound);updateHUD()}
+function hurtSurvivor(s,amount){if(state!=='playing')return;s.hp=Math.max(0,s.hp-amount);s.hurt=.6;audio.play('hurt');notify(s.name+'さんが襲われています。');if(s.hp===0)finish(false,s.name+'さんを守れませんでした。')}
+function spit(e,target){const origin=e.g.position.clone().add(new T.Vector3(0,1.72,-.1)),end=target.position.clone().add(new T.Vector3(0,1.1,0));makeProjectile(origin,end.sub(origin).normalize().multiplyScalar(10),'enemy');audio.play('spit')}
+
 function moveEntity(e,target,speed,dt,stop=1){
  const pos=e.g.position,distance=Math.hypot(target.x-pos.x,target.z-pos.z);if(distance<=stop)return false;e.repath-=dt;if(e.repath<=0||!e.path.length){e.path=nav.findPath(pos,target);e.repath=.65+e.phase*.025}
  while(e.path.length&&Math.hypot(e.path[0].x-pos.x,e.path[0].z-pos.z)<.25)e.path.shift();if(!e.path.length)return false;const next=e.path[0],dx=next.x-pos.x,dz=next.z-pos.z,len=Math.hypot(dx,dz);const step=Math.min(speed*dt,len);pos.x+=dx/len*step;pos.z+=dz/len*step;nav.resolve(pos,.46);e.g.rotation.y=Math.atan2(-dx,-dz);return true;
@@ -92,12 +124,18 @@ function moveEntity(e,target,speed,dt,stop=1){
 function enemyTarget(e){let target={position:player.position,kind:'player'};let best=e.g.position.distanceTo(player.position);for(const s of survivors){if(!s.rescued)continue;const d=e.g.position.distanceTo(s.g.position)+1;if(d<best){best=d;target={position:s.g.position,kind:'survivor',s}}}return target}
 function updateEnemies(dt){
  for(const e of enemies){if(state!=='playing')break;e.cooldown=Math.max(0,e.cooldown-dt);e.stun=Math.max(0,e.stun-dt);e.warning.position.set(e.g.position.x,.05,e.g.position.z);if(e.stun>0){e.g.rotation.z=Math.sin(elapsed*25)*.06;continue}e.g.rotation.z=0;
+ if(e.chargeLeft>0){e.chargeLeft=Math.max(0,e.chargeLeft-dt);const before=e.g.position.clone();e.g.position.addScaledVector(e.chargeDir,7.5*dt);nav.resolve(e.g.position,.5);if(e.g.position.distanceTo(before)<dt*3)e.chargeLeft=0;const target=enemyTarget(e);if(!e.chargeHit&&e.g.position.distanceTo(target.position)<1.6){e.chargeHit=true;if(target.kind==='player')hurtPlayer(e.damage,'突進を受けました。予告後は横へ回避できます。');else hurtSurvivor(target.s,e.damage)}e.g.rotation.y=Math.atan2(-e.chargeDir.x,-e.chargeDir.z);continue}
  if(e.windupLeft>0){e.windupLeft-=dt;e.warning.visible=true;const pulse=.75+Math.sin(elapsed*22)*.2;e.warning.scale.setScalar(pulse);e.g.userData.arms.forEach(a=>a.rotation.x=-1.4-e.windupLeft*.3);
- if(e.windupLeft<=0){e.warning.visible=false;e.cooldown=1.3;const t=e.attackTarget;if(t&&Math.hypot(t.position.x-e.g.position.x,t.position.z-e.g.position.z)<1.8&&nav.lineClear(e.g.position,t.position)){
- if(t.kind==='player')hurtPlayer(e.damage,'攻撃を受けました。オレンジの予告中に離れてください。');else{t.s.hp=Math.max(0,t.s.hp-e.damage);t.s.hurt=.6;audio.play('hurt');notify(`${t.s.name}さんが襲われています。`);if(t.s.hp===0)finish(false,`${t.s.name}さんを守れませんでした。`)}}
+ if(e.windupLeft<=0){e.warning.visible=false;e.cooldown=e.type==='spitter'?3.4:e.type==='charger'?3:1.3;const t=e.attackTarget;if(e.type==='spitter'){if(t)spit(e,t);continue}if(e.type==='charger'){e.chargeLeft=.65;e.chargeHit=false;continue}if(t&&Math.hypot(t.position.x-e.g.position.x,t.position.z-e.g.position.z)<1.8&&nav.lineClear(e.g.position,t.position)){
+ if(t.kind==='player')hurtPlayer(e.damage,'攻撃を受けました。オレンジの予告中に離れてください。');else{hurtSurvivor(t.s,e.damage)}}
  }continue;}
- const t=enemyTarget(e),dist=Math.hypot(t.position.x-e.g.position.x,t.position.z-e.g.position.z);if(dist<1.65&&e.cooldown===0&&nav.lineClear(e.g.position,t.position)){e.windupLeft=e.windup;e.attackTarget=t;e.warning.visible=true;audio.play('warning');continue}
- const moved=moveEntity(e,t.position,e.speed,dt,1.2);for(let i=0;i<2;i++)e.g.userData.legs[i].rotation.x=moved?Math.sin(elapsed*7+i*Math.PI+e.phase)*.45:0;
+ const t=enemyTarget(e),dist=Math.hypot(t.position.x-e.g.position.x,t.position.z-e.g.position.z),clear=nav.lineClear(e.g.position,t.position),ranged=e.type==='spitter'&&dist>4&&dist<15,charging=e.type==='charger'&&dist>3&&dist<10;
+ if((ranged||charging||dist<1.65)&&e.cooldown===0&&clear){e.windupLeft=e.windup;e.attackTarget=t;e.warning.visible=true;e.chargeDir=t.position.clone().sub(e.g.position).setY(0).normalize();audio.play('warning');continue}
+ let movementGoal=t.position,stop=1.2;const away=e.g.position.clone().sub(t.position).setY(0).normalize(),side=new T.Vector3(-away.z,0,away.x);
+ if(e.type==='spitter'){movementGoal=t.position.clone().addScaledVector(away,9).addScaledVector(side,Math.sin(elapsed*.8+e.phase)*3);nav.resolve(movementGoal,.6);stop=.7}
+ else if((e.type==='flanker'||e.type==='runner')&&dist>3){movementGoal=t.position.clone().addScaledVector(side,e.flankSign*(e.type==='flanker'?4:2.6));nav.resolve(movementGoal,.6);stop=1}
+ else if(e.type==='walker'&&dist>3){movementGoal=t.position.clone().addScaledVector(side,Math.sin(elapsed*1.3+e.phase)*1.4);nav.resolve(movementGoal,.6)}
+ const moved=moveEntity(e,movementGoal,e.speed,dt,stop);for(let i=0;i<2;i++)e.g.userData.legs[i].rotation.x=moved?Math.sin(elapsed*7+i*Math.PI+e.phase)*.45:0;
  // Keep the crowd separated so a single overlapping stack cannot hit at once.
  for(const other of enemies){if(other===e)continue;const dx=e.g.position.x-other.g.position.x,dz=e.g.position.z-other.g.position.z,d=Math.hypot(dx,dz);if(d>.01&&d<.8){e.g.position.x+=dx/d*dt*.4;e.g.position.z+=dz/d*dt*.4}}nav.resolve(e.g.position,.46);
  if(state!=='playing')break;
@@ -130,28 +168,28 @@ function updateHUD(){
  $('survivorList').textContent=survivors.map(s=>`${s.name} ${Math.ceil(s.hp)}% ${s.rescued?(s.g.position.distanceTo(player.position)>12?'待機中':'同行中'):'未救助'}`).join(' / ');
  $('status').textContent=hp<30?'LOW POWER':hurtTimer>0?'DAMAGE DETECTED':'ALL SYSTEMS READY';$('meleeReady').textContent=meleeTimer>0?`${meleeWeapon?.label||'近接'} ${meleeTimer.toFixed(1)}s`:'近接 READY';$('avatarHealth').textContent=`HP ${Math.ceil(hp)}`;$('avatarRescue').textContent=`救助 ${rescued}/2`;
  const nearest=enemies.reduce((a,e)=>Math.min(a,e.g.position.distanceTo(player.position)),99),warning=enemies.some(e=>e.windupLeft>0&&e.g.position.distanceTo(player.position)<4);
- let speech=state==='intro'?'人類救済を、開始します。':state==='paused'?'待機します。':state==='won'?'救助完了。お疲れさまです。':state==='lost'?'修復して、もう一度。':hurtTimer>0?'損傷を確認。距離を取ります。':portraitEventTimer>0&&portraitEvent==='rescue'?'大丈夫。私についてきてください。':portraitEventTimer>0&&portraitEvent==='headshot'?'弱点命中。狙いは正確です。':portraitEventTimer>0&&portraitEvent==='heal'?'修復完了。救済作戦を続けます。':meleeAnim>0?`${meleeWeapon.label}、展開。`:reloadTimer>0?'充填中。近接は使えます。':warning?'攻撃予告。少し離れて。':hp<30?'出力低下。回復箱を探します。':nearest<5?'接近を検知。周囲を確認。':stage==='search'?'生存者の反応を追います。':stage==='escort'?'2人を通信地点まで守ります。':stage==='defend'?'通信中。この地点を守ります。':'救援到着。出口へ向かいます。';
- $('reiSpeech').textContent=speech;$('crosshair').style.transform=`translate(-50%,-50%) scale(${1+shotTimer*2.5+(isRunning?.25:0)})`;
- portrait.update({t:elapsed,mode:state,moving:isMoving,running:isRunning,jump:groundY,shot:shotTimer,melee:meleeAnim,reload:reloadTimer,hurt:hurtTimer,hp,weapon:meleeWeapon?.id,interact:interactProgress,event:portraitEventTimer>0?portraitEvent:'',danger:warning,near:nearest<5,turn,rescued,stage});
+ let speech=state==='intro'?'人類救済を、開始します。':state==='paused'?'待機します。':state==='won'?'救助完了。お疲れさまです。':state==='lost'?'修復して、もう一度。':hurtTimer>0?'損傷を確認。距離を取ります。':portraitEventTimer>0&&portraitEvent==='rescue'?'大丈夫。私についてきてください。':portraitEventTimer>0&&portraitEvent==='headshot'?'弱点命中。狙いは正確です。':portraitEventTimer>0&&portraitEvent==='heal'?'修復完了。救済作戦を続けます。':portraitEventTimer>0&&portraitEvent==='missile'?'足立ミサイル、発射。':missileCharge===100?'足立ミサイル、発射できます。':meleeAnim>0?`${meleeWeapon.label}、展開。`:reloadTimer>0?'充填中。近接は使えます。':warning?'攻撃予告。少し離れて。':hp<30?'出力低下。回復箱を探します。':nearest<5?'接近を検知。周囲を確認。':stage==='search'?'生存者の反応を追います。':stage==='escort'?'2人を通信地点まで守ります。':stage==='defend'?'通信中。この地点を守ります。':'救援到着。出口へ向かいます。';
+ $('missileGauge').style.width=missileCharge+'%';$('missileLabel').textContent=missileCharge===100?'Q / 足立ミサイル 発射':'足立ミサイル '+Math.round(missileCharge)+'%';$('missileFire').disabled=missileCharge<100||state!=='playing';$('missileFire').dataset.ready=missileCharge===100?'yes':'no';$('reiSpeech').textContent=speech;$('accuracy').textContent=getSpread()>.012?'拡散 大':getSpread()>.005?'拡散 中':'照準 安定';$('crosshair').style.transform=`translate(-50%,-50%) scale(${1+getSpread()*42+shotTimer*2})`;
+ portrait.update({t:elapsed,mode:state,moving:isMoving,running:isRunning,jump:groundY,shot:shotTimer,melee:meleeAnim,reload:reloadTimer,hurt:hurtTimer,hp,weapon:meleeWeapon?.id,interact:interactProgress,event:portraitEventTimer>0?portraitEvent:'',danger:warning,near:nearest<5,turn,rescued,stage,missileCharge});
 }
 function step(dt){
  elapsed+=dt;toastTimer-=dt;if(toastTimer<=0)$('toast').style.opacity=0;
  if(state==='playing'){
- missionTime+=dt;shotTimer=Math.max(0,shotTimer-dt);meleeTimer=Math.max(0,meleeTimer-dt);meleeAnim=Math.max(0,meleeAnim-dt);hurtTimer=Math.max(0,hurtTimer-dt);hitTimer=Math.max(0,hitTimer-dt);portraitEventTimer=Math.max(0,portraitEventTimer-dt);recoil*=Math.exp(-18*dt);shake*=Math.exp(-12*dt);turn*=Math.exp(-8*dt);
+ missionTime+=dt;missileCooldown=Math.max(0,missileCooldown-dt);bloom=Math.max(0,bloom-dt*.65);if(pendingMelee){pendingMelee.delay-=dt;if(pendingMelee.delay<=0){pendingMelee=null;performMelee()}}shotTimer=Math.max(0,shotTimer-dt);meleeTimer=Math.max(0,meleeTimer-dt);meleeAnim=Math.max(0,meleeAnim-dt);hurtTimer=Math.max(0,hurtTimer-dt);hitTimer=Math.max(0,hitTimer-dt);portraitEventTimer=Math.max(0,portraitEventTimer-dt);recoil*=Math.exp(-18*dt);shake*=Math.exp(-12*dt);turn*=Math.exp(-8*dt);
  if(reloadTimer>0){reloadTimer=Math.max(0,reloadTimer-dt);if(!reloadTimer){ammo=18;audio.play('ready')}}
  const move=new T.Vector3((keys.KeyD?1:0)-(keys.KeyA?1:0),0,(keys.KeyS?1:0)-(keys.KeyW?1:0));isMoving=move.lengthSq()>0;isRunning=isMoving&&!!keys.ShiftLeft&&interactProgress===0;move.normalize().applyAxisAngle(up,yaw);player.position.addScaledVector(move,dt*(isRunning?6.7:4.5));nav.resolve(player.position,.4);
  vertical-=dt*13;groundY=Math.max(0,groundY+vertical*dt);if(!groundY)vertical=0;setCamera();if(mouseDown)shoot();
- const worldDt=hitStop>0?dt*.2:dt;hitStop=Math.max(0,hitStop-dt);updateSurvivors(worldDt);updateEnemies(worldDt);if(state==='playing')updateMission(worldDt);
+ const worldDt=hitStop>0?dt*.2:dt;hitStop=Math.max(0,hitStop-dt);updateSurvivors(worldDt);updateEnemies(worldDt);if(state==='playing')updateProjectiles(dt);props.update(dt);if(state==='playing')updateMission(worldDt);
  for(let i=pickups.length-1;i>=0;i--){const p=pickups[i];p.rotation.y=elapsed*.5;if(p.position.distanceTo(player.position)<1.3&&(hp<100||survivors.some(s=>s.rescued&&s.hp<100&&s.g.position.distanceTo(player.position)<6))){hp=Math.min(100,hp+35);for(const s of survivors)if(s.rescued&&s.g.position.distanceTo(player.position)<6)s.hp=Math.min(100,s.hp+25);disposeObject(p);pickups.splice(i,1);eventPortrait('heal');audio.play('ready');notify('修復パック。HPを回復しました。')}}
  }else{isMoving=false;isRunning=false;}
  for(let i=effects.length-1;i>=0;i--){const e=effects[i];if(state==='paused')continue;e.life-=dt;if(e.v){e.v.y-=7*dt;e.m.position.addScaledVector(e.v,dt);e.m.rotation.x+=dt*4;e.m.scale.setScalar(Math.min(1,e.life*4))}if(e.life<=0){disposeObject(e.m);effects.splice(i,1)}}
  $('hit').style.display=hitTimer>0?'block':'none';$('damageNumber').style.opacity=hitTimer>0?1:0;$('damage').style.opacity=hurtTimer>0?hurtTimer*.6:0;$('slashFX').style.opacity=meleeAnim>0&&meleeWeapon?.id==='hammer'?Math.sin(meleeAnim/MELEE_DURATION*Math.PI)*.35:0;
- meleeView.update(dt,state);scanLight.position.copy(camera.position).add(new T.Vector3(0,.7,-1));hudTimer-=dt;if(hudTimer<=0){updateHUD();hudTimer=.06}
+ fingerView.update(dt,state,missileCharge===100);meleeView.update(dt,state);scanLight.position.copy(camera.position).add(new T.Vector3(0,.7,-1));hudTimer-=dt;if(hudTimer<=0){updateHUD();hudTimer=.06}
 }
 function frame(){requestAnimationFrame(frame);step(Math.min(clock.getDelta(),.04));renderer.render(scene,camera)}
 
-$('start').onclick=begin;$('restart').onclick=begin;$('resume').onclick=()=>{state='playing';$('pause').hidden=true;$('crosshair').style.display='block';lock()};$('sound').onclick=()=>audio.toggle();$('motion').onclick=()=>{reducedMotion=!reducedMotion;$('motion').textContent=reducedMotion?'揺れ OFF':'揺れ 小'};
-addEventListener('keydown',e=>{if(['Space','KeyF','KeyE','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();keys[e.code]=true;if(e.code==='KeyR')reload();if(e.code==='KeyE'&&!e.repeat)melee();if(e.code==='Escape')pause();if(e.code==='Space'&&state==='playing'&&!groundY)vertical=4.5});
+$('missileFire').onclick=launchMissile;$('start').onclick=begin;$('restart').onclick=begin;$('resume').onclick=()=>{state='playing';$('pause').hidden=true;$('crosshair').style.display='block';lock()};$('sound').onclick=()=>audio.toggle();$('motion').onclick=()=>{reducedMotion=!reducedMotion;$('motion').textContent=reducedMotion?'揺れ OFF':'揺れ 小'};
+addEventListener('keydown',e=>{if(['Space','KeyF','KeyE','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();keys[e.code]=true;if(e.code==='KeyQ'&&!e.repeat)launchMissile();if(e.code==='KeyR')reload();if(e.code==='KeyE'&&!e.repeat)melee();if(e.code==='Escape')pause();if(e.code==='Space'&&state==='playing'&&!groundY)vertical=4.5});
 addEventListener('keyup',e=>keys[e.code]=false);addEventListener('blur',pause);document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&!pointerFallback)pause()});
 renderer.domElement.addEventListener('mousedown',e=>{if(state!=='playing')return;if(e.button===2){melee();return}if(e.button===0){dragLook=true;mouseDown=true;audio.unlock();if(!pointerFallback&&!document.pointerLockElement)lock();shoot()}});
 addEventListener('mouseup',()=>{mouseDown=false;dragLook=false});addEventListener('mousemove',e=>{if(state==='playing'&&(document.pointerLockElement||dragLook)){yaw-=e.movementX*.0024;pitch=T.MathUtils.clamp(pitch+e.movementY*.0021,-1.3,1.3);turn=T.MathUtils.clamp(-e.movementX*.02,-1,1)}});

@@ -1,0 +1,19 @@
+import * as T from './vendor/three.module.js';
+
+export const PROP_LAYOUT=[['crate',3,9],['crate',-3,10],['crate',7,4],['crate',-6,1],['crate',8,-3],['crate',-5,-13],['bin',-3,14],['bin',4,7],['bin',-13,-5],['bin',14,-11]];
+export function createDestructibles(scene,obstacles,colliders,onDamage=()=>{},onBreak=()=>{}){
+ const items=[];let serial=0;
+ function spawn(kind,x,z){const g=new T.Group();g.position.set(x,0,z);g.name=kind;scene.add(g);const p={id:serial++,kind,g,x,z,hp:kind==='crate'?3:2,maxHp:kind==='crate'?3:2,w:kind==='crate'?1.15:.8,d:kind==='crate'?1.15:.8,h:kind==='crate'?1.3:1.1,flash:0,meshes:[],materials:[]};
+ const materials=new Map(),material=color=>{if(!materials.has(color)){const m=new T.MeshStandardMaterial({color,roughness:.87});materials.set(color,m);p.materials.push(m)}return materials.get(color)};
+ function add(geometry,color,a,b,c){const m=new T.Mesh(geometry,material(color));m.position.set(a,b,c);m.castShadow=true;m.receiveShadow=true;m.userData.destructible=p;g.add(m);p.meshes.push(m);colliders.push(m);return m}
+ const box=(w,h,d,color,a,b,c)=>add(new T.BoxGeometry(w,h,d),color,a,b,c);
+ if(kind==='crate'){box(1.12,1.25,1.12,'#a88154',0,.65,0);for(let i=0;i<4;i++)box(1.15,.035,1.15,'#684d35',0,.16+i*.3,0);for(const s of [-1,1]){box(.1,1.3,1.2,'#caa36c',s*.43,.65,0);const brace=box(1.35,.09,.05,'#dec08a',0,.65,s*.59);brace.rotation.z=s*.72;box(1.2,.08,1.2,'#c6a16e',0,1.28,0)}}
+ else{add(new T.CylinderGeometry(.36,.32,1,12),'#608f94',0,.53,0);add(new T.CylinderGeometry(.41,.41,.09,12),'#a6c0bf',0,1.07,0);box(.18,.065,.13,'#344d5b',0,1.15,0);for(const side of [-1,1])box(.07,.25,.13,'#b4c7bd',side*.37,.79,0);for(let i=-1;i<=1;i++)box(.045,.65,.035,'#385a65',i*.16,.51,.315)}
+ p.obstacle={x,z,w:p.w,d:p.d,destructible:p};obstacles.push(p.obstacle);items.push(p);g.updateMatrixWorld(true);return p;
+ }
+ function remove(p){const i=items.indexOf(p);if(i<0)return;items.splice(i,1);const oi=obstacles.indexOf(p.obstacle);if(oi>=0)obstacles.splice(oi,1);for(const m of p.meshes){const ci=colliders.indexOf(m);if(ci>=0)colliders.splice(ci,1);m.geometry.dispose()}for(const m of p.materials)m.dispose();scene.remove(p.g)}
+ function damage(p,amount){if(!items.includes(p))return false;p.hp-=amount;p.flash=.16;onDamage(p);if(p.hp<=0){const point=p.g.position.clone().add(new T.Vector3(0,p.h/2,0));remove(p);onBreak(p,point);return true}p.g.scale.y=.96;p.g.rotation.z=.035;return false}
+ function update(dt){for(const p of items){p.flash=Math.max(0,p.flash-dt);p.g.scale.y=T.MathUtils.lerp(p.g.scale.y,1,Math.min(1,dt*20));p.g.rotation.z*=Math.exp(-18*dt)}}
+ function reset(){for(const p of [...items])remove(p);for(const [kind,x,z] of PROP_LAYOUT)spawn(kind,x,z)}
+ reset();return{items,damage,update,reset,spawn};
+}
