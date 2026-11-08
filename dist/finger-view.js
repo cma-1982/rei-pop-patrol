@@ -23,24 +23,27 @@ export function createFingerView(camera,callbacks={}){
  const glow=mesh(gun,new T.SphereGeometry(.035,10,8),'#fff0a1',0,0,-.685);glow.visible=false;
  const port=new T.Group();port.name='cartridge-port';port.position.set(-.09,-.15,-.14);root.add(port);box(port,.035,.15,.16,'#435b6b');const hatch=box(port,.035,.16,.17,'#e8eef0',-.025,.01,0);
  const installed=box(root,.07,.17,.075,'#d2b470',-.105,-.17,-.12);installed.name='installed-cartridge';
- let kick=0,launch=0,time=0,hold=0,deployment=0,reloadTime=-1,ejected=false,ejectionCount=0;
+ let kick=0,launch=0,time=0,hold=0,deployment=0,raised=0,reloadTime=-1,ejected=false,ejectionCount=0;
  function removeSpent(p){p.mesh.parent?.remove(p.mesh);p.mesh.traverse(m=>{m.geometry?.dispose();if(m.userData.ownMaterial)m.material.dispose()})}
  function eject(){
   const g=new T.Group();g.name='ejected-cartridge';const casing=new T.Mesh(new T.BoxGeometry(.07,.16,.065),new T.MeshBasicMaterial({color:'#d8bd79'})),cap=new T.Mesh(new T.BoxGeometry(.075,.025,.07),new T.MeshBasicMaterial({color:'#537b88'}));cap.position.y=.075;for(const m of [casing,cap]){m.userData.ownMaterial=true;g.add(m)}
   root.updateWorldMatrix(true,true);g.position.copy(port.getWorldPosition(new T.Vector3()));const q=camera.getWorldQuaternion(new T.Quaternion()),velocity=new T.Vector3(-1.35,1.65,-.85).applyQuaternion(q);(camera.parent||camera).add(g);spent.push({mesh:g,velocity,life:1.15,bounced:false});ejectionCount++;callbacks.onEject?.();
  }
- function prepare(){const fresh=hold<=0&&deployment<.2;hold=1.05;if(fresh)callbacks.onTransform?.()}
- function reset(){kick=0;launch=0;hold=0;deployment=0;reloadTime=-1;ejected=false;root.visible=false;for(const p of spent)removeSpent(p);spent.length=0}
+ function prepare(){const fresh=hold<=0&&deployment<.2;hold=1;if(fresh)callbacks.onTransform?.()}
+ function reset(){kick=0;launch=0;hold=0;deployment=0;raised=0;reloadTime=-1;ejected=false;root.visible=false;for(const p of spent)removeSpent(p);spent.length=0}
  function update(dt,state,ready=false){
   if(state==='paused')return;root.visible=state==='playing';if(!root.visible)return;time+=dt;kick=Math.max(0,kick-dt);launch=Math.max(0,launch-dt);hold=Math.max(0,hold-dt);
   if(reloadTime>=0){reloadTime+=dt;hold=.7;if(!ejected&&reloadTime>=.24){ejected=true;eject()}if(reloadTime>=1.35){reloadTime=-1;ejected=false}}
   const goal=hold>0?1:0;deployment=T.MathUtils.lerp(deployment,goal,1-Math.exp(-15*dt));
-  root.position.set(-.3,-.27+kick*.08-(reloadTime>=0?Math.sin(reloadTime/1.35*Math.PI)*.07:0),-.42+kick*.13+launch*.08);root.rotation.set(-.015,0,-.04-(reloadTime>=0?Math.sin(reloadTime/1.35*Math.PI)*.25:0));
+  raised=T.MathUtils.lerp(raised,goal,1-Math.exp(-(goal?18:10)*dt));
+  const lowered=1-raised;
+  root.position.set(-.3-lowered*.09,-.27-lowered*.72+kick*.08-(reloadTime>=0?Math.sin(reloadTime/1.35*Math.PI)*.07:0),-.42+lowered*.12+kick*.13+launch*.08);root.rotation.set(-.015+lowered*.4,0,-.04-lowered*.14-(reloadTime>=0?Math.sin(reloadTime/1.35*Math.PI)*.25:0));
+  root.visible=raised>.005;
   for(const shell of shells){shell.g.rotation.z=shell.side*deployment*.65;shell.g.position.x=shell.side*(.08+deployment*.03)}
   hand.rotation.x=deployment*1.6;hand.position.z=-.22+deployment*.24;hand.scale.setScalar(Math.max(.001,1-deployment*.8));hand.visible=deployment<.95;
   gun.visible=deployment>.02;gun.position.set(0,-.16,-.08-deployment*.13);gun.scale.set(Math.max(.02,deployment),Math.max(.02,deployment),.08+deployment*.92);
   glow.visible=kick>.06||ready;glow.scale.setScalar(ready?1+Math.sin(time*5)*.15:1.2);hatch.rotation.z=reloadTime>=.1&&reloadTime<1?-.85:0;installed.visible=reloadTime<.24||reloadTime>1.02;installed.position.x=-.105-(reloadTime>1.02?.18*(1-T.MathUtils.smoothstep(reloadTime,1.02,1.28)):0);
   for(let i=spent.length-1;i>=0;i--){const p=spent[i];p.life-=dt;p.velocity.y-=7.5*dt;p.mesh.position.addScaledVector(p.velocity,dt);p.mesh.rotation.x+=dt*9;p.mesh.rotation.z+=dt*6;if(p.mesh.position.y<.08&&!p.bounced){p.mesh.position.y=.08;p.velocity.y=Math.abs(p.velocity.y)*.25;p.bounced=true;p.life=Math.min(p.life,.35);callbacks.onLand?.()}if(p.life<=0){removeSpent(p);spent.splice(i,1)}}
  }
- return{root,update,prepare,fire(){kick=.15;hold=1.05},reload(){reloadTime=0;ejected=false;prepare()},launch(){launch=.4;kick=.18;prepare()},getTip(){root.updateWorldMatrix(true,true);return(deployment>.8?gunTip:fingerTip).getWorldPosition(new T.Vector3())},reset,get ready(){return deployment>.92},get deployment(){return deployment},get ejectionCount(){return ejectionCount},get cartridges(){return spent},get reloading(){return reloadTime>=0}};
+ return{root,update,prepare,fire(){kick=.15;hold=1},reload(){reloadTime=0;ejected=false;prepare()},launch(){launch=.4;kick=.18;prepare()},getTip(){root.updateWorldMatrix(true,true);return(deployment>.8?gunTip:fingerTip).getWorldPosition(new T.Vector3())},reset,get ready(){return deployment>.92&&raised>.92},get raised(){return raised},get deployment(){return deployment},get ejectionCount(){return ejectionCount},get cartridges(){return spent},get reloading(){return reloadTime>=0}};
 }
