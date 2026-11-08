@@ -7,7 +7,7 @@ export const MELEE_WEAPONS=Object.freeze([
  {id:'circular',label:'回転のこぎり',sound:'melee_circular'}
 ]);
 export function chooseMelee(random=Math.random){return MELEE_WEAPONS[Math.min(3,Math.max(0,Math.floor(random()*4)))]}
-export const MELEE_DURATION=.56;
+export const MELEE_DURATION=.74;
 
 
 const POSES={
@@ -19,7 +19,7 @@ const POSES={
 export function sampleMeleePose(id,p){const points=POSES[id],times=[0,.18,.52,1];p=T.MathUtils.clamp(p,0,1);let i=0;while(i<2&&p>times[i+1])i++;const t=(p-times[i])/(times[i+1]-times[i]),f=t*t*(3-2*t),a=points[i],b=points[i+1],v=a.map((n,k)=>T.MathUtils.lerp(n,b[k],f));return{position:v.slice(0,3),rotation:v.slice(3)}}
 
 // Camera-attached view model. No player body is placed in the world.
-export function createMeleeView(camera){
+export function createMeleeView(camera,callbacks={}){
  const root=new T.Group();root.name='melee-arm';root.scale.setScalar(.7);root.visible=false;camera.add(root);
  const materials=new Map();const material=color=>{if(!materials.has(color))materials.set(color,new T.MeshBasicMaterial({color,depthTest:false,depthWrite:false}));return materials.get(color)};
  function mesh(parent,geometry,color,x=0,y=0,z=0){const m=new T.Mesh(geometry,material(color));m.position.set(x,y,z);m.renderOrder=950;m.frustumCulled=false;parent.add(m);return m}
@@ -27,8 +27,10 @@ export function createMeleeView(camera){
  const cylinder=(p,r,h,c,x=0,y=0,z=0)=>mesh(p,new T.CylinderGeometry(r,r,h,16),c,x,y,z);
  // The white sleeve, orange cuff and pale robotic hand remain consistent.
  const armRoot=new T.Group();armRoot.name='melee-forearm';armRoot.visible=false;camera.add(armRoot);const sleeve=box(armRoot,1,1,1,'#e6ecee');sleeve.renderOrder=945;const cuff=box(armRoot,.17,.18,.075,'#f39b43');cuff.renderOrder=948;
- mesh(root,new T.SphereGeometry(.13,12,8),'#ffead0',.04,-.25,-.18);
- box(root,.12,.22,.12,'#344b5a',.04,-.15,-.23);
+ const foldedHand=mesh(root,new T.SphereGeometry(.12,10,8),'#ffead0',.04,-.25,-.18);foldedHand.name='folding-right-hand';
+ const collar=cylinder(root,.115,.25,'#526f7e',.04,-.19,-.19);collar.name='arm-weapon-collar';
+ const shells=[];for(const side of [-1,1]){const hinge=new T.Group();hinge.position.set(.04+side*.095,-.24,-.13);root.add(hinge);box(hinge,.07,.19,.2,'#e4edf1',side*.015,.035,0);box(hinge,.075,.045,.21,'#f5a348',side*.015,-.035,0);shells.push({g:hinge,side})}
+
  const models=new Map(),parts={};
  for(const spec of MELEE_WEAPONS){const g=new T.Group();g.name=spec.id;g.visible=false;root.add(g);models.set(spec.id,g)}
  // Chainsaw: motor housing, black loop handle and moving chain teeth.
@@ -43,7 +45,7 @@ export function createMeleeView(camera){
  const points=[];for(let i=0;i<=64;i++){const t=i/64,r=.127*(1-t)+.004,a=t*Math.PI*9;points.push(new T.Vector3(Math.cos(a)*r,Math.sin(a)*r,-t*.53))}
  mesh(spin,new T.TubeGeometry(new T.CatmullRomCurve3(points),64,.012,5,false),'#617f91');parts.drill=spin;}
  // Hammer: long handle and a broad, toy-like metal head.
- {const g=models.get('hammer');cylinder(g,.044,.75,'#805a43',.04,.16,-.24);cylinder(g,.056,.25,'#344c5b',.04,-.09,-.24);
+ {const g=models.get('hammer');cylinder(g,.044,.75,'#91a9b5',.04,.16,-.24);cylinder(g,.056,.25,'#f3a44a',.04,-.09,-.24);
  box(g,.3,.28,.59,'#9bb5c4',.04,.54,-.24);const face=box(g,.32,.31,.08,'#e0ebdf',.04,.54,-.61);face.name='hammer-strike-face';box(g,.32,.31,.08,'#e0ebdf',.04,.54,.13);box(g,.32,.3,.18,'#f3a44a',.04,.54,-.24);}
  // Circular saw: a spinning disk with explicit teeth and a compact housing.
  {const g=models.get('circular');g.rotation.y=.45;box(g,.28,.22,.35,'#f2a247',.04,-.015,-.32);const spin=new T.Group();spin.position.set(.04,.2,-.53);g.add(spin);
@@ -51,13 +53,13 @@ export function createMeleeView(camera){
  const hub=cylinder(spin,.075,.09,'#739aaa');hub.rotation.z=Math.PI/2;box(g,.38,.06,.08,'#344c59',.04,.12,-.14);parts.circular=spin;}
  let current=null,remaining=0,spinTime=0;
  function reset(){remaining=0;current=null;root.visible=false;armRoot.visible=false;for(const m of models.values())m.visible=false}
- function start(spec){reset();current=spec;remaining=MELEE_DURATION;models.get(spec.id).visible=true;root.visible=true;update(0,'playing')}
+ function start(spec){reset();current=spec;remaining=MELEE_DURATION;callbacks.onTransform?.(spec);models.get(spec.id).visible=true;root.visible=true;update(0,'playing')}
  function update(dt,state){
  if(state==='paused')return;if(state!=='playing'){reset();return}remaining=Math.max(0,remaining-dt);root.visible=remaining>0;armRoot.visible=root.visible;if(!root.visible)return;
- const p=1-remaining/MELEE_DURATION,pose=sampleMeleePose(current.id,p);spinTime+=dt;root.position.fromArray(pose.position);root.rotation.set(...pose.rotation);const wrist=new T.Vector3(.04,-.28,-.06).multiplyScalar(.7).applyEuler(root.rotation).add(root.position),anchor=new T.Vector3(.68,-.85,-.12),along=anchor.clone().sub(wrist),orientation=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,0,1),along.clone().normalize());sleeve.position.copy(wrist).lerp(anchor,.5);sleeve.scale.set(.155,.17,along.length());sleeve.quaternion.copy(orientation);cuff.position.copy(wrist);cuff.quaternion.copy(orientation);
+ const p=1-remaining/MELEE_DURATION,pose=sampleMeleePose(current.id,p),opening=T.MathUtils.smoothstep(p,0,.3),closing=1-T.MathUtils.smoothstep(p,.8,1),deployment=opening*closing;spinTime+=dt;for(const model of models.values()){model.scale.set(Math.max(.001,deployment),Math.max(.001,deployment),.08+.92*deployment);model.position.z=(1-deployment)*.25}for(const shell of shells)shell.g.rotation.z=shell.side*deployment*.8;foldedHand.scale.setScalar(Math.max(.001,1-deployment));foldedHand.rotation.x=deployment*1.7;foldedHand.visible=deployment<.92;root.position.fromArray(pose.position);root.rotation.set(...pose.rotation);const wrist=new T.Vector3(.04,-.28,-.06).multiplyScalar(.7).applyEuler(root.rotation).add(root.position),anchor=new T.Vector3(.68,-.85,-.12),along=anchor.clone().sub(wrist),orientation=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,0,1),along.clone().normalize());sleeve.position.copy(wrist).lerp(anchor,.5);sleeve.scale.set(.155,.17,along.length());sleeve.quaternion.copy(orientation);cuff.position.copy(wrist);cuff.quaternion.copy(orientation);
  if(current.id==='drill')parts.drill.rotation.z=spinTime*60;
  if(current.id==='circular')parts.circular.rotation.x=spinTime*48;
  if(current.id==='chainsaw'){root.position.y+=Math.sin(spinTime*115)*.006;parts.chainsaw.forEach((tooth,i)=>{const a=i/20*Math.PI*2+spinTime*30;tooth.position.set(.04,.075+Math.sin(a)*.14,-.77+Math.cos(a)*.36);tooth.rotation.x=-a})}
  }
- return{start,update,reset,root,get current(){return current},get remaining(){return remaining}};
+ return{start,update,reset,root,get deployment(){return current?models.get(current.id).scale.x:0},get current(){return current},get remaining(){return remaining}};
 }
