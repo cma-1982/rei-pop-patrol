@@ -26,8 +26,8 @@ export function createMeleeView(camera){
  const box=(p,w,h,d,c,x=0,y=0,z=0)=>mesh(p,new T.BoxGeometry(w,h,d),c,x,y,z);
  const cylinder=(p,r,h,c,x=0,y=0,z=0)=>mesh(p,new T.CylinderGeometry(r,r,h,16),c,x,y,z);
  // The white sleeve, orange cuff and pale robotic hand remain consistent.
- box(root,.22,.24,1.3,'#e6ecee',.04,-.28,.6);box(root,.225,.08,1.15,'#b1c2cc',.04,-.39,.6);
- box(root,.24,.25,.105,'#f39b43',.04,-.28,-.06);mesh(root,new T.SphereGeometry(.13,12,8),'#ffead0',.04,-.25,-.18);
+ const armRoot=new T.Group();armRoot.name='melee-forearm';armRoot.visible=false;camera.add(armRoot);const sleeve=box(armRoot,1,1,1,'#e6ecee');sleeve.renderOrder=945;const cuff=box(armRoot,.17,.18,.075,'#f39b43');cuff.renderOrder=948;
+ mesh(root,new T.SphereGeometry(.13,12,8),'#ffead0',.04,-.25,-.18);
  box(root,.12,.22,.12,'#344b5a',.04,-.15,-.23);
  const models=new Map(),parts={};
  for(const spec of MELEE_WEAPONS){const g=new T.Group();g.name=spec.id;g.visible=false;root.add(g);models.set(spec.id,g)}
@@ -44,17 +44,17 @@ export function createMeleeView(camera){
  mesh(spin,new T.TubeGeometry(new T.CatmullRomCurve3(points),64,.012,5,false),'#617f91');parts.drill=spin;}
  // Hammer: long handle and a broad, toy-like metal head.
  {const g=models.get('hammer');cylinder(g,.044,.75,'#805a43',.04,.16,-.24);cylinder(g,.056,.25,'#344c5b',.04,-.09,-.24);
- box(g,.59,.28,.3,'#9bb5c4',.04,.54,-.24);box(g,.08,.31,.32,'#e0ebdf',-.29,.54,-.24);box(g,.08,.31,.32,'#e0ebdf',.37,.54,-.24);box(g,.18,.3,.32,'#f3a44a',.04,.54,-.24);}
+ box(g,.3,.28,.59,'#9bb5c4',.04,.54,-.24);const face=box(g,.32,.31,.08,'#e0ebdf',.04,.54,-.61);face.name='hammer-strike-face';box(g,.32,.31,.08,'#e0ebdf',.04,.54,.13);box(g,.32,.3,.18,'#f3a44a',.04,.54,-.24);}
  // Circular saw: a spinning disk with explicit teeth and a compact housing.
  {const g=models.get('circular');g.rotation.y=.45;box(g,.28,.22,.35,'#f2a247',.04,-.015,-.32);const spin=new T.Group();spin.position.set(.04,.2,-.53);g.add(spin);
  const blade=cylinder(spin,.3,.045,'#c6dde5');blade.rotation.z=Math.PI/2;for(let i=0;i<20;i++){const a=i/20*Math.PI*2;const tooth=box(spin,.07,.065,.07,'#edf5e7',0,Math.cos(a)*.32,Math.sin(a)*.32);tooth.rotation.x=-a}
  const hub=cylinder(spin,.075,.09,'#739aaa');hub.rotation.z=Math.PI/2;box(g,.38,.06,.08,'#344c59',.04,.12,-.14);parts.circular=spin;}
  let current=null,remaining=0,spinTime=0;
- function reset(){remaining=0;current=null;root.visible=false;for(const m of models.values())m.visible=false}
+ function reset(){remaining=0;current=null;root.visible=false;armRoot.visible=false;for(const m of models.values())m.visible=false}
  function start(spec){reset();current=spec;remaining=MELEE_DURATION;models.get(spec.id).visible=true;root.visible=true;update(0,'playing')}
  function update(dt,state){
- if(state==='paused')return;if(state!=='playing'){reset();return}remaining=Math.max(0,remaining-dt);root.visible=remaining>0;if(!root.visible)return;
- const p=1-remaining/MELEE_DURATION,pose=sampleMeleePose(current.id,p);spinTime+=dt;root.position.fromArray(pose.position);root.rotation.set(...pose.rotation);
+ if(state==='paused')return;if(state!=='playing'){reset();return}remaining=Math.max(0,remaining-dt);root.visible=remaining>0;armRoot.visible=root.visible;if(!root.visible)return;
+ const p=1-remaining/MELEE_DURATION,pose=sampleMeleePose(current.id,p);spinTime+=dt;root.position.fromArray(pose.position);root.rotation.set(...pose.rotation);const wrist=new T.Vector3(.04,-.28,-.06).multiplyScalar(.7).applyEuler(root.rotation).add(root.position),anchor=new T.Vector3(.68,-.85,-.12),along=anchor.clone().sub(wrist),orientation=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,0,1),along.clone().normalize());sleeve.position.copy(wrist).lerp(anchor,.5);sleeve.scale.set(.155,.17,along.length());sleeve.quaternion.copy(orientation);cuff.position.copy(wrist);cuff.quaternion.copy(orientation);
  if(current.id==='drill')parts.drill.rotation.z=spinTime*60;
  if(current.id==='circular')parts.circular.rotation.x=spinTime*48;
  if(current.id==='chainsaw'){root.position.y+=Math.sin(spinTime*115)*.006;parts.chainsaw.forEach((tooth,i)=>{const a=i/20*Math.PI*2+spinTime*30;tooth.position.set(.04,.075+Math.sin(a)*.14,-.77+Math.cos(a)*.36);tooth.rotation.x=-a})}
