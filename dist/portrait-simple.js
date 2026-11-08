@@ -1,6 +1,6 @@
 // Original animated 64 x 80 pixel illustration.
 export function createPortrait(canvas,label){
- canvas.width=64;canvas.height=80;const c=canvas.getContext('2d');c.imageSmoothingEnabled=false;let last=-1;
+ canvas.width=64;canvas.height=80;const c=canvas.getContext('2d');c.imageSmoothingEnabled=false;let last=-1;const sheet=typeof Image!=='undefined'?new Image():null;if(sheet)sheet.src='./rei-pet.png';
  const colors={ink:'#30394c',edge:'#704c3d',hair:'#f39b42',shade:'#cc6b32',gold:'#ffc777',skin:'#fff0da',blush:'#efb29d',white:'#f4f5ec',silver:'#b7cbd2',steel:'#708a9a',mint:'#9ff1d6',eye:'#b85c2f',light:'#fff4b3'};
  function r(x,y,w,h,color){c.fillStyle=colors[color];c.fillRect(Math.round(x),Math.round(y),w,h)}
  function p(points,color){c.fillStyle=colors[color];c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.fill()}
@@ -10,6 +10,13 @@ export function createPortrait(canvas,label){
   const walk=v.moving&&v.mode==='playing',hurt=v.hurt>.42,fire=v.shot>.08,slash=v.melee>0,reload=v.reload>0,jump=v.jump>.1,win=v.mode==='won',lost=v.mode==='lost',happy=win||v.event==='rescue',blink=v.t%4.7>4.53,repair=v.event==='heal';
   const text=win?'MISSION CLEAR':lost?'REBOOT':v.mode==='paused'?'PAUSED':hurt?'DAMAGE':v.event==='missile'?'MISSILE!':v.event==='rescue'?'RESCUED':v.event==='headshot'?'HEADSHOT':repair?'REPAIRED':v.interact>0?'SCANNING':slash?({chainsaw:'CHAINSAW',drill:'DRILL',hammer:'HAMMER',circular:'CIRCULAR SAW'}[v.weapon]||'SLASH!'):fire?'FIRE!':reload?'RELOADING':jump?'JUMP':v.danger?'DODGE!':v.hp<30?'LOW POWER':walk?(v.running?'RUNNING':'MOVING'):v.mode==='playing'?'READY':'STANDBY';
   label.textContent=text;canvas.parentElement.dataset.action=text;
+  if(sheet?.complete&&sheet.naturalWidth){
+   c.clearRect(0,0,64,80);let row=0,frame=Math.floor(v.t*3)%6;
+   if(lost){row=5;frame=3}else if(hurt){row=5;frame=1}else if(happy){row=6;frame=2}else if(jump){row=4;frame=Math.floor(v.t*8)%5}else if(walk){row=v.turn<-.05?2:1;frame=Math.floor(v.t*(v.running?12:8))%8}else if(slash||fire){row=3;frame=Math.floor(v.t*8)%4}else if(reload||v.interact>0){row=8;frame=Math.floor(v.t*4)%6}else if(v.danger){row=5;frame=4}
+   c.drawImage(sheet,frame*192+20,row*208+25,152,165,0,1,64,75);
+   if(fire){spark(9,42);r(3,42,5,2,'light')}if(slash){spark(53,35,'mint')}if(repair){spark(8,36,'mint');spark(55,48,'mint')}if(v.event==='missile'||v.missileCharge===100){r(57,55,4,10,'white');r(58,52,2,3,'hair');r(56,63,6,2,'hair')}if(v.danger){r(58,9,2,6,'blush');r(58,17,2,2,'blush')}
+   return;
+  }
   c.clearRect(0,0,64,80);r(18,77,30,1,'steel');r(14,76,4,1,'steel');r(48,76,4,1,'steel');
   c.save();const step=walk?Math.round(Math.sin(v.t*12)*2):0;c.translate(fire?1:0,Math.abs(step)*.5-(jump?3:0));
   // Side ponytail behind the shoulder.
