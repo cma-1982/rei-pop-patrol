@@ -2,8 +2,11 @@ import {T,scene,camera,renderer,obstacles,worldBlockers,box,ball,cyl,mat} from '
 import {createNavigator} from './navigation.js';
 import {createPortrait} from './portrait-simple.js';
 import {createAudio} from './audio.js';
+import {createMeleeView,chooseMelee,MELEE_DURATION} from './melee-view.js';
 
 const $=id=>document.getElementById(id),nav=createNavigator(obstacles),portrait=createPortrait($('reiPortrait'),$('portraitState')),audio=createAudio($('sound'));
+const meleeView=createMeleeView(camera);scene.add(camera);
+let meleeWeapon=null;
 const player={position:new T.Vector3(0,0,17)},ray=new T.Raycaster(),clock=new T.Clock(),up=new T.Vector3(0,1,0);
 const radio=new T.Vector3(0,0,12),exitPoint=new T.Vector3(0,0,21);
 let state='intro',stage='search',enemies=[],survivors=[],effects=[],pickups=[],keys={},mouseDown=false,dragLook=false,pointerFallback=false;
@@ -52,14 +55,14 @@ function begin(){
  for(const e of enemies){disposeObject(e.g);disposeObject(e.warning)}for(const s of survivors){disposeObject(s.g);disposeObject(s.marker)}for(const p of pickups)disposeObject(p);clearEffects();
  enemies=[];survivors=[];pickups=[];keys={};hp=100;ammo=18;kills=0;headshots=0;rescued=0;missionTime=0;hold=0;extractHold=0;interactProgress=0;
  shotTimer=0;reloadTimer=0;meleeTimer=0;meleeAnim=0;hurtTimer=0;hitStop=0;groundY=0;vertical=0;recoil=0;shake=0;hitTimer=0;portraitEventTimer=0;waveTimer=18;mouseDown=false;dragLook=false;yaw=0;pitch=0;
- state='playing';stage='search';player.position.set(0,0,17);$('intro').hidden=true;$('pause').hidden=true;$('end').hidden=true;$('crosshair').style.display='block';$('interactPrompt').hidden=true;
+ meleeView.reset();meleeWeapon=null;state='playing';stage='search';player.position.set(0,0,17);$('intro').hidden=true;$('pause').hidden=true;$('end').hidden=true;$('crosshair').style.display='block';$('interactPrompt').hidden=true;
  spawnSurvivors();spawnPickups();for(const [x,z,type] of [[-6,-6,'walker'],[5,-7,'walker'],[-15,-17,'walker'],[15,-17,'walker'],[-18,4,'runner'],[18,3,'walker']])spawnEnemy(x,z,type);
  audio.unlock();setCamera();notify('F長押しで生存者を救助。まずは2人の反応地点へ。',4);updateHUD();lock();
 }
 function lock(){if(pointerFallback)return;try{const p=renderer.domElement.requestPointerLock?.();if(!p&& !renderer.domElement.requestPointerLock){pointerFallback=true;return}p?.catch(()=>{pointerFallback=true;notify('左ドラッグで視点操作 / Eで近接 / Fで救助',4)})}catch{pointerFallback=true}}
 function pause(){if(state!=='playing')return;state='paused';mouseDown=false;dragLook=false;keys={};$('pause').hidden=false;$('crosshair').style.display='none';document.exitPointerLock?.();updateHUD()}
 function finish(win,reason=''){
- state=win?'won':'lost';mouseDown=false;dragLook=false;keys={};$('end').hidden=false;$('pause').hidden=true;$('crosshair').style.display='none';$('interactPrompt').hidden=true;
+ meleeView.reset();state=win?'won':'lost';mouseDown=false;dragLook=false;keys={};$('end').hidden=false;$('pause').hidden=true;$('crosshair').style.display='none';$('interactPrompt').hidden=true;
  $('endtag').textContent=win?'HUMANITY RESCUE / COMPLETE':'MISSION / FAILED';$('endtitle').textContent=win?'2人の未来を、救いました。':'もう一度、救いに行きます。';
  const time=`${Math.floor(missionTime/60)}分${Math.floor(missionTime%60)}秒`;$('endtext').textContent=win?`救助 2/2 · 討伐 ${kills} · HEADSHOT ${headshots} · ${time}。人類救済作戦、完了。`:`${reason} 討伐 ${kills} · 救助 ${rescued}/2。`;
  audio.play(win?'win':'lose');document.exitPointerLock?.();updateHUD();
@@ -79,7 +82,7 @@ function shoot(){
  const line=new T.Line(new T.BufferGeometry().setFromPoints([start,end]),new T.LineBasicMaterial({color:'#fff0a1',transparent:true,opacity:.9}));line.userData.ownMaterial=true;scene.add(line);effects.push({m:line,life:.06,maxLife:.06});if(victim)damageEnemy(victim,isHead?3:1,dir,isHead);else if(nearest<65)burst(end,'b3c8d3',4);updateHUD();
 }
 function melee(){
- if(state!=='playing'||meleeTimer>0)return;meleeTimer=.75;meleeAnim=.3;mouseDown=false;audio.play('melee');const forward=new T.Vector3(0,0,-1).applyAxisAngle(up,yaw),origin=player.position.clone().add(new T.Vector3(0,1.1,0));
+ if(state!=='playing'||meleeTimer>0)return;meleeTimer=.75;meleeAnim=MELEE_DURATION;mouseDown=false;meleeWeapon=chooseMelee();meleeView.start(meleeWeapon);audio.play(meleeWeapon.sound);const forward=new T.Vector3(0,0,-1).applyAxisAngle(up,yaw),origin=player.position.clone().add(new T.Vector3(0,1.1,0));
  for(const e of [...enemies]){const d=e.g.position.clone().sub(player.position);d.y=0;const distance=d.length();if(distance>2.6)continue;d.normalize();if(distance>.2&&d.dot(forward)<.15)continue;const sight=new T.Raycaster(origin,d,0,Math.max(0,distance-.4));if(!sight.intersectObjects(worldBlockers).length)damageEnemy(e,2,d)}updateHUD();
 }
 function moveEntity(e,target,speed,dt,stop=1){
@@ -125,11 +128,11 @@ function updateHUD(){
  let progress=rescued*23;if(stage==='escort')progress=50;if(stage==='defend')progress=55+hold/18*35;if(stage==='extract')progress=90+Math.min(1,extractHold/3)*10;if(state==='won')progress=100;$('progress').style.width=progress+'%';
  $('wave').textContent=stage==='search'?'01 / 救助':stage==='escort'?'02 / 護衛':stage==='defend'?'03 / 防衛':'04 / 脱出';$('remaining').textContent=stage==='defend'?`通信 ${Math.floor(hold)} / 18秒`:stage==='extract'?`搭乗 ${Math.min(3,Math.floor(extractHold))} / 3秒`:`敵反応 ${enemies.length}`;
  $('survivorList').textContent=survivors.map(s=>`${s.name} ${Math.ceil(s.hp)}% ${s.rescued?(s.g.position.distanceTo(player.position)>12?'待機中':'同行中'):'未救助'}`).join(' / ');
- $('status').textContent=hp<30?'LOW POWER':hurtTimer>0?'DAMAGE DETECTED':'ALL SYSTEMS READY';$('meleeReady').textContent=meleeTimer>0?`近接 ${meleeTimer.toFixed(1)}s`:'近接 READY';$('avatarHealth').textContent=`HP ${Math.ceil(hp)}`;$('avatarRescue').textContent=`救助 ${rescued}/2`;
+ $('status').textContent=hp<30?'LOW POWER':hurtTimer>0?'DAMAGE DETECTED':'ALL SYSTEMS READY';$('meleeReady').textContent=meleeTimer>0?`${meleeWeapon?.label||'近接'} ${meleeTimer.toFixed(1)}s`:'近接 READY';$('avatarHealth').textContent=`HP ${Math.ceil(hp)}`;$('avatarRescue').textContent=`救助 ${rescued}/2`;
  const nearest=enemies.reduce((a,e)=>Math.min(a,e.g.position.distanceTo(player.position)),99),warning=enemies.some(e=>e.windupLeft>0&&e.g.position.distanceTo(player.position)<4);
- let speech=state==='intro'?'人類救済を、開始します。':state==='paused'?'待機します。':state==='won'?'救助完了。お疲れさまです。':state==='lost'?'修復して、もう一度。':hurtTimer>0?'損傷を確認。距離を取ります。':portraitEventTimer>0&&portraitEvent==='rescue'?'大丈夫。私についてきてください。':portraitEventTimer>0&&portraitEvent==='headshot'?'弱点命中。狙いは正確です。':portraitEventTimer>0&&portraitEvent==='heal'?'修復完了。救済作戦を続けます。':reloadTimer>0?'充填中。近接は使えます。':warning?'攻撃予告。少し離れて。':hp<30?'出力低下。回復箱を探します。':nearest<5?'接近を検知。周囲を確認。':stage==='search'?'生存者の反応を追います。':stage==='escort'?'2人を通信地点まで守ります。':stage==='defend'?'通信中。この地点を守ります。':'救援到着。出口へ向かいます。';
+ let speech=state==='intro'?'人類救済を、開始します。':state==='paused'?'待機します。':state==='won'?'救助完了。お疲れさまです。':state==='lost'?'修復して、もう一度。':hurtTimer>0?'損傷を確認。距離を取ります。':portraitEventTimer>0&&portraitEvent==='rescue'?'大丈夫。私についてきてください。':portraitEventTimer>0&&portraitEvent==='headshot'?'弱点命中。狙いは正確です。':portraitEventTimer>0&&portraitEvent==='heal'?'修復完了。救済作戦を続けます。':meleeAnim>0?`${meleeWeapon.label}、展開。`:reloadTimer>0?'充填中。近接は使えます。':warning?'攻撃予告。少し離れて。':hp<30?'出力低下。回復箱を探します。':nearest<5?'接近を検知。周囲を確認。':stage==='search'?'生存者の反応を追います。':stage==='escort'?'2人を通信地点まで守ります。':stage==='defend'?'通信中。この地点を守ります。':'救援到着。出口へ向かいます。';
  $('reiSpeech').textContent=speech;$('crosshair').style.transform=`translate(-50%,-50%) scale(${1+shotTimer*2.5+(isRunning?.25:0)})`;
- portrait.update({t:elapsed,mode:state,moving:isMoving,running:isRunning,jump:groundY,shot:shotTimer,melee:meleeAnim,reload:reloadTimer,hurt:hurtTimer,hp,interact:interactProgress,event:portraitEventTimer>0?portraitEvent:'',danger:warning,near:nearest<5,turn,rescued,stage});
+ portrait.update({t:elapsed,mode:state,moving:isMoving,running:isRunning,jump:groundY,shot:shotTimer,melee:meleeAnim,reload:reloadTimer,hurt:hurtTimer,hp,weapon:meleeWeapon?.id,interact:interactProgress,event:portraitEventTimer>0?portraitEvent:'',danger:warning,near:nearest<5,turn,rescued,stage});
 }
 function step(dt){
  elapsed+=dt;toastTimer-=dt;if(toastTimer<=0)$('toast').style.opacity=0;
@@ -142,8 +145,8 @@ function step(dt){
  for(let i=pickups.length-1;i>=0;i--){const p=pickups[i];p.rotation.y=elapsed*.5;if(p.position.distanceTo(player.position)<1.3&&(hp<100||survivors.some(s=>s.rescued&&s.hp<100&&s.g.position.distanceTo(player.position)<6))){hp=Math.min(100,hp+35);for(const s of survivors)if(s.rescued&&s.g.position.distanceTo(player.position)<6)s.hp=Math.min(100,s.hp+25);disposeObject(p);pickups.splice(i,1);eventPortrait('heal');audio.play('ready');notify('修復パック。HPを回復しました。')}}
  }else{isMoving=false;isRunning=false;}
  for(let i=effects.length-1;i>=0;i--){const e=effects[i];if(state==='paused')continue;e.life-=dt;if(e.v){e.v.y-=7*dt;e.m.position.addScaledVector(e.v,dt);e.m.rotation.x+=dt*4;e.m.scale.setScalar(Math.min(1,e.life*4))}if(e.life<=0){disposeObject(e.m);effects.splice(i,1)}}
- $('hit').style.display=hitTimer>0?'block':'none';$('damageNumber').style.opacity=hitTimer>0?1:0;$('damage').style.opacity=hurtTimer>0?hurtTimer*.6:0;$('slashFX').style.opacity=meleeAnim>0?Math.sin(meleeAnim/.3*Math.PI)*.7:0;
- scanLight.position.copy(camera.position).add(new T.Vector3(0,.7,-1));hudTimer-=dt;if(hudTimer<=0){updateHUD();hudTimer=.06}
+ $('hit').style.display=hitTimer>0?'block':'none';$('damageNumber').style.opacity=hitTimer>0?1:0;$('damage').style.opacity=hurtTimer>0?hurtTimer*.6:0;$('slashFX').style.opacity=meleeAnim>0&&meleeWeapon?.id==='hammer'?Math.sin(meleeAnim/MELEE_DURATION*Math.PI)*.35:0;
+ meleeView.update(dt,state);scanLight.position.copy(camera.position).add(new T.Vector3(0,.7,-1));hudTimer-=dt;if(hudTimer<=0){updateHUD();hudTimer=.06}
 }
 function frame(){requestAnimationFrame(frame);step(Math.min(clock.getDelta(),.04));renderer.render(scene,camera)}
 
