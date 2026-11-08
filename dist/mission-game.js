@@ -25,7 +25,7 @@ const ENEMY_TYPES={walker:{hp:2,speed:1.2,damage:12,windup:.85,color:'#b3ce91',s
 function body(color,shirt,civilian=false){
  const g=new T.Group();box(g,.62,.7,.36,shirt,0,1.16,0);box(g,.6,.16,.4,'#495a70',0,.78,0);box(g,.56,.54,.49,color,0,1.82,0);
  for(const side of [-1,1]){ball(g,.065,'#334151',side*.15,1.84,-.253,1,1,.3);if(!civilian)box(g,.09,.06,.03,'#fff5df',side*.15,1.81,-.27)}
- box(g,.13,.025,.025,'#53645d',0,1.64,-.26);const legs=[],arms=[];
+ box(g,.13,.025,.025,'#53645d',0,1.64,-.26);if(!civilian){box(g,.18,.045,.035,'#617c6a',-.17,1.98,-.265);box(g,.12,.08,.035,'#ddbb8b',.18,1.7,-.265);box(g,.15,.1,.03,'#647e70',-.14,1.3,-.195);box(g,.07,.05,.035,'#efd8ad',.16,1.08,-.2)}const legs=[],arms=[];
  for(const side of [-1,1]){const leg=new T.Group();leg.position.set(side*.18,.78,0);g.add(leg);box(leg,.23,.62,.25,'#536577',0,-.31,0);box(leg,.26,.14,.36,'#354b62',0,-.71,-.04);legs.push(leg);const arm=new T.Group();arm.position.set(side*.42,1.42,0);g.add(arm);box(arm,.19,.5,.23,color,0,-.3,0);arms.push(arm);arm.rotation.x=civilian?0:-1.15}
  if(civilian){box(g,.62,.15,.53,'#63544c',0,2.08,0);box(g,.19,.16,.03,'#bfffe2',.15,1.31,-.2)}else box(g,.18,.12,.4,'#719b82',-.12,2.14,.01);
  g.userData={legs,arms};scene.add(g);return g;

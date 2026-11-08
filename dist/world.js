@@ -12,7 +12,7 @@ for(const [x,z] of [[-16,-15],[15,-16],[-17,15],[17,13],[-10,-20],[21,-8],[-21,-
 for(const [x,z,c] of [[-8,-8,'#f5b77e'],[9,8,'#e8a5ab'],[-10,10,'#8cbdba'],[12,-9,'#f5c871']]){obstacle(x,z,2.5,2.5,1.3,c);box(scene,2.7,.15,2.7,'#fff0cb',x,1.38,z);box(scene,1.1,.1,1.1,'#fff5d7',x,1.5,z)}
 // A little park kiosk and striped canopy.
 box(scene,4,2.3,2.7,'#ecb684',-18,1.15,-11);box(scene,4.6,.28,3.5,'#f8eee0',-18,2.7,-11);for(let i=0;i<6;i++)box(scene,.38,.06,3.5,'#ed8864',-20+i*.8,2.88,-11);box(scene,3.3,1,.1,'#90b8a9',-18,1.7,-9.62);
-for(let i=0;i<14;i++){let x=(i*17%60)-30,z=(i*23%65)-30;const cloud=new T.Group();scene.add(cloud);for(let k=0;k<3;k++)ball(cloud,1.8,'#f3f4dc',x+k*1.6,15+i%4,z,1.4,.55,1)}
+for(let i=0;i<14;i++){let x=(i*17%60)-30,z=(i*23%65)-30;const cloud=new T.Group();scene.add(cloud);for(let k=0;k<3;k++)ball(cloud,1.8,'#8998ab',x+k*1.6,15+i%4,z,1.4,.55,1)}
 for(let i=0;i<55;i++){const a=i*2.4,r=25+(i%4)*1.5;ball(scene,.13,i%2?'#fff0a0':'#eca5a9',Math.cos(a)*r,.2,Math.sin(a)*r)}
 
 // Moon, stars and warm lamps keep the night playful and readable.
@@ -23,6 +23,12 @@ const fill=new T.PointLight('#ffcfac',25,26,1.2);fill.position.set(0,7,5);scene.
 
 
 
+// Decorative details are grouped so they never affect navigation or projectile collisions.
+const details=new T.Group();scene.add(details);
+for(let i=0;i<16;i++){const a=i/16*Math.PI*2,x=Math.cos(a)*32,z=Math.sin(a)*32,h=4+(i*7%6);for(let j=0;j<3;j++){for(const y of [2,...(h>5?[5]:[])]){const wx=x-2+j*2;box(details,1.25,.09,.09,'#43546d',wx,y+.73,z+3.1);box(details,1.25,.09,.09,'#43546d',wx,y-.73,z+3.1);box(details,.07,1.4,.09,'#66808c',wx,y,z+3.1);box(details,1.25,.08,.1,'#fff0c8',wx,y-.8,z+3.11)}}box(details,7.1,.15,.14,'#809ca5',x,h-.4,z+3.08);box(details,2.5,.18,.22,'#678c92',x,2.75,z+3.13)}
+for(let i=-20;i<=20;i+=4){for(const side of [-1,1]){box(details,.12,.025,2.1,'#c6bca5',side*6.05,.035,i);box(details,2.1,.025,.12,'#c6bca5',i,.035,side*6.05)}}
+for(const [x,z] of [[-16,-15],[15,-16],[-17,15],[17,13],[-10,-20],[21,-8],[-21,-5],[8,21]]){cyl(details,2.24,2.24,.1,'#b2a382',x,.31,z);for(let j=0;j<7;j++){const a=j*Math.PI*2/7;ball(details,.27,j%2?'#efa6a1':'#f0d78f',x+Math.cos(a)*1.8,.48,z+Math.sin(a)*1.8,1,.65,1)}}
+for(const [x,z] of [[-6,-13],[6,13],[-13,6],[13,-6],[-18,18],[18,-18]]){box(details,.15,.15,.8,'#718798',x,3.8,z);cyl(details,.38,.3,.1,'#657c89',x,4.3,z);cyl(details,.16,.23,.45,'#657c89',x,.28,z)}
 obstacles.push({x:-18,z:-11,w:4.6,d:3.5});
 const worldBlockers=scene.children.filter(c=>c.isMesh&&c.position.y>.2);
 scene.updateMatrixWorld(true);
