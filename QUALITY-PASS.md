@@ -80,3 +80,10 @@ Current baseline: v0.14.1
 - Fields use the exact marked radius, respect cover via main damage callback, can be jumped, and clear on finish/retry. Expiry, safety and resource disposal tests passed.
 - Browser verified warning/active zones and HUD, no errors. FPS integration explicitly forces the new phase; three seeded normal-gameplay clears pass (44/52/60 sec).
 - v0.20.0 live version verified. Last allowance: 53% five-hour and 46% weekly remaining; purchased credits unchanged.
+
+## v0.22.0 milestone
+- Tool defaults now layer recorded saw/drill/grinder clips with light motor body; source licenses unchanged (existing CC0 assets).
+- Recorded metallic warning pings and spit use stereo pan and distance gain. Unsupported panners fall back to centre. Per-event tuning is preserved.
+- Stereo regression checks left/right pan without overwriting tuning. Actual browser combat and drill preview ran without errors.
+- v0.21.0 live version verified.
+- Performance baseline (QA-only metrics, Shinjuku start, 5-second window): 18 fps, 1525 draw calls, 38418 triangles, 1798 uploaded geometries, 8 textures. Static batching is next; compare under same conditions.

@@ -156,7 +156,8 @@ function performMelee(){const forward=new T.Vector3(0,0,-1).applyAxisAngle(up,ya
 }
 function melee(){if(state!=='playing'||meleeTimer>0)return;pendingPrimary=false;meleeTimer=MELEE_DURATION+.12;meleeAnim=MELEE_DURATION;mouseDown=false;meleeWeapon=chooseMelee();meleeView.start(meleeWeapon);pendingMelee={delay:MELEE_DURATION*.52};audio.play(meleeWeapon.sound);updateHUD()}
 function hurtSurvivor(s,amount){if(state!=='playing'||s.evacuated)return;s.hp=Math.max(0,s.hp-amount);s.hurt=.6;audio.play('hurt');notify(s.name+'が襲われています。');if(s.hp===0)finish(false,s.name+'を守れませんでした。')}
-function spit(e,target){const origin=e.g.position.clone().add(new T.Vector3(0,1.72*(e.boss?e.g.scale.y:1),-.1)),end=target.position.clone().add(new T.Vector3(0,1.1,0));const b=makeProjectile(origin,end.sub(origin).normalize().multiplyScalar(e.boss?9:10),'enemy');b.damage=e.boss?14+stageIndex*2:8;audio.play('spit')}
+function playEnemySound(kind,position){const dx=position.x-player.position.x,dz=position.z-player.position.z,d=Math.hypot(dx,dz),pan=T.MathUtils.clamp((dx*Math.cos(yaw)-dz*Math.sin(yaw))/Math.max(.01,d),-.85,.85),gain=Math.min(1,12/(6+d));(audio.playAt||audio.play)(kind,{pan,gain})}
+function spit(e,target){const origin=e.g.position.clone().add(new T.Vector3(0,1.72*(e.boss?e.g.scale.y:1),-.1)),end=target.position.clone().add(new T.Vector3(0,1.1,0));const b=makeProjectile(origin,end.sub(origin).normalize().multiplyScalar(e.boss?9:10),'enemy');b.damage=e.boss?14+stageIndex*2:8;playEnemySound('spit',e.g.position)}
 
 function moveEntity(e,target,speed,dt,stop=1){
  const pos=e.g.position,distance=Math.hypot(target.x-pos.x,target.z-pos.z);if(distance<=stop)return false;e.repath-=dt;if(e.repath<=0||!e.path.length){e.path=nav.findPath(pos,target);e.repath=.65+e.phase*.025}
@@ -172,7 +173,7 @@ function updateEnemies(dt){
  if(t.kind==='player')hurtPlayer(e.damage,'攻撃を受けました。オレンジの予告中に離れてください。');else{hurtSurvivor(t.s,e.damage)}}
  }continue;}
  const t=enemyTarget(e),dist=Math.hypot(t.position.x-e.g.position.x,t.position.z-e.g.position.z),clear=nav.lineClear(e.g.position,t.position),ranged=e.type==='spitter'&&dist>4&&dist<15,charging=e.type==='charger'&&dist>3&&dist<10;
- if((ranged||charging||dist<1.65)&&e.cooldown===0&&clear){e.attackMode=ranged?'spit':charging?'charge':'punch';e.windupLeft=e.windup;e.attackTarget=t;e.g.rotation.y=Math.atan2(-(t.position.x-e.g.position.x),-(t.position.z-e.g.position.z));if(e.attackMode==='punch')startZombiePunch(e);e.warning.visible=true;e.chargeDir=t.position.clone().sub(e.g.position).setY(0).normalize();audio.play('warning');continue}
+ if((ranged||charging||dist<1.65)&&e.cooldown===0&&clear){e.attackMode=ranged?'spit':charging?'charge':'punch';e.windupLeft=e.windup;e.attackTarget=t;e.g.rotation.y=Math.atan2(-(t.position.x-e.g.position.x),-(t.position.z-e.g.position.z));if(e.attackMode==='punch')startZombiePunch(e);e.warning.visible=true;e.chargeDir=t.position.clone().sub(e.g.position).setY(0).normalize();playEnemySound('warning',e.g.position);continue}
  let movementGoal=t.position,stop=1.2;const away=e.g.position.clone().sub(t.position).setY(0).normalize(),side=new T.Vector3(-away.z,0,away.x);
  if(e.type==='spitter'){movementGoal=t.position.clone().addScaledVector(away,9).addScaledVector(side,Math.sin(elapsed*.8+e.phase)*3);nav.resolve(movementGoal,.6);stop=.7}
  else if((e.type==='flanker'||e.type==='runner')&&dist>3){movementGoal=t.position.clone().addScaledVector(side,e.flankSign*(e.type==='flanker'?4:2.6));nav.resolve(movementGoal,.6);stop=1}
