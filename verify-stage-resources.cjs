@@ -1,0 +1,8 @@
+const assert=require('assert');
+(async()=>{const T=await import('./dist/vendor/three.module.js'),{STAGES,createStageScenery}=await import('./dist/stages.js'),{createNavigator}=await import('./dist/navigation.js');
+ global.document={createElement:()=>({width:0,height:0,getContext:()=>({fillRect(){},strokeRect(){},fillText(){}})})};
+ const scene=new T.Scene();scene.background=new T.Color();scene.fog=new T.Fog('#000',1,100);const obstacles=[{x:20,z:20,w:1,d:1}],blockers=[],scenery=createStageScenery(scene,obstacles,blockers),nav=createNavigator(obstacles),counts=[];let textureDisposed=0,materialDisposed=0;
+ for(let round=0;round<5;round++)for(let level=0;level<3;level++){scenery.set(level);const root=scene.children[0];if(round===0)counts[level]=root.children.length;else assert.equal(root.children.length,counts[level],'decorations do not accumulate');assert.equal(obstacles.length,21,'base obstacle preserved plus 20 stage obstacles');assert.equal(blockers.length,24);assert(nav.findPath({x:0,z:21},{x:STAGES[level].radio[0],z:STAGES[level].radio[1]}).length);assert(nav.findPath({x:STAGES[level].radio[0],z:STAGES[level].radio[1]},{x:0,z:-19}).length);
+ for(const m of root.children){m.material.addEventListener('dispose',()=>materialDisposed++);if(m.material.map)m.material.map.addEventListener('dispose',()=>textureDisposed++)}scenery.update(round+level)}
+ assert(textureDisposed>100,'textured signs disposed between districts');assert(materialDisposed>1000,'stage materials disposed between districts');console.log('PASS: 15 district rebuilds, stable obstacle/mesh counts, complete street paths, sign texture/material disposal');
+})().catch(e=>{console.error(e);process.exit(1)});

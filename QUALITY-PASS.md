@@ -30,3 +30,11 @@ Current baseline: v0.14.1
 - Brighter enemy orbs and stage-scaled boss projectile damage. Removed an orphaned orb material allocation.
 - Added hit flash, clean decimal formatting, elimination feedback; rescue progress resets on target change and extraction HUD uses actual evacuation count.
 - FPS integration, knockback, viewmodel transformations and portrait tests passed. Browser QA: live boss attacks and deterministic charge telegraph, no console errors.
+
+## v0.16.0 milestone
+- Added street-visible Shibuya crossing/signs, Shinjuku tower facades, Asakusa timber shutters/lanterns and gate.
+- Fixed sign material tint after browser comparison; decoration remains clear of the route.
+- Verified 15 stage rebuilds with stable mesh/obstacle counts, navigable routes and texture/material disposal. FPS integration passes.
+- Browser screenshots saved for all three districts, no errors.
+- v0.15.0 publication and live version verified. Latest allowance: 90% five-hour and 52% weekly remaining, purchased credits unchanged.
+

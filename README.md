@@ -64,7 +64,7 @@ Route campaign update: enclosed forward streets lead from start z21 through resc
 
 Knockback now uses continuous horizontal impulse, gravity, lift, drag, wall collision and landing rather than instant displacement. Killed melee victims briefly fly as non-targetable corpses before cleanup. SOUND LAB in the header pauses play and previews all sample-based effects; choose material, gain and playback pitch/rate, save per-effect settings to the same browser, reset or export JSON. Preview awaits sample decoding and cancels when closed.
 
-Release version: v0.15.0. The visible version badge is immediately left of the game title in dist/index.html (#gameVersion). Every subsequent game update increments this version and its aria-label; verify the deployed badge matches the intended release before reporting completion. Small fixes increment patch, feature additions increment minor.
+Release version: v0.16.0. The visible version badge is immediately left of the game title in dist/index.html (#gameVersion). Every subsequent game update increments this version and its aria-label; verify the deployed badge matches the intended release before reporting completion. Small fixes increment patch, feature additions increment minor.
 
 v0.9.1: zombie arms face forward; near-range attacks use a visible alternating windup, punch, recovery. Damage is checked once during the fist sweep contact window, with target distance and cover respected. Spitters and chargers punch when close, retaining special attacks at range.
 
@@ -82,3 +82,5 @@ v0.14.0: 2D screen-space arm art with smooth recoil/folding, pickup cannon varia
 v0.14.1: Foreshortened 2D forearms and cannon with widening near armor, receding muzzle, beveled side planes and lighting.
 
 v0.15.0: Boss windups survive gunfire; accurate slam/charge/volley floor cues and attack countdown; brighter enemy projectiles, hit flashes, elimination confirmation, clean damage numbers; consistent rescue hold targets and evacuation HUD.
+
+v0.16.0: Distinct visible ruined street fronts: Shibuya crossing and signs, Shinjuku tower windows, Asakusa timber shops and lanterns. Road markings, cracked masonry and edge rubble. Geometry and sign textures cleaned on stage changes.
