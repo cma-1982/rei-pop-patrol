@@ -59,3 +59,10 @@ Current baseline: v0.14.1
 - Added distinct recorded-sample metal mixes for pickup guns, pickup floor halos/proximity hint, low-magazine color; fixed overwritten weapon-drop notification.
 - Intro now builds current street instead of legacy plaza. Restore original enemy materials on defeat.
 - v0.17.0 live badge eventually verified after delayed service propagation. Preserve the same saved version on retry; no need to resave.
+
+## v0.19.0 milestone
+- Boss failure offers checkpoint retry with two rescued survivors safe, pre-boss weapon/ammo/missile charge and mission stats retained. Full stage restart remains available. Checkpoints are in memory, not persisted across reload.
+- Retry begins at a safe distance with full HP. Regression and browser button-flow verification passed.
+- Removed evacuation rings/beacons immediately at boss entry.
+- v0.18.0 live version verified; its new heavy-cannon SFX preview loaded successfully in browser with no errors.
+- Last allowance: 66% five-hour, 48% weekly remaining; purchased-credit balance unchanged.

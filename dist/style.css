@@ -31,3 +31,5 @@ footer{position:absolute;left:32px;right:233px;bottom:35px;display:flex;gap:22px
 .boss-hud small{display:block;margin-top:8px;font-size:10px;letter-spacing:.5px;color:#ffd1aa}.boss-hud i{transition:width .12s linear}
 
 .loot-hint{position:fixed;left:50%;bottom:24%;transform:translateX(-50%);border:1px solid #f5cc8d77;background:#1d334be8;padding:9px 15px;border-radius:6px;font-size:11px;color:#ffdaaa;pointer-events:none}.ammo strong[data-low=yes]{color:#ffc078;text-shadow:0 0 12px #e5854a88}.panel{max-height:88vh;overflow:auto}
+
+.panel .secondary{display:block;width:100%;margin-top:16px;border:1px solid #94bdc555;color:#bdd5dc;background:#294056;padding:10px;border-radius:7px;font-size:11px}
