@@ -74,3 +74,9 @@ Current baseline: v0.14.1
 - Head/body collision now follows actual actor transforms during airborne knockback, lean and boss scaling; impact sparks use contact positions. Regression checks for rotations, nearest actor and cover cutoff pass.
 - Charge lane width now covers the actual swept hit radius; locked volley target/world orientation checks pass.
 - v0.19.0 live version verified.
+
+## v0.21.0 milestone
+- ASH GUARDIAN low-health overheat phase marks three fire zones for 1.5 sec before four-second ember fields.
+- Fields use the exact marked radius, respect cover via main damage callback, can be jumped, and clear on finish/retry. Expiry, safety and resource disposal tests passed.
+- Browser verified warning/active zones and HUD, no errors. FPS integration explicitly forces the new phase; three seeded normal-gameplay clears pass (44/52/60 sec).
+- v0.20.0 live version verified. Last allowance: 53% five-hour and 46% weekly remaining; purchased credits unchanged.
