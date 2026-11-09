@@ -33,7 +33,7 @@ const fs=require('fs'),path=require('path'),vm=require('vm'),assert=require('ass
  t.begin();t.clear();assert.deepEqual(Array.from(t.get().pickups,p=>p.userData.kind),['battery','screw','gear']);
  for(const kind of ['battery','screw','gear']){t.begin();t.clear();const item=t.get().pickups.find(p=>p.userData.kind===kind);t.player.position.copy(item.position);t.step(.02);assert(t.get().pickups.includes(item),'full HP leaves item intact');t.hurtPlayer(35);t.step(.02);assert.equal(t.get().hp,100);assert(!t.get().pickups.includes(item));assert.equal(item.parent,null)}
  t.begin();assert.equal(t.get().pickups.length,3,'restart restores repair parts');
- const pLabel=el('testLabel'),portrait=createPortrait(el('testPortrait'),pLabel);for(const [i,event] of ['headshot','rescue','heal'].entries()){portrait.update({t:100+i,mode:'playing',hp:100,event});assert.equal(pLabel.textContent,['HEADSHOT','RESCUED','REPAIRED'][i])}
+ const pLabel=el('testLabel'),portrait=createPortrait(el('testPortrait'),pLabel);for(const [i,event] of ['headshot','rescue','heal'].entries()){createPortrait(el('eventPortrait'+i),pLabel).update({t:100+i,mode:'playing',hp:100,event});assert.equal(pLabel.textContent,['HEADSHOT','RESCUED','REPAIRED'][i])}
  
 // A shot takes measurable flight time, and a moving target can dodge it.
 t.begin();t.clear();e=t.spawnEnemy(0,-17);t.setView(0,4,0,Math.atan2(1.68-1.1,21));t.shoot();assert.equal(e.hp,2,'no instantaneous gun hit');t.flight(.05);assert.equal(e.hp,2);t.flight(.12);assert.equal(e.hp,1,'bullet arrives after flight');

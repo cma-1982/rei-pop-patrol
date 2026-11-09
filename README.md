@@ -53,3 +53,5 @@ Qのミサイルは5発が垂直上昇し、上空で展開した後、前方の
 右下のレイは承認済みの原画から生成した12パターンのドット絵を使用。待機・まばたき・歩行2枚・射撃・装填・近接・被弾・修復・ミサイル・救助成功・低出力をゲーム状態に連動させます。画像ロード失敗時は従来の描画に戻ります。
 
 戦闘音を重厚な金属音に統一。非整数倍の共鳴音、低域の衝撃、短い摩擦音を重ね、射撃・命中・被弾・変形・装填・近接・爆発ごとに響きと減衰を調整。各発音の微小な変化とコンプレッサーで連射時の聴感を整えます。
+
+Update: ADACHI OF THE DEAD is the English display title; pause heading is PAUSE. The portrait uses a 16-frame bust animation sheet with uninterruptible action sequences, plus cropped support poses. Combat samples are from Kenney Impact Sounds and Sci-fi Sounds, CC0; see dist/audio/CREDITS.md and included licenses. Assets load locally, with synthesized fallback on load failure.
