@@ -46,3 +46,16 @@ Current baseline: v0.14.1
 - Four tools visually checked in browser, no errors. FPS, transforms, melee, stage resource and tool-path checks passed.
 - v0.16.0 publication and live version verified. Last usage: 86% five-hour and 51% weekly remaining; purchased credits unchanged.
 
+
+## Publication verification issue
+- v0.17.0 saved as Sites version 29, source a4887da82007bf1f55c0bd852dee779ba06428ed. Native deployment succeeded, but IAB still serves badge v0.16.0 and falls back to old HTML for new tool-art.js.
+- Archive locally verified to contain v0.17.0; saved provenance matches. Redeployed the exact saved version once; display still stale. Audience remains owner-private.
+- Do not report v0.17.0 as live-verified until this resolves. Continue independent local QA and recheck after subsequent work; avoid repeated resaves.
+
+
+## v0.18.0 milestone
+- Normal-gameplay seeded pilot completed rescue, escort, defense, evacuation and boss across all three districts. Default seed completion 45/55/63 sec; no teleporting or damage cheats. Pilot uses actual head visibility, movement keys, finite ammo, melee and missiles.
+- Found boss was behind evacuation route; moved spawn ahead, made it face the player, added regression.
+- Added distinct recorded-sample metal mixes for pickup guns, pickup floor halos/proximity hint, low-magazine color; fixed overwritten weapon-drop notification.
+- Intro now builds current street instead of legacy plaza. Restore original enemy materials on defeat.
+- v0.17.0 live badge eventually verified after delayed service propagation. Preserve the same saved version on retry; no need to resave.

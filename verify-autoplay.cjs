@@ -1,0 +1,44 @@
+const fs=require('fs'),path=require('path'),vm=require('vm'),assert=require('assert');
+(async()=>{
+ const real=await import('./dist/vendor/three.module.js'),{createNavigator}=await import('./dist/navigation.js'),{createPortrait}=await import('./dist/portrait-simple.js');
+ const {createMeleeView,chooseMelee,MELEE_DURATION}=await import('./dist/melee-view.js');
+ const {planSalvo,sampleSalvoFlight}=await import('./dist/salvo.js'),{getThreatDirections}=await import('./dist/threats.js');
+ const {createFingerView}=await import('./dist/finger-view.js');
+ const {spreadDirection,advanceProjectile}=await import('./dist/ballistics.js'),{createDestructibles}=await import('./dist/destructibles.js');
+ const {createRepairItem,REPAIR_ITEMS}=await import('./dist/repair-items.js');
+ const {STAGES,createStageScenery}=await import('./dist/stages.js');
+ const {GUNS,rollGun}=await import('./dist/guns.js');
+ const {applyKnockback,updateKnockback}=await import('./dist/knockback.js');
+ const {startZombiePunch,updateZombiePunch}=await import('./dist/zombie-punch.js');
+ const els=new Map(),messages=[],ctx2={fillRect(){},clearRect(){},save(){},restore(){},translate(){},beginPath(){},moveTo(){},lineTo(){},closePath(){},fill(){}};
+ const el=id=>{if(!els.has(id))els.set(id,{style:{},dataset:{},hidden:false,textContent:'',innerHTML:'',parentElement:{dataset:{}},append(){},addEventListener(){},getContext(){return ctx2}});return els.get(id)};
+ const T={...real,WebGLRenderer:class{constructor(){this.domElement=el('canvas');this.shadowMap={}}setSize(){}setPixelRatio(){}render(s){s.updateMatrixWorld()}},Clock:class{getDelta(){return .04}}};
+ const context={createBossTelegraph:()=>({update(){}}),createArmOverlay:()=>({update(){}}),T,startZombiePunch,updateZombiePunch,applyKnockback,updateKnockback,createSoundLab:()=>{},createTravelScreen:()=>({update(){}}),GUNS,rollGun,STAGES,createStageScenery,createRepairItem,REPAIR_ITEMS,planSalvo,sampleSalvoFlight,getThreatDirections,createFingerView,spreadDirection,advanceProjectile,createDestructibles,createMeleeView,chooseMelee,MELEE_DURATION,createNavigator,createPortrait,createAudio:()=>({play:s=>messages.push(s),toggle(){},unlock(){}}),console,Math,innerWidth:1280,innerHeight:800,devicePixelRatio:1,document:{getElementById:el,addEventListener(){},exitPointerLock(){}},addEventListener(){},requestAnimationFrame(){}};vm.createContext(context);
+ const world=fs.readFileSync(path.join(__dirname,'dist/world.js'),'utf8').replace(/import .*?;\r?\n/g,'').replace(/export \{.*?\};/g,'');const objects=vm.runInContext(`(()=>{${world};return {scene,camera,renderer,obstacles,worldBlockers,box,ball,cyl,mat}})()`,context);Object.assign(context,objects);
+ const main=fs.readFileSync(path.join(__dirname,'dist/mission-game.js'),'utf8').replace(/import .*?;\r?\n/g,'');vm.runInContext(main+`;globalThis.test={begin,startTravel,step,shoot,melee,reload,pause,hurtPlayer,performMelee,startBoss,updateBoss,updateGunDrops,props,launchMissile,damageEnemy,fingerView,getSpread,flight:updateProjectiles,player,camera,nav,spawnEnemy,moveEntity,updateHUD,radio,exitPoint,get:()=>({equipped,reserve,gunDrops,stageIndex,bossSpawned,pickups,state,stage,hp,ammo,kills,headshots,rescued,hold,extractHold,enemies,survivors,interactProgress,meleeTimer,reloadTimer,projectiles,bloom,missileCharge,missileCooldown}),clear(){for(const e of enemies){disposeObject(e.g);disposeObject(e.warning)}enemies=[]},key:(name,value)=>keys[name]=value,aim:(e,y=1.1)=>{player.position.set(0,0,4);e.g.position.set(0,0,-5);yaw=0;pitch=Math.atan2(1.68-y,9);recoil=0;shotTimer=0;fingerView.prepare();fingerView.update(.3,'playing');setCamera()},setView:(x,z,angle=0,verticalAngle=0)=>{player.position.set(x,0,z);yaw=angle;pitch=verticalAngle;recoil=0;shotTimer=0;fingerView.prepare();fingerView.update(.3,'playing');setCamera()}};`,context);
+
+
+ context.autoplayLevel=Math.min(2,Math.max(0,Number(process.argv[2])||0));context.autoplaySeed=Number(process.argv[3])||713;
+ const result=vm.runInContext(`(()=>{
+ let seed=autoplaySeed;const originalRandom=Math.random;Math.random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
+ try{
+ stageIndex=autoplayLevel;begin();let ticks=0,previousStage='',stuck=0,lastPosition=player.position.clone(),path=[],repath=0,events=[];
+ for(;ticks<15000&&state==='playing';ticks++){
+  const dt=.04,goal=getGoal().pos.clone();keys={};
+  let enemy=enemies.filter(e=>{const head=e.g.position.clone().add(new T.Vector3(0,1.84*e.g.scale.y,0)),d=head.sub(camera.position),hit=traceProjectile(camera.position,d.clone().normalize(),d.length()+.5,{owner:'player'});return hit?.enemy===e}).sort((a,b)=>a.g.position.distanceTo(player.position)-b.g.position.distanceTo(player.position))[0];
+  if(stage!==previousStage){events.push({stage,time:Math.round(missionTime),hp:Math.ceil(hp),rescued,kills});previousStage=stage;path=[];repath=0}
+  let destination=goal.clone(),stop=stage==='search'?1.8:stage==='escort'?1.5:stage==='defend'?1:stage==='extract'?.7:8;
+  if(stage==='search'&&rescueTarget()){keys.KeyF=true;stop=99}
+  if(stage==='boss'&&enemy){const route=[[-4,-10],[4,-10],[4,-18],[-4,-18]],pt=route[Math.floor((missionTime-32)/3)%4]||route[0];destination.set(pt[0],0,pt[1]);stop=.5}
+  const followers=survivors.filter(s=>s.rescued&&!s.evacuated);if(stage==='escort'&&followers.some(s=>s.g.position.distanceTo(player.position)>6))stop=99;
+  if(player.position.distanceTo(destination)>stop){repath-=dt;if(repath<=0||!path.length){path=nav.findPath(player.position,destination);repath=.5}while(path.length&&Math.hypot(path[0].x-player.position.x,path[0].z-player.position.z)<.4)path.shift()}
+  else path=[];
+  if(enemy){const d=enemy.g.position.clone().sub(player.position),height=1.84*enemy.g.scale.y; yaw=Math.atan2(-d.x,-d.z);pitch=Math.atan2(1.68-height,Math.hypot(d.x,d.z));mouseDown=true;if(d.length()<2.4&&meleeTimer<=0)melee()}
+  else{mouseDown=false;const d=destination.clone().sub(player.position);yaw=Math.atan2(-d.x,-d.z);pitch=0}
+  if(path.length){const vector=new T.Vector3(path[0].x-player.position.x,0,path[0].z-player.position.z).normalize().applyAxisAngle(up,-yaw);if(vector.z<-.3)keys.KeyW=true;if(vector.z>.3)keys.KeyS=true;if(vector.x>.3)keys.KeyD=true;if(vector.x<-.3)keys.KeyA=true}
+  if(missileCharge>=100&&(enemies.length>=3||stage==='boss'))launchMissile();step(dt);
+ }
+ events.push({state,stage,time:Math.round(missionTime),hp:Math.ceil(hp),rescued,kills,survivors:survivors.map(s=>Math.ceil(s.hp)),enemies:enemies.length,boss:enemies.filter(e=>e.boss).map(e=>({position:e.g.position.toArray(),hp:e.hp,windup:e.windupLeft,cooldown:e.cooldown})),player:player.position.toArray(),ammo,projectiles:projectiles.length});return events;
+ }finally{Math.random=originalRandom}
+ })()`,context,{timeout:90000});console.log(JSON.stringify(result,null,2));
+})().catch(e=>{console.error(e);process.exit(1)});
