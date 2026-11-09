@@ -1,3 +1,4 @@
+import {createToolArt,sampleArmPose} from './tool-art.js';
 import * as T from './vendor/three.module.js';
 // Screen-space art: gameplay muzzle and hit tests still use the camera-space anchors.
 export function createArmOverlay(camera,finger,melee){
@@ -37,20 +38,18 @@ export function createArmOverlay(camera,finger,melee){
   if(flash){c.globalAlpha=Math.min(1,flash*10);poly([[-20,-84],[-9,-93],[0,-124],[9,-94],[22,-85],[8,-80],[0,-65],[-9,-80]],'#ffc06d','#ffb668');box(-4,-97,8,19,'#fff0c0')}c.restore()
  }
  function hand(){poly([[-25,28],[-30,-7],[-20,-34],[16,-36],[29,-16],[27,24]],'#d4d7d8');box(-21,-16,41,17,'#454b58');for(let i=0;i<4;i++){box(-20+i*10,-22,8,15,'#ece7df');box(-19+i*10,-7,7,6,'#858b95')}box(-17,13,32,8,'#e89d50')}
- function weapon(id,p){const deploy=Math.min(1,p/.2,(1-p)/.17);c.save();c.scale(Math.max(.02,deploy),Math.max(.02,deploy));
- if(id==='hammer'){poly([[-13,42],[-12,-124],[12,-124],[14,42]],'#596473');box(-14,-4,29,36,'#e79c50');poly([[-83,-160],[70,-160],[83,-142],[83,-83],[-83,-83]],'#8798a9');poly([[-83,-160],[-52,-174],[67,-174],[70,-160]],'#c9d1d6');box(-83,-153,19,67,'#d8deda');box(61,-153,22,67,'#d8deda');box(-17,-158,35,73,'#e8a253');box(-10,-145,21,45,'#fbc482')}
- if(id==='drill'){poly([[-29,28],[-35,-74],[-23,-94],[24,-94],[36,-73],[29,28]],'#8f9da9');box(-26,-72,51,17,'#ed9f50');poly([[-23,-95],[0,-229],[23,-95]],'#c8d2d7');for(let i=0;i<10;i++){const y=-105-i*11,w=21*(1-i/12),shift=Math.sin(time*65+i)*4;poly([[-w,y+shift],[w,y-8+shift],[w-2,y-2+shift],[-w+2,y+6+shift]],'#677787')}}
- if(id==='chainsaw'){poly([[-37,32],[-42,-51],[-30,-72],[31,-72],[41,-51],[36,32]],'#e8a052');poly([[-24,-56],[-24,-213],[-12,-234],[13,-234],[26,-213],[26,-56]],'#a5b0ba');box(-12,-211,24,147,'#657381');for(let i=0;i<14;i++){const y=-66-((i*12+time*160)%157);box(-29,y,9,7,'#e7e9df');box(23,y,9,7,'#e7e9df')}box(-31,-34,62,13,'#343d49');box(-23,-8,46,7,'#ffc77d')}
- if(id==='circular'){poly([[-35,32],[-36,-80],[24,-101],[39,-80],[31,32]],'#e4a054');c.save();c.translate(0,-119);c.rotate(time*40);poly(Array.from({length:48},(_,i)=>{const a=i/48*Math.PI*2,r=i%2?64:74;return[Math.cos(a)*r,Math.sin(a)*r]}),'#c1cbd3');c.fillStyle='#7b8d9e';c.beginPath();c.arc(0,0,24,0,Math.PI*2);c.fill();box(-8,-8,16,16,'#eda85a');c.restore()}
- c.restore()}
+ const tools=createToolArt(c,poly,box);let ejectOrigin={x:0,y:0};
+ function weapon(id,p){const deploy=Math.max(.02,Math.min(1,p/.2,(1-p)/.17));c.save();c.scale(deploy,deploy);tools.draw(id,time);c.restore()}
+ function wrist(deployment){for(const side of [-1,1]){const x=side*(26+deployment*11);poly([[x-side*9,5],[x+side*10,12],[x+side*10,43],[x-side*10,36]],side<0?'#dce2df':'#8393a3');poly([[x-side*9,32],[x+side*10,38],[x+side*10,45],[x-side*10,39]],'#efad67')}}
+ function reloadPort(progress,reloading){poly([[-42,38],[-22,43],[-25,78],[-49,72]],'#293b4b');if(!reloading||progress<.18||progress>.75){const slide=reloading?Math.max(0,1-(progress-.75)/.2):0;c.save();c.translate(-slide*100,slide*28);poly([[-41,40],[-24,45],[-27,74],[-46,70]],'#cfb279');poly([[-41,40],[-24,45],[-24,51],[-42,47]],'#80a8b5');c.restore()}}
  return{update(dt,state,id='arm',moving=false){
   finger.root.visible=false;melee.root.visible=false;melee.armRoot.visible=false;for(const shell of finger.cartridges)shell.mesh.visible=false;
   const w=innerWidth,h=innerHeight;if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}c.clearRect(0,0,w,h);if(state!=='playing'&&state!=='paused'){cases=[];return}if(state!=='paused')time+=dt;
   const scale=Math.min(w/960,h/620),sway=moving?Math.sin(time*10)*4:Math.sin(time*2)*1.3;
   if(finger.raised>.005){const tip=finger.getTip().project(camera),mx=(tip.x+1)*w/2,my=(1-tip.y)*h/2;
-   c.save();c.translate(mx,my);c.scale(scale,scale);c.rotate(.2+Math.sin(time*2)*.008+(finger.reloading?Math.sin(finger.reloadProgress*Math.PI)*-.35:0));c.translate(sway,48);sleeve();hand();cannon(finger.deployment,id,finger.recoil);c.restore()}
-  if(melee.remaining>0){const p=1-melee.remaining/.74,id=melee.current.id,swing=Math.sin(Math.min(1,Math.max(0,(p-.18)/.5))*Math.PI/2);c.save();c.translate(w*(.78-.23*swing),h*(.92-.22*Math.sin(p*Math.PI)));c.scale(scale*1.25,scale*1.25);c.rotate(id==='drill'?-.05:id==='hammer'?-.65+1.25*swing:.65-1.3*swing);c.save();c.scale(-1,1);sleeve();c.restore();hand();weapon(id,p);c.restore()}
-  if(finger.ejectionCount!==lastEjection){if(finger.ejectionCount>lastEjection)cases.push({x:w*.3,y:h*.66,vx:-230,vy:-190,life:1,angle:0});lastEjection=finger.ejectionCount}
+   const angle=.2+Math.sin(time*2)*.008+(finger.reloading?Math.sin(finger.reloadProgress*Math.PI)*-.35:0);c.save();c.translate(mx,my);c.scale(scale,scale);c.rotate(angle);c.translate(sway,48);sleeve();c.save();c.translate(0,20);c.rotate(finger.deployment*.45);c.scale(1,Math.max(.08,1-finger.deployment));hand();c.restore();cannon(finger.deployment,id,finger.recoil);wrist(finger.deployment);reloadPort(finger.reloadProgress,finger.reloading);c.restore();const ex=-40+sway,ey=103;ejectOrigin={x:mx+(Math.cos(angle)*ex-Math.sin(angle)*ey)*scale,y:my+(Math.sin(angle)*ex+Math.cos(angle)*ey)*scale}}
+  if(melee.remaining>0){const p=1-melee.remaining/.74,id=melee.current.id,pose=sampleArmPose(id,p);c.save();c.translate(w*pose.x,h*pose.y);c.scale(scale*1.25*pose.scale,scale*1.25*pose.scale);c.rotate(pose.angle);c.save();c.scale(-1,1);sleeve();c.restore();hand();weapon(id,p);c.restore()}
+  if(finger.ejectionCount!==lastEjection){if(finger.ejectionCount>lastEjection)cases.push({x:ejectOrigin.x,y:ejectOrigin.y,vx:-230,vy:-190,life:1,angle:0});lastEjection=finger.ejectionCount}
   for(const shell of cases){if(state!=='paused'){shell.life-=dt;shell.x+=shell.vx*dt;shell.y+=shell.vy*dt;shell.vy+=650*dt;shell.angle+=dt*8}c.save();c.translate(shell.x,shell.y);c.rotate(shell.angle);poly([[-6,-12],[6,-12],[6,12],[-6,12]],'#ccb17a');box(-6,-12,12,4,'#667c89');c.restore()}cases=cases.filter(s=>s.life>0)
  }};
 }

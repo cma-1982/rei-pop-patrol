@@ -38,3 +38,11 @@ Current baseline: v0.14.1
 - Browser screenshots saved for all three districts, no errors.
 - v0.15.0 publication and live version verified. Latest allowance: 90% five-hour and 52% weekly remaining, purchased credits unchanged.
 
+
+## v0.17.0 milestone
+- Added extruded metal faces/edges, bolts and highlights for all four tools, animated elliptical circular blade and chain teeth.
+- Smooth dedicated tool poses, with hammer striking face aligned to downward/inward travel (regression test).
+- Hand folds away during gun deployment; wrist armor opens; reload socket/cartridge animation and casing spawn align with arm.
+- Four tools visually checked in browser, no errors. FPS, transforms, melee, stage resource and tool-path checks passed.
+- v0.16.0 publication and live version verified. Last usage: 86% five-hour and 51% weekly remaining; purchased credits unchanged.
+
