@@ -1,0 +1,32 @@
+# Autonomous quality pass
+
+Started: 2026-11-10 08:00:12 JST
+Deadline: 2026-11-10 22:00:12 JST
+Budget: included plan only, no purchased credits, no paid API. Check usage at each milestone and before publication. Pause at either remaining allowance 0%; five-hour reset may permit resume within deadline. Do not redeem resets.
+
+Current baseline: v0.14.1
+
+## Priorities
+1. Fix boss attack cancellation by ordinary bullet hits. Verify live-fire boss attacks, not only isolated timers.
+2. Improve boss telegraphs, enemy projectile readability, hit confirmation and damage formatting.
+3. Correct input, pause, projectile and cleanup corner cases observed by playtesting.
+4. Improve first-person 2D arms and tool animation, preserving collision anchors.
+5. Give the three districts distinct visible street fronts and route landmarks, retaining reliable traversal.
+6. Test a complete rescue/defense/evacuation/boss loop and failure/retry. Publish stable milestones.
+
+## Evidence found
+- damageEnemy unconditionally sets windupLeft=0, including bosses. Sustained shots therefore suppress every boss windup.
+- Projectile orb material replaces a StandardMaterial without disposing the replaced allocation.
+- Main game camera uses random shake each frame even at paused state through external callbacks; check pause time and animation freezes.
+- Survivor extraction HUD describes a three-second boarding timer even though evacuation currently occurs immediately on arrival.
+
+## Completed
+- Initial usage: five-hour remaining 96%, weekly remaining 53%; purchased-credit balance unchanged at 408.972455.
+
+## v0.15.0 milestone
+- Fixed boss attack cancellation by gunfire and added regression assertion.
+- Slam radius now matches floor ring; charge lane and volley target rings use enemy-owned resources. Attack HUD shows countdown and recovery.
+- Boss turns toward the player even at its stopping distance. Slam respects cover and charge hit detection uses a swept segment.
+- Brighter enemy orbs and stage-scaled boss projectile damage. Removed an orphaned orb material allocation.
+- Added hit flash, clean decimal formatting, elimination feedback; rescue progress resets on target change and extraction HUD uses actual evacuation count.
+- FPS integration, knockback, viewmodel transformations and portrait tests passed. Browser QA: live boss attacks and deterministic charge telegraph, no console errors.
