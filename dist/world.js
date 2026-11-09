@@ -6,12 +6,12 @@ const mats={};function mat(c){return mats[c]??=new T.MeshStandardMaterial({color
 box(scene,180,.35,180,'#36516b',0,-.4,0);box(scene,48,.2,48,'#74858c',0,-.12,0);box(scene,12,.025,48,'#4a6474',0,.005,0);box(scene,48,.025,12,'#4a6474',0,.006,0);
 for(let i=-22;i<=22;i+=4){box(scene,.16,.03,1.3,'#f4f5dd',i,.03,0);box(scene,1.3,.03,.16,'#f4f5dd',0,.03,i)}
 const obstacles=[];function obstacle(x,z,w,d,h,c){box(scene,w,h,d,c,x,h/2,z);obstacles.push({x,z,w,d});}
-const colors=['#f1c49e','#b1c8c0','#dfb7a7','#e3d796','#b7c9d6'];
-for(let i=0;i<16;i++){const a=i/16*Math.PI*2,x=Math.cos(a)*32,z=Math.sin(a)*32,h=4+(i*7%6);box(scene,7,h,6,colors[i%5],x,h/2,z);box(scene,7.5,.4,6.5,'#f5efd9',x,h+.15,z);for(let j=0;j<3;j++){box(scene,1.1,1.4,.08,'#eebf79',x-2+j*2,2,z+3.04);if(h>5)box(scene,1.1,1.4,.08,'#eebf79',x-2+j*2,5,z+3.04)}box(scene,2.1,2.6,.13,'#f7ddad',x,1.3,z+3.07)}
-for(const [x,z] of [[-16,-15],[15,-16],[-17,15],[17,13],[-10,-20],[21,-8],[-21,-5],[8,21]]){cyl(scene,.17,.24,2.8,'#9b8871',x,1.4,z);ball(scene,1.8,'#82ba94',x,3.4,z,1,1.1,1);ball(scene,1.2,'#a5d3a0',x-.7,4,z+.2);cyl(scene,2.2,2.2,.3,'#e7dab2',x,.12,z);obstacles.push({x,z,w:1,d:1})}
+const colors=['#777078','#687777','#84716e','#7d7765','#687888'];
+for(let i=0;i<16;i++){const a=i/16*Math.PI*2,x=Math.cos(a)*32,z=Math.sin(a)*32,h=4+(i*7%6);box(scene,7,h,6,colors[i%5],x,h/2,z);box(scene,7.5,.4,6.5,'#f5efd9',x,h+.15,z);for(let j=0;j<3;j++){box(scene,1.1,1.4,.08,'#5d5551',x-2+j*2,2,z+3.04);if(h>5)box(scene,1.1,1.4,.08,'#5d5551',x-2+j*2,5,z+3.04)}box(scene,2.1,2.6,.13,'#f7ddad',x,1.3,z+3.07)}
+for(const [x,z] of [[-16,-15],[15,-16],[-17,15],[17,13],[-10,-20],[21,-8],[-21,-5],[8,21]]){cyl(scene,.17,.24,2.8,'#9b8871',x,1.4,z);ball(scene,1.8,'#5c6b63',x,3.4,z,1,1.1,1);ball(scene,1.2,'#718273',x-.7,4,z+.2);cyl(scene,2.2,2.2,.3,'#e7dab2',x,.12,z);obstacles.push({x,z,w:1,d:1})}
 for(const [x,z,c] of [[-8,-8,'#f5b77e'],[9,8,'#e8a5ab'],[-10,10,'#8cbdba'],[12,-9,'#f5c871']]){obstacle(x,z,2.5,2.5,1.3,c);box(scene,2.7,.15,2.7,'#fff0cb',x,1.38,z);box(scene,1.1,.1,1.1,'#fff5d7',x,1.5,z)}
 // A little park kiosk and striped canopy.
-box(scene,4,2.3,2.7,'#ecb684',-18,1.15,-11);box(scene,4.6,.28,3.5,'#f8eee0',-18,2.7,-11);for(let i=0;i<6;i++)box(scene,.38,.06,3.5,'#ed8864',-20+i*.8,2.88,-11);box(scene,3.3,1,.1,'#90b8a9',-18,1.7,-9.62);
+box(scene,4,2.3,2.7,'#796657',-18,1.15,-11);box(scene,4.6,.28,3.5,'#f8eee0',-18,2.7,-11);for(let i=0;i<6;i++)box(scene,.38,.06,3.5,'#ed8864',-20+i*.8,2.88,-11);box(scene,3.3,1,.1,'#90b8a9',-18,1.7,-9.62);
 for(let i=0;i<14;i++){let x=(i*17%60)-30,z=(i*23%65)-30;const cloud=new T.Group();scene.add(cloud);for(let k=0;k<3;k++)ball(cloud,1.8,'#8998ab',x+k*1.6,15+i%4,z,1.4,.55,1)}
 for(let i=0;i<55;i++){const a=i*2.4,r=25+(i%4)*1.5;ball(scene,.13,i%2?'#fff0a0':'#eca5a9',Math.cos(a)*r,.2,Math.sin(a)*r)}
 
