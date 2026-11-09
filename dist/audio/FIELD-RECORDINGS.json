@@ -141,5 +141,45 @@
     "durationSeconds": 0.85,
     "processing": "Mono, 22050Hz PCM16; peak-normalized (max 5x) with 4ms/40ms fades",
     "sourceSha256": "a1e95d7c917f39836c3abd1b1fcc3e772144f666f0d954f0c73c8c94c076027b"
+  },
+  {
+    "key": "field-ratchet-01",
+    "source": "https://bigsoundbank.com/large-ratchet-s0795.html",
+    "author": "Joseph SARDIN",
+    "license": "CC0",
+    "startSeconds": 2.52,
+    "durationSeconds": 0.7,
+    "processing": "Mono 22050Hz PCM16, peak normalization and fades",
+    "sourceSha256": "844ef9f5005a5d511ff8f80c1918a45e4cbea035def2114f5cf403f4ba08673f"
+  },
+  {
+    "key": "field-ratchet-02",
+    "source": "https://bigsoundbank.com/large-ratchet-s0795.html",
+    "author": "Joseph SARDIN",
+    "license": "CC0",
+    "startSeconds": 7.760000000000001,
+    "durationSeconds": 0.7,
+    "processing": "Mono 22050Hz PCM16, peak normalization and fades",
+    "sourceSha256": "844ef9f5005a5d511ff8f80c1918a45e4cbea035def2114f5cf403f4ba08673f"
+  },
+  {
+    "key": "field-ratchet-03",
+    "source": "https://bigsoundbank.com/large-ratchet-s0795.html",
+    "author": "Joseph SARDIN",
+    "license": "CC0",
+    "startSeconds": 16,
+    "durationSeconds": 0.7,
+    "processing": "Mono 22050Hz PCM16, peak normalization and fades",
+    "sourceSha256": "844ef9f5005a5d511ff8f80c1918a45e4cbea035def2114f5cf403f4ba08673f"
+  },
+  {
+    "key": "field-ratchet-04",
+    "source": "https://bigsoundbank.com/large-ratchet-s0795.html",
+    "author": "Joseph SARDIN",
+    "license": "CC0",
+    "startSeconds": 22.12,
+    "durationSeconds": 0.7,
+    "processing": "Mono 22050Hz PCM16, peak normalization and fades",
+    "sourceSha256": "844ef9f5005a5d511ff8f80c1918a45e4cbea035def2114f5cf403f4ba08673f"
   }
 ]

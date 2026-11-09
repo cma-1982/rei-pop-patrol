@@ -12,3 +12,10 @@ Drill: https://bigsoundbank.com/drill-s0184.html
 Saw: https://bigsoundbank.com/scie-circulaire-sur-table-coupe-s1136.html
 Grinder: https://bigsoundbank.com/meuleuse-poncage-s1119.html
 Editing, remixing and redistribution are permitted by the individual CC0 source pages. Excerpts are mono PCM16 22050Hz, cropped, peak-normalized and faded. Full source timing and source SHA256 are recorded in FIELD-RECORDINGS.json. Original long recordings are kept outside the published game.
+
+## v0.12.0 additions
+100 original OGG recordings from rubberduck, 100 CC0 metal and wood SFX, CC0: https://opengameart.org/content/100-cc0-metal-and-wood-sfx
+Source archive: https://opengameart.org/sites/default/files/100-CC0-wood-metal-SFX.zip
+Copied unchanged with recorded- prefix; original stems retained in RECORDED-CATALOG.json.
+4 Large ratchet excerpts, Joseph SARDIN / BigSoundBank, CC0: https://bigsoundbank.com/large-ratchet-s0795.html
+Crop times, processing and source hash are in FIELD-RECORDINGS.json.
