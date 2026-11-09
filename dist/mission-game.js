@@ -1,3 +1,4 @@
+import {startZombiePunch,updateZombiePunch} from './zombie-punch.js';
 import {createSoundLab} from './sound-lab.js';
 import {applyKnockback,updateKnockback} from './knockback.js';
 import {GUNS,rollGun} from './guns.js';
@@ -33,7 +34,7 @@ function body(color,shirt,civilian=false){
  const g=new T.Group();box(g,.62,.7,.36,shirt,0,1.16,0);box(g,.6,.16,.4,'#495a70',0,.78,0);box(g,.56,.54,.49,color,0,1.82,0);
  for(const side of [-1,1]){ball(g,.065,'#334151',side*.15,1.84,-.253,1,1,.3);if(!civilian)box(g,.09,.06,.03,'#fff5df',side*.15,1.81,-.27)}
  box(g,.13,.025,.025,'#53645d',0,1.64,-.26);if(!civilian){box(g,.18,.045,.035,'#617c6a',-.17,1.98,-.265);box(g,.12,.08,.035,'#ddbb8b',.18,1.7,-.265);box(g,.15,.1,.03,'#647e70',-.14,1.3,-.195);box(g,.07,.05,.035,'#efd8ad',.16,1.08,-.2)}const legs=[],arms=[];
- for(const side of [-1,1]){const leg=new T.Group();leg.position.set(side*.18,.78,0);g.add(leg);box(leg,.23,.62,.25,'#536577',0,-.31,0);box(leg,.26,.14,.36,'#354b62',0,-.71,-.04);legs.push(leg);const arm=new T.Group();arm.position.set(side*.42,1.42,0);g.add(arm);box(arm,.19,.5,.23,color,0,-.3,0);arms.push(arm);arm.rotation.x=civilian?0:-1.15}
+ for(const side of [-1,1]){const leg=new T.Group();leg.position.set(side*.18,.78,0);g.add(leg);box(leg,.23,.62,.25,'#536577',0,-.31,0);box(leg,.26,.14,.36,'#354b62',0,-.71,-.04);legs.push(leg);const arm=new T.Group();arm.position.set(side*.42,1.42,0);g.add(arm);box(arm,.19,.5,.23,color,0,-.3,0);const fist=box(arm,.22,.18,.24,color,0,-.61,0);arm.userData.fist=fist;arms.push(arm);arm.rotation.x=civilian?0:1.05}
  if(civilian){box(g,.62,.15,.53,'#63544c',0,2.08,0);box(g,.19,.16,.03,'#bfffe2',.15,1.31,-.2)}else box(g,.18,.12,.4,'#719b82',-.12,2.14,.01);
  g.userData={legs,arms};scene.add(g);return g;
 }
@@ -149,17 +150,18 @@ function enemyTarget(e){let target={position:player.position,kind:'player'};let 
 function updateEnemies(dt){
  for(const e of enemies){if(state!=='playing')break;if(updateKnockback(e,dt,nav))continue;if(e.boss){updateBoss(e,dt);continue}e.cooldown=Math.max(0,e.cooldown-dt);e.stun=Math.max(0,e.stun-dt);e.warning.position.set(e.g.position.x,.05,e.g.position.z);if(e.stun>0){e.g.rotation.z=Math.sin(elapsed*25)*.06;continue}e.g.rotation.z=0;
  if(e.chargeLeft>0){e.chargeLeft=Math.max(0,e.chargeLeft-dt);const before=e.g.position.clone();e.g.position.addScaledVector(e.chargeDir,7.5*dt);nav.resolve(e.g.position,.5);if(e.g.position.distanceTo(before)<dt*3)e.chargeLeft=0;const target=enemyTarget(e);if(!e.chargeHit&&e.g.position.distanceTo(target.position)<1.6){e.chargeHit=true;if(target.kind==='player')hurtPlayer(e.damage,'突進を受けました。予告後は横へ回避できます。');else hurtSurvivor(target.s,e.damage)}e.g.rotation.y=Math.atan2(-e.chargeDir.x,-e.chargeDir.z);continue}
- if(e.windupLeft>0){e.windupLeft-=dt;e.warning.visible=true;const pulse=.75+Math.sin(elapsed*22)*.2;e.warning.scale.setScalar(pulse);e.g.userData.arms.forEach(a=>a.rotation.x=-1.4-e.windupLeft*.3);
- if(e.windupLeft<=0){e.warning.visible=false;e.cooldown=e.type==='spitter'?3.4:e.type==='charger'?3:1.3;const t=e.attackTarget;if(e.type==='spitter'){if(t)spit(e,t);continue}if(e.type==='charger'){e.chargeLeft=.65;e.chargeHit=false;continue}if(t&&Math.hypot(t.position.x-e.g.position.x,t.position.z-e.g.position.z)<1.8&&nav.lineClear(e.g.position,t.position)){
+ if(e.windupLeft>0&&e.attackMode==='punch'){const t=e.attackTarget,center=t?.position.clone().add(new T.Vector3(0,1.2+(t.kind==='player'?groundY:0),0));e.warning.visible=true;if(updateZombiePunch(e,dt,center,()=>{if(!t||!nav.lineClear(e.g.position,t.position))return;if(t.kind==='player')hurtPlayer(e.damage,'ゾンビの拳が命中。振り出す前に距離を取ってください。');else hurtSurvivor(t.s,e.damage)})){e.warning.visible=false;e.cooldown=1.3}continue}
+ if(e.windupLeft>0){e.windupLeft-=dt;e.warning.visible=true;const pulse=.75+Math.sin(elapsed*22)*.2;e.warning.scale.setScalar(pulse);e.g.userData.arms.forEach(a=>a.rotation.x=1.4+e.windupLeft*.3);
+ if(e.windupLeft<=0){e.warning.visible=false;e.cooldown=e.type==='spitter'?3.4:e.type==='charger'?3:1.3;const t=e.attackTarget;if(e.attackMode==='spit'){if(t)spit(e,t);continue}if(e.attackMode==='charge'){e.chargeLeft=.65;e.chargeHit=false;continue}if(t&&Math.hypot(t.position.x-e.g.position.x,t.position.z-e.g.position.z)<1.8&&nav.lineClear(e.g.position,t.position)){
  if(t.kind==='player')hurtPlayer(e.damage,'攻撃を受けました。オレンジの予告中に離れてください。');else{hurtSurvivor(t.s,e.damage)}}
  }continue;}
  const t=enemyTarget(e),dist=Math.hypot(t.position.x-e.g.position.x,t.position.z-e.g.position.z),clear=nav.lineClear(e.g.position,t.position),ranged=e.type==='spitter'&&dist>4&&dist<15,charging=e.type==='charger'&&dist>3&&dist<10;
- if((ranged||charging||dist<1.65)&&e.cooldown===0&&clear){e.windupLeft=e.windup;e.attackTarget=t;e.warning.visible=true;e.chargeDir=t.position.clone().sub(e.g.position).setY(0).normalize();audio.play('warning');continue}
+ if((ranged||charging||dist<1.65)&&e.cooldown===0&&clear){e.attackMode=ranged?'spit':charging?'charge':'punch';e.windupLeft=e.windup;e.attackTarget=t;e.g.rotation.y=Math.atan2(-(t.position.x-e.g.position.x),-(t.position.z-e.g.position.z));if(e.attackMode==='punch')startZombiePunch(e);e.warning.visible=true;e.chargeDir=t.position.clone().sub(e.g.position).setY(0).normalize();audio.play('warning');continue}
  let movementGoal=t.position,stop=1.2;const away=e.g.position.clone().sub(t.position).setY(0).normalize(),side=new T.Vector3(-away.z,0,away.x);
  if(e.type==='spitter'){movementGoal=t.position.clone().addScaledVector(away,9).addScaledVector(side,Math.sin(elapsed*.8+e.phase)*3);nav.resolve(movementGoal,.6);stop=.7}
  else if((e.type==='flanker'||e.type==='runner')&&dist>3){movementGoal=t.position.clone().addScaledVector(side,e.flankSign*(e.type==='flanker'?4:2.6));nav.resolve(movementGoal,.6);stop=1}
  else if(e.type==='walker'&&dist>3){movementGoal=t.position.clone().addScaledVector(side,Math.sin(elapsed*1.3+e.phase)*1.4);nav.resolve(movementGoal,.6)}
- const moved=moveEntity(e,movementGoal,e.speed,dt,stop);for(let i=0;i<2;i++)e.g.userData.legs[i].rotation.x=moved?Math.sin(elapsed*7+i*Math.PI+e.phase)*.45:0;
+ for(const a of e.g.userData.arms){a.rotation.x=1.05;a.position.z=0}const moved=moveEntity(e,movementGoal,e.speed,dt,stop);for(let i=0;i<2;i++)e.g.userData.legs[i].rotation.x=moved?Math.sin(elapsed*7+i*Math.PI+e.phase)*.45:0;
  // Keep the crowd separated so a single overlapping stack cannot hit at once.
  for(const other of enemies){if(other===e)continue;const dx=e.g.position.x-other.g.position.x,dz=e.g.position.z-other.g.position.z,d=Math.hypot(dx,dz);if(d>.01&&d<.8){e.g.position.x+=dx/d*dt*.4;e.g.position.z+=dz/d*dt*.4}}nav.resolve(e.g.position,.46);
  if(state!=='playing')break;
