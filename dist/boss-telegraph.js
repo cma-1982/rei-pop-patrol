@@ -3,13 +3,13 @@ import * as T from './vendor/three.module.js';
 export function createBossTelegraph(warning){
  const root=new T.Group();root.rotation.x=Math.PI/2;warning.add(root);
  const material=()=>new T.MeshBasicMaterial({color:'#ffad6d',transparent:true,opacity:.3,depthWrite:false,side:T.DoubleSide});
- const laneRoot=new T.Group();root.add(laneRoot);const lane=new T.Mesh(new T.PlaneGeometry(1,1),material());lane.userData.ownMaterial=true;lane.rotation.x=-Math.PI/2;laneRoot.add(lane);
- const targets=[];for(let i=0;i<3;i++){const m=new T.Mesh(new T.RingGeometry(.64,.78,32),material());m.rotation.x=-Math.PI/2;m.userData.ownMaterial=true;root.add(m);targets.push(m)}
+ const laneRoot=new T.Group();root.add(laneRoot);const lane=new T.Mesh(new T.PlaneGeometry(1,1),material());lane.name='boss-charge-lane';lane.userData.ownMaterial=true;lane.rotation.x=-Math.PI/2;laneRoot.add(lane);
+ const targets=[];for(let i=0;i<3;i++){const m=new T.Mesh(new T.RingGeometry(.64,.78,32),material());m.name='boss-volley-target-'+i;m.rotation.x=-Math.PI/2;m.userData.ownMaterial=true;root.add(m);targets.push(m)}
  return{update(e,t){
   const visible=e.windupLeft>0||e.dashLeft>0;root.visible=visible;
   root.scale.setScalar(1/(warning.scale.x||1));const isSlam=e.attackKind==='slam';warning.material.opacity=visible&&isSlam?.45+Math.sin(t*12)*.1:0;
   laneRoot.visible=visible&&e.attackKind==='charge';
-  if(laneRoot.visible){const dir=e.dashDir&&e.dashLeft>0?e.dashDir:e.locked.clone().sub(e.g.position).setY(0).normalize();laneRoot.rotation.y=Math.atan2(-dir.x,-dir.z);lane.scale.set(2.2,9,1);lane.position.set(0,.01,-4.5);lane.material.opacity=.2+Math.sin(t*15)*.07}
+  if(laneRoot.visible){const dir=e.dashDir&&e.dashLeft>0?e.dashDir:e.locked.clone().sub(e.g.position).setY(0).normalize();laneRoot.rotation.y=Math.atan2(-dir.x,-dir.z);lane.scale.set(4,9.7,1);lane.position.set(0,.01,-4.85);lane.material.opacity=.2+Math.sin(t*15)*.07}
   targets.forEach((m,i)=>{m.visible=visible&&e.attackKind==='volley';if(m.visible){m.position.set(e.locked.x-e.g.position.x+(i-1)*1.8,.02,e.locked.z-e.g.position.z);m.material.opacity=.55+Math.sin(t*12)*.18}})
  }};
 }

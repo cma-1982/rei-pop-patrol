@@ -66,3 +66,11 @@ Current baseline: v0.14.1
 - Removed evacuation rings/beacons immediately at boss entry.
 - v0.18.0 live version verified; its new heavy-cannon SFX preview loaded successfully in browser with no errors.
 - Last allowance: 66% five-hour, 48% weekly remaining; purchased-credit balance unchanged.
+
+## v0.20.0 milestone
+- Three district-specific boss armor/helmet silhouettes, animated light accents; all three visually reviewed.
+- Moved boss HUD above its head region and hide redundant goal compass during boss combat.
+- Fixed ownership hazard: restore original materials before disposing a hit-flashed enemy. Regression checks owned materials are disposed and shared flash material is not.
+- Head/body collision now follows actual actor transforms during airborne knockback, lean and boss scaling; impact sparks use contact positions. Regression checks for rotations, nearest actor and cover cutoff pass.
+- Charge lane width now covers the actual swept hit radius; locked volley target/world orientation checks pass.
+- v0.19.0 live version verified.
