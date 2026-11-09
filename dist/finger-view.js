@@ -6,19 +6,23 @@ export function createFingerView(camera,callbacks={}){
  const material=color=>{if(!materials.has(color))materials.set(color,new T.MeshBasicMaterial({color,depthTest:false,depthWrite:false}));return materials.get(color)};
  function mesh(parent,geometry,color,x=0,y=0,z=0){const m=new T.Mesh(geometry,material(color));m.position.set(x,y,z);m.renderOrder=940;m.frustumCulled=false;parent.add(m);return m}
  const box=(p,w,h,d,c,x=0,y=0,z=0)=>mesh(p,new T.BoxGeometry(w,h,d),c,x,y,z);
- box(root,.16,.17,.88,'#a7bdc6',0,-.17,.35);box(root,.19,.065,.15,'#f6a34b',0,-.23,-.1);
+ box(root,.16,.17,.88,'#383840',0,-.17,.35);box(root,.19,.065,.15,'#ff9134',0,-.23,-.1);
+ // Layered jacket cuff and black mechanical wrist, matching the approved illustration.
+ box(root,.205,.205,.15,'#303039',0,-.17,.1);box(root,.22,.035,.15,'#ff963d',0,-.28,.1);
+ for(const side of [-1,1]){box(root,.025,.12,.29,'#54515d',side*.105,-.14,.31);box(root,.028,.075,.13,'#ff963d',side*.12,-.13,.27);box(root,.03,.035,.055,'#ffcf79',side*.125,-.1,.26)}
+ for(let i=0;i<3;i++)box(root,.18,.023,.028,'#24232d',0,-.16,.04+i*.045);
  const shells=[];for(const side of [-1,1]){const g=new T.Group();g.position.set(side*.08,-.15,.05);root.add(g);box(g,.085,.19,.55,'#e8eff2',side*.02,0,.12);box(g,.09,.04,.25,'#f4a047',side*.02,-.06,.1);shells.push({g,side})}
  const hand=new T.Group();hand.name='folding-left-hand';hand.position.set(0,-.13,-.22);root.add(hand);
- box(hand,.19,.12,.19,'#f5e7d1');box(hand,.055,.055,.27,'#fff0d6',.065,.035,-.205);
- for(const x of [-.065,-.005]){box(hand,.055,.07,.12,'#e6d9c2',x,-.04,-.07);box(hand,.05,.045,.065,'#fff0d6',x,-.075,-.09)}
- const thumb=box(hand,.065,.06,.12,'#ffedd2',-.11,-.01,0);thumb.rotation.z=-.4;
+ box(hand,.19,.12,.19,'#34343d');box(hand,.17,.035,.13,'#e8e9ed',0,.075,0);box(hand,.09,.02,.05,'#ff963d',0,.095,-.015);box(hand,.055,.055,.27,'#e8e9ed',.065,.035,-.205);
+ for(const x of [-.065,-.005]){box(hand,.055,.07,.12,'#4b4a55',x,-.04,-.07);box(hand,.05,.045,.065,'#e8e9ed',x,-.075,-.09)}
+ const thumb=box(hand,.065,.06,.12,'#ececf0',-.11,-.01,0);thumb.rotation.z=-.4;
  const fingerTip=new T.Object3D();fingerTip.position.set(.065,-.095,-.58);root.add(fingerTip);
  const gun=new T.Group();gun.name='integrated-arm-cannon';root.add(gun);
- box(gun,.17,.18,.35,'#587b8c',0,0,-.12);box(gun,.19,.055,.3,'#e5eef1',0,.105,-.13);box(gun,.18,.05,.16,'#f4a44e',0,-.1,-.11);
- const barrel=mesh(gun,new T.CylinderGeometry(.061,.07,.38,16),'#c8dce3',0,0,-.43);barrel.rotation.x=Math.PI/2;
+ box(gun,.17,.18,.35,'#3d3b45',0,0,-.12);box(gun,.19,.055,.3,'#e5eef1',0,.105,-.13);box(gun,.18,.05,.16,'#f4a44e',0,-.1,-.11);
+ const barrel=mesh(gun,new T.CylinderGeometry(.061,.07,.38,16),'#a7a6b2',0,0,-.43);barrel.rotation.x=Math.PI/2;
  const muzzle=mesh(gun,new T.TorusGeometry(.061,.019,6,16),'#f7b15a',0,0,-.63);muzzle.name='arm-cannon-muzzle';
- mesh(gun,new T.CircleGeometry(.043,16),'#263e50',0,0,-.645);
- for(let i=0;i<3;i++)box(gun,.03,.13,.032,'#8bdcd0',-.095,0,-.06-i*.08);
+ mesh(gun,new T.CircleGeometry(.043,16),'#24232c',0,0,-.645);
+ for(let i=0;i<3;i++)box(gun,.03,.13,.032,'#ff9b32',-.095,0,-.06-i*.08);
  const gunTip=new T.Object3D();gunTip.position.set(0,0,-.67);gun.add(gunTip);
  const glow=mesh(gun,new T.SphereGeometry(.035,10,8),'#fff0a1',0,0,-.685);glow.visible=false;
  const port=new T.Group();port.name='cartridge-port';port.position.set(-.09,-.15,-.14);root.add(port);box(port,.035,.15,.16,'#435b6b');const hatch=box(port,.035,.16,.17,'#e8eef0',-.025,.01,0);
@@ -36,11 +40,11 @@ export function createFingerView(camera,callbacks={}){
   if(reloadTime>=0){reloadTime+=dt;hold=.7;if(!ejected&&reloadTime>=.24){ejected=true;eject()}if(reloadTime>=1.35){reloadTime=-1;ejected=false}}
   const goal=hold>0?1:0;deployment=T.MathUtils.lerp(deployment,goal,1-Math.exp(-15*dt));
   raised=T.MathUtils.lerp(raised,goal,1-Math.exp(-(goal?18:10)*dt));
-  const lowered=1-raised;
-  root.position.set(-.3-lowered*.09,-.27-lowered*.72+kick*.08-(reloadTime>=0?Math.sin(reloadTime/1.35*Math.PI)*.07:0),-.42+lowered*.12+kick*.13+launch*.08);root.rotation.set(-.015+lowered*.4,0,-.04-lowered*.14-(reloadTime>=0?Math.sin(reloadTime/1.35*Math.PI)*.25:0));
+  const lowered=1-raised,settle=Math.sin(time*2.2)*.002*raised;
+  root.position.set(-.3-lowered*.09,-.27+settle-lowered*.72+kick*.08-(reloadTime>=0?Math.sin(reloadTime/1.35*Math.PI)*.07:0),-.42+lowered*.12+kick*.13+launch*.08);root.rotation.set(-.015+lowered*.4+kick*.18,reloadTime>=0?Math.sin(reloadTime/1.35*Math.PI)*-.18:0,-.04-lowered*.14-(reloadTime>=0?Math.sin(reloadTime/1.35*Math.PI)*.25:0));
   root.visible=raised>.005;
   for(const shell of shells){shell.g.rotation.z=shell.side*deployment*.65;shell.g.position.x=shell.side*(.08+deployment*.03)}
-  hand.rotation.x=deployment*1.6;hand.position.z=-.22+deployment*.24;hand.scale.setScalar(Math.max(.001,1-deployment*.8));hand.visible=deployment<.95;
+  hand.rotation.x=T.MathUtils.smoothstep(deployment,0,.65)*1.6;hand.position.z=-.22+deployment*.24;hand.scale.setScalar(Math.max(.001,1-deployment*.8));hand.visible=deployment<.95;
   gun.visible=deployment>.02;gun.position.set(0,-.16,-.08-deployment*.13);gun.scale.set(Math.max(.02,deployment),Math.max(.02,deployment),.08+deployment*.92);
   glow.visible=kick>.06||ready;glow.scale.setScalar(ready?1+Math.sin(time*5)*.15:1.2);hatch.rotation.z=reloadTime>=.1&&reloadTime<1?-.85:0;installed.visible=reloadTime<.24||reloadTime>1.02;installed.position.x=-.105-(reloadTime>1.02?.18*(1-T.MathUtils.smoothstep(reloadTime,1.02,1.28)):0);
   for(let i=spent.length-1;i>=0;i--){const p=spent[i];p.life-=dt;p.velocity.y-=7.5*dt;p.mesh.position.addScaledVector(p.velocity,dt);p.mesh.rotation.x+=dt*9;p.mesh.rotation.z+=dt*6;if(p.mesh.position.y<.08&&!p.bounced){p.mesh.position.y=.08;p.velocity.y=Math.abs(p.velocity.y)*.25;p.bounced=true;p.life=Math.min(p.life,.35);callbacks.onLand?.()}if(p.life<=0){removeSpent(p);spent.splice(i,1)}}
