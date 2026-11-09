@@ -1,3 +1,4 @@
+import {createArmOverlay} from './arm-overlay.js';
 import {createTravelScreen} from './travel-screen.js';
 import {startZombiePunch,updateZombiePunch} from './zombie-punch.js';
 import {createSoundLab} from './sound-lab.js';
@@ -18,7 +19,7 @@ import {createMeleeView,chooseMelee,MELEE_DURATION} from './melee-view.js';
 
 const $=id=>document.getElementById(id),nav=createNavigator(obstacles),portrait=createPortrait($('reiPortrait'),$('portraitState')),audio=createAudio($('sound'));
 const fingerView=createFingerView(camera,{onTransform:()=>audio.play('transform_gun'),onEject:()=>audio.play('cartridge_eject'),onLand:()=>audio.play('cartridge_land')});let missileCharge=0,missileCooldown=0;
-const meleeView=createMeleeView(camera,{onTransform:()=>audio.play('transform_melee')});scene.add(camera);
+const meleeView=createMeleeView(camera,{onTransform:()=>audio.play('transform_melee')});scene.add(camera);const armOverlay=createArmOverlay(camera,fingerView,meleeView);
 const scenery=createStageScenery(scene,obstacles,worldBlockers);let stageIndex=0,bossSpawned=false;
 const travel=createTravelScreen($('travelCanvas'));let travelTime=0;
 let equipped=GUNS.arm,reserve=Infinity,gunDrops=[];
@@ -231,7 +232,7 @@ function step(dt){
  $('hit').style.display=hitTimer>0?'block':'none';$('damageNumber').style.opacity=hitTimer>0?1:0;$('damage').style.opacity=hurtTimer>0?hurtTimer*.6:0;$('slashFX').style.opacity=meleeAnim>0&&meleeWeapon?.id==='hammer'?Math.sin(meleeAnim/MELEE_DURATION*Math.PI)*.35:0;
  fingerView.update(dt,state,missileCharge===100);if(state==='playing'&&pendingPrimary&&fingerView.ready)shoot();meleeView.update(dt,state);scanLight.position.copy(camera.position).add(new T.Vector3(0,.7,-1));hudTimer-=dt;if(hudTimer<=0){updateHUD();hudTimer=.06}
 }
-function frame(){requestAnimationFrame(frame);step(Math.min(clock.getDelta(),.04));renderer.render(scene,camera)}
+function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.04);step(dt);armOverlay.update(dt,state,equipped.id,Object.values(keys).some(Boolean));renderer.render(scene,camera)}
 
 $('missileFire').onclick=launchMissile;$('start').onclick=()=>begin();$('restart').onclick=()=>{if(state==='won')startTravel();else begin()};$('resume').onclick=()=>{state='playing';$('pause').hidden=true;$('crosshair').style.display='block';lock()};$('sound').onclick=()=>audio.toggle();$('motion').onclick=()=>{reducedMotion=!reducedMotion;$('motion').textContent=reducedMotion?'揺れ OFF':'揺れ 小'};
 addEventListener('keydown',e=>{if(!$('soundLab').hidden){if(e.code==='Escape')$('closeSoundLab').click();return;}if(['Space','KeyF','KeyE','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();keys[e.code]=true;if(e.code==='KeyQ'&&!e.repeat)launchMissile();if(e.code==='KeyR')reload();if(e.code==='KeyE'&&!e.repeat)melee();if(e.code==='Escape')pause();if(e.code==='Space'&&state==='playing'&&!groundY)vertical=4.5});

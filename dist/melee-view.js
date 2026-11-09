@@ -65,5 +65,5 @@ export function createMeleeView(camera,callbacks={}){
  if(current.id==='circular')parts.circular.rotation.x=spinTime*48;
  if(current.id==='chainsaw'){root.position.y+=Math.sin(spinTime*115)*.006;parts.chainsaw.forEach((tooth,i)=>{const a=i/20*Math.PI*2+spinTime*30;tooth.position.set(.04,.075+Math.sin(a)*.14,-.77+Math.cos(a)*.36);tooth.rotation.x=-a})}
  }
- return{start,update,reset,root,get deployment(){return current?models.get(current.id).scale.x:0},get current(){return current},get remaining(){return remaining}};
+ return{start,update,reset,root,armRoot,get deployment(){return current?models.get(current.id).scale.x:0},get current(){return current},get remaining(){return remaining}};
 }
