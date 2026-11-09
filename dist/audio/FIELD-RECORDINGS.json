@@ -1,0 +1,145 @@
+[
+  {
+    "key": "field-workshop-01",
+    "source": "https://bigsoundbank.com/industry-workshop-s0503.html",
+    "sourceId": "0503",
+    "author": "Joseph SARDIN",
+    "license": "CC0",
+    "startSeconds": 25.709999999999997,
+    "durationSeconds": 0.72,
+    "processing": "Mono, 22050Hz PCM16; peak-normalized (max 5x) with 4ms/40ms fades",
+    "sourceSha256": "1a72bf2baac8f141ed0d4e8a44f3256f6ce33bd7d528d6c50d9482276580039b"
+  },
+  {
+    "key": "field-workshop-02",
+    "source": "https://bigsoundbank.com/industry-workshop-s0503.html",
+    "sourceId": "0503",
+    "author": "Joseph SARDIN",
+    "license": "CC0",
+    "startSeconds": 30.669999999999998,
+    "durationSeconds": 0.72,
+    "processing": "Mono, 22050Hz PCM16; peak-normalized (max 5x) with 4ms/40ms fades",
+    "sourceSha256": "1a72bf2baac8f141ed0d4e8a44f3256f6ce33bd7d528d6c50d9482276580039b"
+  },
+  {
+    "key": "field-workshop-03",
+    "source": "https://bigsoundbank.com/industry-workshop-s0503.html",
+    "sourceId": "0503",
+    "author": "Joseph SARDIN",
+    "license": "CC0",
+    "startSeconds": 65.59,
+    "durationSeconds": 0.72,
+    "processing": "Mono, 22050Hz PCM16; peak-normalized (max 5x) with 4ms/40ms fades",
+    "sourceSha256": "1a72bf2baac8f141ed0d4e8a44f3256f6ce33bd7d528d6c50d9482276580039b"
+  },
+  {
+    "key": "field-workshop-04",
+    "source": "https://bigsoundbank.com/industry-workshop-s0503.html",
+    "sourceId": "0503",
+    "author": "Joseph SARDIN",
+    "license": "CC0",
+    "startSeconds": 118.07,
+    "durationSeconds": 0.72,
+    "processing": "Mono, 22050Hz PCM16; peak-normalized (max 5x) with 4ms/40ms fades",
+    "sourceSha256": "1a72bf2baac8f141ed0d4e8a44f3256f6ce33bd7d528d6c50d9482276580039b"
+  },
+  {
+    "key": "field-drill-01",
+    "source": "https://bigsoundbank.com/drill-s0184.html",
+    "sourceId": "0184",
+    "author": "Joseph SARDIN",
+    "license": "CC0",
+    "startSeconds": 1.99,
+    "durationSeconds": 0.85,
+    "processing": "Mono, 22050Hz PCM16; peak-normalized (max 5x) with 4ms/40ms fades",
+    "sourceSha256": "5ae8842f28c811841b3324c3f300f6883f9c638e40ad326e1fa2f2d870ccbc58"
+  },
+  {
+    "key": "field-drill-02",
+    "source": "https://bigsoundbank.com/drill-s0184.html",
+    "sourceId": "0184",
+    "author": "Joseph SARDIN",
+    "license": "CC0",
+    "startSeconds": 6.43,
+    "durationSeconds": 0.85,
+    "processing": "Mono, 22050Hz PCM16; peak-normalized (max 5x) with 4ms/40ms fades",
+    "sourceSha256": "5ae8842f28c811841b3324c3f300f6883f9c638e40ad326e1fa2f2d870ccbc58"
+  },
+  {
+    "key": "field-drill-03",
+    "source": "https://bigsoundbank.com/drill-s0184.html",
+    "sourceId": "0184",
+    "author": "Joseph SARDIN",
+    "license": "CC0",
+    "startSeconds": 30.11,
+    "durationSeconds": 0.85,
+    "processing": "Mono, 22050Hz PCM16; peak-normalized (max 5x) with 4ms/40ms fades",
+    "sourceSha256": "5ae8842f28c811841b3324c3f300f6883f9c638e40ad326e1fa2f2d870ccbc58"
+  },
+  {
+    "key": "field-saw-01",
+    "source": "https://bigsoundbank.com/scie-circulaire-sur-table-coupe-s1136.html",
+    "sourceId": "1136",
+    "author": "Joseph SARDIN",
+    "license": "CC0",
+    "startSeconds": 17.59,
+    "durationSeconds": 0.85,
+    "processing": "Mono, 22050Hz PCM16; peak-normalized (max 5x) with 4ms/40ms fades",
+    "sourceSha256": "ca41f00d8f079545816dc5bc64bf12a9159d72cbfcc116275c25344371d785cb"
+  },
+  {
+    "key": "field-saw-02",
+    "source": "https://bigsoundbank.com/scie-circulaire-sur-table-coupe-s1136.html",
+    "sourceId": "1136",
+    "author": "Joseph SARDIN",
+    "license": "CC0",
+    "startSeconds": 24.349999999999998,
+    "durationSeconds": 0.85,
+    "processing": "Mono, 22050Hz PCM16; peak-normalized (max 5x) with 4ms/40ms fades",
+    "sourceSha256": "ca41f00d8f079545816dc5bc64bf12a9159d72cbfcc116275c25344371d785cb"
+  },
+  {
+    "key": "field-saw-03",
+    "source": "https://bigsoundbank.com/scie-circulaire-sur-table-coupe-s1136.html",
+    "sourceId": "1136",
+    "author": "Joseph SARDIN",
+    "license": "CC0",
+    "startSeconds": 59.39,
+    "durationSeconds": 0.85,
+    "processing": "Mono, 22050Hz PCM16; peak-normalized (max 5x) with 4ms/40ms fades",
+    "sourceSha256": "ca41f00d8f079545816dc5bc64bf12a9159d72cbfcc116275c25344371d785cb"
+  },
+  {
+    "key": "field-grinder-01",
+    "source": "https://bigsoundbank.com/meuleuse-poncage-s1119.html",
+    "sourceId": "1119",
+    "author": "Joseph SARDIN",
+    "license": "CC0",
+    "startSeconds": 8.83,
+    "durationSeconds": 0.85,
+    "processing": "Mono, 22050Hz PCM16; peak-normalized (max 5x) with 4ms/40ms fades",
+    "sourceSha256": "a1e95d7c917f39836c3abd1b1fcc3e772144f666f0d954f0c73c8c94c076027b"
+  },
+  {
+    "key": "field-grinder-02",
+    "source": "https://bigsoundbank.com/meuleuse-poncage-s1119.html",
+    "sourceId": "1119",
+    "author": "Joseph SARDIN",
+    "license": "CC0",
+    "startSeconds": 14.270000000000001,
+    "durationSeconds": 0.85,
+    "processing": "Mono, 22050Hz PCM16; peak-normalized (max 5x) with 4ms/40ms fades",
+    "sourceSha256": "a1e95d7c917f39836c3abd1b1fcc3e772144f666f0d954f0c73c8c94c076027b"
+  },
+  {
+    "key": "field-grinder-03",
+    "source": "https://bigsoundbank.com/meuleuse-poncage-s1119.html",
+    "sourceId": "1119",
+    "author": "Joseph SARDIN",
+    "license": "CC0",
+    "startSeconds": 22.47,
+    "durationSeconds": 0.85,
+    "processing": "Mono, 22050Hz PCM16; peak-normalized (max 5x) with 4ms/40ms fades",
+    "sourceSha256": "a1e95d7c917f39836c3abd1b1fcc3e772144f666f0d954f0c73c8c94c076027b"
+  }
+]

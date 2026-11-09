@@ -4,3 +4,11 @@ https://kenney.nl/assets/sci-fi-sounds
 Selected original OGG files renamed for game use. Playback pitch, gain and layering adjusted at runtime.
 
 Expanded with all 203 OGG source files from the same two CC0 packs. Prefixed filenames distinguish packs; originals remain unmodified.
+
+## Field recording excerpts / v0.11.0
+13 excerpts by Joseph SARDIN, BigSoundBank, CC0.
+Workshop: https://bigsoundbank.com/industry-workshop-s0503.html
+Drill: https://bigsoundbank.com/drill-s0184.html
+Saw: https://bigsoundbank.com/scie-circulaire-sur-table-coupe-s1136.html
+Grinder: https://bigsoundbank.com/meuleuse-poncage-s1119.html
+Editing, remixing and redistribution are permitted by the individual CC0 source pages. Excerpts are mono PCM16 22050Hz, cropped, peak-normalized and faded. Full source timing and source SHA256 are recorded in FIELD-RECORDINGS.json. Original long recordings are kept outside the published game.
