@@ -1,3 +1,4 @@
+import {batchStaticMeshes} from './static-batch.js';
 import {addStreetFrontages} from './street-frontages.js';
 import * as T from './vendor/three.module.js';
 export const STAGES=[
@@ -9,7 +10,7 @@ export function createStageScenery(scene,obstacles=[],blockers=[]){
  const root=new T.Group();scene.add(root);const flames=[],collisionObstacles=[],collisionMeshes=[];
  function mesh(geo,color,x,y,z,glow=false){const mat=glow?new T.MeshBasicMaterial({color}):new T.MeshStandardMaterial({color,roughness:.94});const m=new T.Mesh(geo,mat);m.position.set(x,y,z);root.add(m);return m}
  const box=(w,h,d,c,x,y,z)=>mesh(new T.BoxGeometry(w,h,d),c,x,y,z);
- function clear(){for(const o of collisionObstacles){const i=obstacles.indexOf(o);if(i>=0)obstacles.splice(i,1)}for(const m of collisionMeshes){const i=blockers.indexOf(m);if(i>=0)blockers.splice(i,1)}collisionObstacles.length=0;collisionMeshes.length=0;for(const m of [...root.children]){root.remove(m);m.geometry?.dispose();m.material?.map?.dispose();m.material?.dispose()}flames.length=0}
+ function clear(){for(const o of collisionObstacles){const i=obstacles.indexOf(o);if(i>=0)obstacles.splice(i,1)}for(const m of collisionMeshes){const i=blockers.indexOf(m);if(i>=0)blockers.splice(i,1)}collisionObstacles.length=0;collisionMeshes.length=0;const geometries=new Set(),materials=new Set(),textures=new Set();for(const m of [...root.children]){root.remove(m);if(m.geometry)geometries.add(m.geometry);if(m.material){materials.add(m.material);if(m.material.map)textures.add(m.material.map)}}for(const g of geometries)g.dispose();for(const t of textures)t.dispose();for(const m of materials)m.dispose();flames.length=0}
  function set(index){clear();addStreetFrontages(root,index);const cfg=STAGES[index];scene.background.set(cfg.fog);scene.fog.color.set(cfg.fog);
   for(const side of [-1,1])for(let i=0;i<8;i++){const x=side*11,z=-21+i*6,h=index===1?8+(i%3)*3:index===2?3.8+(i%2)*.6:4+(i%3)*2;const wall=box(8,h,6.05,'#34343e',x,h/2,z),o={x,z,w:8,d:6.05};obstacles.push(o);collisionObstacles.push(o);blockers.push(wall);collisionMeshes.push(wall);for(let j=0;j<2;j++)box(.06,1.2,.7,'#171e28',side*6.97,2+j*1.8,z-.8+j)}
   for(let i=0;i<24;i++){const side=i%2?1:-1,x=side*(24+(i%3)*3),z=-25+i*2.3,h=4+(i*3%11);box(4,h,4,'#3b3e48',x,h/2,z);box(4.3,.3,4.2,'#242932',x,h-.2,z);for(let j=0;j<3;j++){const shard=box(.9,.7,.25,'#858078',x-1.1+j, h+.2+j*.24,z+1.6);shard.rotation.z=(j-1)*.4}for(let y=1.5;y<h-1;y+=1.6)for(const dx of [-1,1])box(.65,.8,.04,(i+y)%3<1?'#b17a4a':'#1e2530',x+dx,y,z+2.03)}
@@ -19,6 +20,7 @@ export function createStageScenery(scene,obstacles=[],blockers=[]){
   if(index===0){for(let i=0;i<8;i++)for(const side of [-1,1]){const m=box(1.6,.025,.5,'#b8aea5',side*(7+i*.7),.04,side*7);m.rotation.y=side*.7}for(const x of [-26,26]){box(6,8,.6,'#242b38',x,7,-22);box(4.5,4,.05,'#a05b77',x,8,-21.65)}}
   if(index===1){for(const x of [-27,27]){box(6,25,7,'#252e3c',x,12.5,-24);for(let y=3;y<24;y+=2)box(4,.25,.08,'#79c3ca',x,y,-20.45)}box(11,1.3,.5,'#8e5959',0,9,-28)}
   if(index===2){for(const x of [-7,7])box(1.1,7,1.2,'#9e443f',x,3.5,-26);box(18,.7,3,'#463d43',0,7,-26);box(15,.7,2.4,'#6a4547',0,8,-26);mesh(new T.CylinderGeometry(.9,.9,2,12),'#a8543f',0,5.3,-26);for(let i=0;i<6;i++){box(4,3,3,'#51424a',-19+i*7,1.5,-29);box(4.6,.4,3.5,'#6d4848',-19+i*7,3.2,-29)}}
+  batchStaticMeshes(root,{exclude:flames.map(f=>f.f)});
  }
  function update(t){for(const {f,phase,smoke} of flames){if(smoke){f.scale.setScalar(.9+Math.sin(t+phase)*.1);continue}f.scale.y=.8+Math.sin(t*13+phase)*.2;f.rotation.y=t+phase}}
  return{set,update};

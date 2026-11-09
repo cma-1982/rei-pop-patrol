@@ -87,3 +87,9 @@ Current baseline: v0.14.1
 - Stereo regression checks left/right pan without overwriting tuning. Actual browser combat and drill preview ran without errors.
 - v0.21.0 live version verified.
 - Performance baseline (QA-only metrics, Shinjuku start, 5-second window): 18 fps, 1525 draw calls, 38418 triangles, 1798 uploaded geometries, 8 textures. Static batching is next; compare under same conditions.
+
+## v0.23.0 milestone
+- Static world and per-district opaque geometry batch by material/shadow flags. Textured signs, transparent smoke and moving flames stay independent. Original ray collider geometry retained.
+- Root-transform bounds, invisible collider raycast, grouping/exclusion regressions and stage resource lifecycle checks passed; gameplay integration passes.
+- Same 5-second QA benchmark: 22 fps / 449 draw calls / 55870 triangles / 448 geometries / 8 textures, versus 18 fps / 1525 calls / 38418 triangles / 1798 geometries before. Larger batches render more off-screen triangles but sharply reduce driver calls. FPS values are specific to this browser QA environment.
+- v0.22.0 live version verified. Latest allowance: 38% five-hour / 44% weekly; purchased credits unchanged.

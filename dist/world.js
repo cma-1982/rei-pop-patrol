@@ -1,3 +1,4 @@
+import {batchStaticMeshes} from './static-batch.js';
 import * as T from './vendor/three.module.js';
 const $=id=>document.getElementById(id), scene=new T.Scene();scene.background=new T.Color('#141d36');scene.fog=new T.Fog('#1c2947',22,75);
 const camera=new T.PerspectiveCamera(72,innerWidth/innerHeight,.1,140), renderer=new T.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.outputColorSpace=T.SRGBColorSpace;$('world').append(renderer.domElement);
@@ -31,5 +32,5 @@ for(const [x,z] of [[-16,-15],[15,-16],[-17,15],[17,13],[-10,-20],[21,-8],[-21,-
 for(const [x,z] of [[-6,-13],[6,13],[-13,6],[13,-6],[-18,18],[18,-18]]){box(details,.15,.15,.8,'#718798',x,3.8,z);cyl(details,.38,.3,.1,'#657c89',x,4.3,z);cyl(details,.16,.23,.45,'#657c89',x,.28,z)}
 obstacles.push({x:-18,z:-11,w:4.6,d:3.5});
 const worldBlockers=scene.children.filter(c=>c.isMesh&&c.position.y>.2);
-scene.updateMatrixWorld(true);
+scene.updateMatrixWorld(true);batchStaticMeshes(scene);
 export {T,scene,camera,renderer,obstacles,worldBlockers,box,ball,cyl,mat};
