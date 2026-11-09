@@ -1,3 +1,4 @@
+import {createTravelScreen} from './travel-screen.js';
 import {startZombiePunch,updateZombiePunch} from './zombie-punch.js';
 import {createSoundLab} from './sound-lab.js';
 import {applyKnockback,updateKnockback} from './knockback.js';
@@ -19,6 +20,7 @@ const $=id=>document.getElementById(id),nav=createNavigator(obstacles),portrait=
 const fingerView=createFingerView(camera,{onTransform:()=>audio.play('transform_gun'),onEject:()=>audio.play('cartridge_eject'),onLand:()=>audio.play('cartridge_land')});let missileCharge=0,missileCooldown=0;
 const meleeView=createMeleeView(camera,{onTransform:()=>audio.play('transform_melee')});scene.add(camera);
 const scenery=createStageScenery(scene,obstacles,worldBlockers);let stageIndex=0,bossSpawned=false;
+const travel=createTravelScreen($('travelCanvas'));let travelTime=0;
 let equipped=GUNS.arm,reserve=Infinity,gunDrops=[];
 let meleeWeapon=null,pendingMelee=null,pendingPrimary=false,projectiles=[],bloom=0;
 const player={position:new T.Vector3(0,0,17)},ray=new T.Raycaster(),clock=new T.Clock(),up=new T.Vector3(0,1,0);
@@ -70,6 +72,7 @@ function spawnSurvivors(){for(const [i,x,z] of [[0,-1,11],[1,3,1]]){const g=body
 function dropWeapon(point){const id=rollGun();if(!id)return;const spec=GUNS[id],g=new T.Group();box(g,.6,.18,.3,spec.color,0,.7,0);box(g,.18,.18,.5,'#e8ebef',0,.7,-.3);g.position.copy(point).setY(0);scene.add(g);gunDrops.push({g,id,life:60});notify(spec.label+'が出現。近づくと装備します。')}
 function updateGunDrops(dt){for(let i=gunDrops.length-1;i>=0;i--){const d=gunDrops[i];d.life-=dt;d.g.rotation.y+=dt;if(d.g.position.distanceTo(player.position)<1.3){equipped=GUNS[d.id];ammo=equipped.mag;reserve=equipped.reserve;reloadTimer=0;pendingPrimary=false;fingerView.reset();fingerView.setWeapon?.(equipped.id);audio.play('ready');notify(equipped.label+'を装備。残弾 '+(ammo+reserve));d.life=0}if(d.life<=0){disposeObject(d.g);gunDrops.splice(i,1)}}}
 function spawnPickups(){for(const [i,[x,z]] of [[-4,7],[4,-5],[-4,-15]].entries()){const g=createRepairItem(REPAIR_ITEMS[i]);scene.add(g);g.position.set(x,0,z);pickups.push(g)}}
+function startTravel(){if(state!=='won')return;state='travel';travelTime=0;mouseDown=false;keys={};$('end').hidden=true;$('travelScreen').hidden=false;$('travelTitle').textContent='MOVING TO '+STAGES[(stageIndex+1)%STAGES.length].name;travel.update(0);document.exitPointerLock?.();}
 function begin(advance=false){
  if(advance===true)stageIndex=(stageIndex+1)%STAGES.length;bossSpawned=false;scenery.set(stageIndex);const cfg=STAGES[stageIndex];radio.set(cfg.radio[0],0,cfg.radio[1]);exitPoint.set(cfg.exit[0],0,cfg.exit[1]);radioRing.position.copy(radio).setY(.04);exitRing.position.copy(exitPoint).setY(.04);antenna.position.set(cfg.radio[0],0,cfg.radio[1]-12);exitLight.position.copy(exitPoint).setY(3);
 
@@ -177,13 +180,13 @@ function updateSurvivors(dt){
  for(let i=0;i<2;i++)s.g.userData.legs[i].rotation.x=moved?Math.sin(elapsed*9+i*Math.PI)*.4:0;s.g.rotation.z=s.hurt>0?Math.sin(elapsed*35)*.08:0;
  }
 }
-function startBoss(){if(bossSpawned)return;bossSpawned=true;stage='boss';for(const e of [...enemies]){disposeObject(e.g);disposeObject(e.warning)}enemies=[];const e=spawnEnemy(0,-17,'heavy');e.boss=true;e.hp=e.maxHp=STAGES[stageIndex].bossHp*3;e.g.scale.setScalar(2.8+stageIndex*.25);e.damage=24+stageIndex*6;e.cooldown=2;e.windupLeft=0;e.speed=1.3+stageIndex*.18;e.warning.scale.setScalar(3.7);for(const side of [-1,1])box(e.g,.28,.4,.5,STAGES[stageIndex].color,side*.48,1.5,0);audio.play('missile_boom');notify('大型反応。'+STAGES[stageIndex].boss+'を撃破してください。',5);}
+function startBoss(){if(bossSpawned)return;bossSpawned=true;stage='boss';for(const e of [...enemies]){disposeObject(e.g);disposeObject(e.warning)}enemies=[];const e=spawnEnemy(0,-17,'heavy');e.boss=true;e.hp=e.maxHp=STAGES[stageIndex].bossHp*3;e.g.scale.setScalar(1.85+stageIndex*.12);e.damage=24+stageIndex*6;e.cooldown=2;e.windupLeft=0;e.speed=1.3+stageIndex*.18;e.warning.scale.setScalar(3.7);for(const side of [-1,1])box(e.g,.28,.4,.5,STAGES[stageIndex].color,side*.48,1.5,0);audio.play('missile_boom');notify('大型反応。'+STAGES[stageIndex].boss+'を撃破してください。',5);}
 function updateBoss(e,dt){
  e.cooldown=Math.max(0,e.cooldown-dt);e.warning.position.copy(e.g.position).setY(.06);
  if(e.dashLeft>0){e.dashLeft-=dt;const before=e.g.position.clone();e.g.position.addScaledVector(e.dashDir,9*dt);nav.resolve(e.g.position,.8);if(before.distanceTo(e.g.position)<dt*3)e.dashLeft=0;if(!e.dashHit&&e.g.position.distanceTo(player.position)<2){e.dashHit=true;hurtPlayer(e.damage,'大型ボスの突進。横へ回避してください。')}return}
- if(e.windupLeft>0){e.windupLeft-=dt;e.warning.visible=true;e.warning.scale.setScalar(e.attackKind==='slam'?3.7:1.8);e.g.userData.arms.forEach(a=>a.rotation.x=-2);if(e.windupLeft<=0){e.warning.visible=false;if(e.attackKind==='slam'){audio.play('hammer_impact');burst(e.g.position.clone().add(new T.Vector3(0,1,0)),'ffae71',24);if(e.g.position.distanceTo(player.position)<4.6)hurtPlayer(e.damage,'叩きつけ。予告円の外へ。')}else if(e.attackKind==='charge'){e.dashLeft=.85;e.dashHit=false;e.dashDir=e.locked.clone().sub(e.g.position).setY(0).normalize();audio.play('metal_break')}else{for(const dx of [-1.8,0,1.8])spit(e,{position:e.locked.clone().add(new T.Vector3(dx,0,0))});audio.play('shot')}e.cooldown=2.7-stageIndex*.3}return}
+ if(e.windupLeft>0){e.windupLeft-=dt;e.warning.visible=true;e.warning.scale.setScalar(e.attackKind==='slam'?3.7:1.8);e.g.userData.arms.forEach(a=>a.rotation.x=2);if(e.windupLeft<=0){e.warning.visible=false;if(e.attackKind==='slam'){audio.play('hammer_impact');burst(e.g.position.clone().add(new T.Vector3(0,1,0)),'ffae71',24);if(e.g.position.distanceTo(player.position)<4.6)hurtPlayer(e.damage,'叩きつけ。予告円の外へ。')}else if(e.attackKind==='charge'){e.dashLeft=.85;e.dashHit=false;e.dashDir=e.locked.clone().sub(e.g.position).setY(0).normalize();audio.play('metal_break')}else{for(const dx of [-1.8,0,1.8])spit(e,{position:e.locked.clone().add(new T.Vector3(dx,0,0))});audio.play('shot')}e.cooldown=2.7-stageIndex*.3}return}
  const dist=e.g.position.distanceTo(player.position);if(e.cooldown===0){e.attackCycle=(e.attackCycle||0)+1;e.attackKind=dist<5?'slam':stageIndex>0&&e.attackCycle%3===0?'charge':'volley';e.windupLeft=e.attackKind==='charge'?1.5:1.2;e.locked=player.position.clone();audio.play('warning');notify(e.attackKind==='slam'?'ボス：叩きつけ予告。離れて。':e.attackKind==='charge'?'ボス：突進予告。横へ回避。':'ボス：3方向の飛び道具。横へ移動。');return}
- e.g.userData.arms.forEach(a=>a.rotation.x=-.6);moveEntity(e,player.position,e.speed,dt,3.5);e.g.userData.legs.forEach((l,i)=>l.rotation.x=Math.sin(elapsed*4+i*Math.PI)*.3);
+ e.g.userData.arms.forEach(a=>a.rotation.x=1.05);moveEntity(e,player.position,e.speed,dt,3.5);e.g.userData.legs.forEach((l,i)=>l.rotation.x=Math.sin(elapsed*4+i*Math.PI)*.3);
 }
 const beacons=new T.Group();scene.add(beacons);const beaconMeshes=[];for(let i=0;i<2;i++){const m=new T.Mesh(new T.CylinderGeometry(i?.22:.65,i?.22:.65,18,16,true),new T.MeshBasicMaterial({color:i?'#e7fff7':'#71e6cc',transparent:true,opacity:i?.35:.12,depthWrite:false,side:T.DoubleSide}));m.position.y=9;beacons.add(m);beaconMeshes.push(m)}
 function updateBeacons(){beacons.visible=state==='playing'&&stage!=='boss';if(!beacons.visible)return;beacons.position.copy(getGoal().pos);for(let i=0;i<beaconMeshes.length;i++)beaconMeshes[i].material.opacity=(i?.3:.12)*(1+Math.sin(elapsed*3)*.2);}
@@ -215,7 +218,7 @@ function updateHUD(){
  portrait.update({t:elapsed,mode:state,moving:isMoving,running:isRunning,jump:groundY,shot:shotTimer,melee:meleeAnim,reload:reloadTimer,hurt:hurtTimer,hp,weapon:meleeWeapon?.id,interact:interactProgress,event:portraitEventTimer>0?portraitEvent:'',danger:warning,near:nearest<5,turn,rescued,stage,missileCharge,firing:mouseDown&&reloadTimer<=0&&meleeAnim<=0});
 }
 function step(dt){
- elapsed+=dt;toastTimer-=dt;if(toastTimer<=0)$('toast').style.opacity=0;
+ elapsed+=dt;if(state==='travel'){travelTime+=dt;travel.update(travelTime);$('travelProgress').style.width=Math.min(100,travelTime/4*100)+'%';if(travelTime>=4){$('travelScreen').hidden=true;begin(true)}return}toastTimer-=dt;if(toastTimer<=0)$('toast').style.opacity=0;
  if(state==='playing'){
  missionTime+=dt;updateGunDrops(dt);scenery.update(elapsed);updateBeacons();missileCooldown=Math.max(0,missileCooldown-dt);bloom=Math.max(0,bloom-dt*.65);if(pendingMelee){pendingMelee.delay-=dt;if(pendingMelee.delay<=0){pendingMelee=null;performMelee()}}shotTimer=Math.max(0,shotTimer-dt);meleeTimer=Math.max(0,meleeTimer-dt);meleeAnim=Math.max(0,meleeAnim-dt);hurtTimer=Math.max(0,hurtTimer-dt);hitTimer=Math.max(0,hitTimer-dt);portraitEventTimer=Math.max(0,portraitEventTimer-dt);recoil*=Math.exp(-18*dt);shake*=Math.exp(-12*dt);turn*=Math.exp(-8*dt);
  if(reloadTimer>0){reloadTimer=Math.max(0,reloadTimer-dt);if(!reloadTimer){const load=Math.min(equipped.mag-ammo,reserve);ammo+=load;if(Number.isFinite(reserve))reserve-=load;audio.play('ready')}}
@@ -230,7 +233,7 @@ function step(dt){
 }
 function frame(){requestAnimationFrame(frame);step(Math.min(clock.getDelta(),.04));renderer.render(scene,camera)}
 
-$('missileFire').onclick=launchMissile;$('start').onclick=()=>begin();$('restart').onclick=()=>begin(state==='won');$('resume').onclick=()=>{state='playing';$('pause').hidden=true;$('crosshair').style.display='block';lock()};$('sound').onclick=()=>audio.toggle();$('motion').onclick=()=>{reducedMotion=!reducedMotion;$('motion').textContent=reducedMotion?'揺れ OFF':'揺れ 小'};
+$('missileFire').onclick=launchMissile;$('start').onclick=()=>begin();$('restart').onclick=()=>{if(state==='won')startTravel();else begin()};$('resume').onclick=()=>{state='playing';$('pause').hidden=true;$('crosshair').style.display='block';lock()};$('sound').onclick=()=>audio.toggle();$('motion').onclick=()=>{reducedMotion=!reducedMotion;$('motion').textContent=reducedMotion?'揺れ OFF':'揺れ 小'};
 addEventListener('keydown',e=>{if(!$('soundLab').hidden){if(e.code==='Escape')$('closeSoundLab').click();return;}if(['Space','KeyF','KeyE','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();keys[e.code]=true;if(e.code==='KeyQ'&&!e.repeat)launchMissile();if(e.code==='KeyR')reload();if(e.code==='KeyE'&&!e.repeat)melee();if(e.code==='Escape')pause();if(e.code==='Space'&&state==='playing'&&!groundY)vertical=4.5});
 addEventListener('keyup',e=>keys[e.code]=false);addEventListener('blur',pause);document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()});document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&!pointerFallback)pause()});
 renderer.domElement.addEventListener('mousedown',e=>{if(state!=='playing')return;if(e.button===2){melee();return}if(e.button===0){dragLook=true;mouseDown=true;audio.unlock();if(!pointerFallback&&!document.pointerLockElement)lock();shoot()}});

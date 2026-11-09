@@ -19,3 +19,6 @@ Source archive: https://opengameart.org/sites/default/files/100-CC0-wood-metal-S
 Copied unchanged with recorded- prefix; original stems retained in RECORDED-CATALOG.json.
 4 Large ratchet excerpts, Joseph SARDIN / BigSoundBank, CC0: https://bigsoundbank.com/large-ratchet-s0795.html
 Crop times, processing and source hash are in FIELD-RECORDINGS.json.
+
+## v0.13.0 motor recordings
+23 excerpts from 11 real-world recordings, Joseph SARDIN / BigSoundBank, CC0. Source URLs, crop times and hashes: MOTOR-CATALOG.json. Sources include electric screwdrivers forward/reverse, sewing machines slow/fast, inkjet printer, electric car window. Converted from source PCM16/24 to mono PCM16 22050Hz with bounded normalization and short fades.
