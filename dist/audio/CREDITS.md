@@ -22,3 +22,9 @@ Crop times, processing and source hash are in FIELD-RECORDINGS.json.
 
 ## v0.13.0 motor recordings
 23 excerpts from 11 real-world recordings, Joseph SARDIN / BigSoundBank, CC0. Source URLs, crop times and hashes: MOTOR-CATALOG.json. Sources include electric screwdrivers forward/reverse, sewing machines slow/fast, inkjet printer, electric car window. Converted from source PCM16/24 to mono PCM16 22050Hz with bounded normalization and short fades.
+
+## v0.29.0 music and effects
+- Stage: “Hard Battle 2” by MintoDog, CC0, https://opengameart.org/content/hard-battle-2 (unmodified OGG).
+- Boss: “8bit Action Boss Battle” by MintoDog, CC0, https://opengameart.org/content/8bit-action-boss-battle (unmodified OGG).
+- Metal blast: “Mechanical Explosion” by Spring Spring, CC0, https://opengameart.org/content/mechanical-explosion (unmodified WAV).
+- Zombie calls: “Zombies Sound Pack” by artisticdude, CC0, https://opengameart.org/content/zombies-sound-pack (files zombie-1, zombie-5, zombie-12, unmodified WAV).
