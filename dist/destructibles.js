@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.js';
 
-export const PROP_LAYOUT=[['crate',3,9],['crate',-3,10],['crate',7,4],['crate',-6,1],['crate',8,-3],['crate',-5,-13],['bin',-3,14],['bin',4,7],['bin',-13,-5],['bin',14,-11]];
+export const PROP_LAYOUT=[['crate',3,9],['crate',-3,10],['crate',4.8,3],['crate',-5.5,1],['crate',2.8,-5],['crate',-2.7,-14],['bin',-3,14],['bin',4,7],['bin',-4.5,-6],['bin',4.8,-15]];
 export function createDestructibles(scene,obstacles,colliders,onDamage=()=>{},onBreak=()=>{}){
  const items=[];let serial=0;
  function spawn(kind,x,z){const g=new T.Group();g.position.set(x,0,z);g.name=kind;scene.add(g);const p={id:serial++,kind,g,x,z,hp:kind==='crate'?3:2,maxHp:kind==='crate'?3:2,w:kind==='crate'?1.15:.8,d:kind==='crate'?1.15:.8,h:kind==='crate'?1.3:1.1,flash:0,meshes:[],materials:[]};
@@ -13,7 +13,7 @@ export function createDestructibles(scene,obstacles,colliders,onDamage=()=>{},on
  }
  function remove(p){const i=items.indexOf(p);if(i<0)return;items.splice(i,1);const oi=obstacles.indexOf(p.obstacle);if(oi>=0)obstacles.splice(oi,1);for(const m of p.meshes){const ci=colliders.indexOf(m);if(ci>=0)colliders.splice(ci,1);m.geometry.dispose()}for(const m of p.materials)m.dispose();scene.remove(p.g)}
  function damage(p,amount){if(!items.includes(p))return false;p.hp-=amount;p.flash=.16;onDamage(p);if(p.hp<=0){const point=p.g.position.clone().add(new T.Vector3(0,p.h/2,0));remove(p);onBreak(p,point);return true}p.g.scale.y=.96;p.g.rotation.z=.035;return false}
- function update(dt){for(const p of items){p.flash=Math.max(0,p.flash-dt);p.g.scale.y=T.MathUtils.lerp(p.g.scale.y,1,Math.min(1,dt*20));p.g.rotation.z*=Math.exp(-18*dt)}}
+ function update(dt){for(const p of items){p.flash=Math.max(0,p.flash-dt);for(const material of p.materials){material.emissive.setHex(0xffbc73);material.emissiveIntensity=p.flash/.16*.55}p.g.scale.y=T.MathUtils.lerp(p.g.scale.y,1,Math.min(1,dt*20));p.g.rotation.z*=Math.exp(-18*dt)}}
  function reset(){for(const p of [...items])remove(p);for(const [kind,x,z] of PROP_LAYOUT)spawn(kind,x,z)}
  reset();return{items,damage,update,reset,spawn};
 }

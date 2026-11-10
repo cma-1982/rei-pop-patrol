@@ -100,3 +100,9 @@ Current baseline: v0.14.1
 - IMPORTANT benchmark correction: earlier FPS readings were contaminated by multiple agent-created game tabs running together. After closing them, a 3-second warmup / 5-second single-tab comparison measured 60fps for BOTH legacy actors and instanced actors. Calls reduce 449 to 243; uploaded geometry count 450 to 242 at DPR 1.25, identical triangle count 55870. Do not claim the contaminated 18/22fps values as user-facing performance gains.
 - Future browser QA: keep one game tab running, close owned temporary pages after each part. Error page tab 24 cannot be bound through URL policy; leave it for normal end-of-turn cleanup (no game rendering).
 - v0.23.0 live version verified; latest allowance 25% five-hour / 42% weekly, credits unchanged.
+
+## v0.25.0 milestone
+- Moved unreachable props from outside walls/inside parked cars into usable street positions. All ten have reachable approaches and no vehicle overlap.
+- Pickup gun projectile damage now applies to props; a heavy-round regression destroys a crate in one shot. Added brief emissive hit glow and chips.
+- Prop reachability/glow, FPS integration and all three seeded clear checks passed. Browser screenshot verifies visible crate hit response and nearby weapon pickup hint, no errors.
+- v0.24.0 live version verified.

@@ -1,0 +1,5 @@
+const assert=require('assert');
+(async()=>{const T=await import('./dist/vendor/three.module.js'),{PROP_LAYOUT,createDestructibles}=await import('./dist/destructibles.js'),{createNavigator}=await import('./dist/navigation.js');const scene=new T.Scene(),obstacles=[{x:11,z:0,w:8,d:48},{x:-11,z:0,w:8,d:48},{x:5,z:-4,w:2.2,d:4},{x:-5,z:-14,w:2.2,d:4}],colliders=[],props=createDestructibles(scene,obstacles,colliders),nav=createNavigator(obstacles);
+ assert.equal(PROP_LAYOUT.length,10);for(const p of props.items){assert(Math.abs(p.x)+p.w/2<6.4,'prop inside playable street');for(const [x,z] of [[5,-4],[-5,-14]])assert(Math.abs(p.x-x)>1.1+p.w/2||Math.abs(p.z-z)>2+p.d/2,'no prop buried in vehicle');const approach={x:p.x-Math.sign(p.x)*1.8,z:p.z};assert(nav.findPath({x:0,z:21},approach).length,'reachable approach to every prop')}
+ const p=props.items[0];props.damage(p,1);props.update(.04);assert(p.materials.some(m=>m.emissiveIntensity>0));props.update(.2);assert(p.materials.every(m=>m.emissiveIntensity===0),'hit glow resets');console.log('PASS: all ten props reachable inside street, no car overlap, hit glow restores');
+})().catch(e=>{console.error(e);process.exit(1)});
