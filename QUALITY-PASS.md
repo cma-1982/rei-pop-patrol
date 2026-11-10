@@ -93,3 +93,10 @@ Current baseline: v0.14.1
 - Root-transform bounds, invisible collider raycast, grouping/exclusion regressions and stage resource lifecycle checks passed; gameplay integration passes.
 - Same 5-second QA benchmark: 22 fps / 449 draw calls / 55870 triangles / 448 geometries / 8 textures, versus 18 fps / 1525 calls / 38418 triangles / 1798 geometries before. Larger batches render more off-screen triangles but sharply reduce driver calls. FPS values are specific to this browser QA environment.
 - v0.22.0 live version verified. Latest allowance: 38% five-hour / 44% weekly; purchased credits unchanged.
+
+## v0.24.0 milestone
+- Animated zombie/survivor source skeletons now draw through shared box/sphere instance buffers. Bosses render separately; evacuation and airborne corpse transforms retained.
+- Buffer growth, transformed dimensions, movement, hidden evacuees and removal/restoration regression passed. FPS integration and seeded final-district clear pass.
+- IMPORTANT benchmark correction: earlier FPS readings were contaminated by multiple agent-created game tabs running together. After closing them, a 3-second warmup / 5-second single-tab comparison measured 60fps for BOTH legacy actors and instanced actors. Calls reduce 449 to 243; uploaded geometry count 450 to 242 at DPR 1.25, identical triangle count 55870. Do not claim the contaminated 18/22fps values as user-facing performance gains.
+- Future browser QA: keep one game tab running, close owned temporary pages after each part. Error page tab 24 cannot be bound through URL policy; leave it for normal end-of-turn cleanup (no game rendering).
+- v0.23.0 live version verified; latest allowance 25% five-hour / 42% weekly, credits unchanged.

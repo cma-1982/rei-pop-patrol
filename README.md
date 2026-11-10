@@ -64,7 +64,7 @@ Route campaign update: enclosed forward streets lead from start z21 through resc
 
 Knockback now uses continuous horizontal impulse, gravity, lift, drag, wall collision and landing rather than instant displacement. Killed melee victims briefly fly as non-targetable corpses before cleanup. SOUND LAB in the header pauses play and previews all sample-based effects; choose material, gain and playback pitch/rate, save per-effect settings to the same browser, reset or export JSON. Preview awaits sample decoding and cancels when closed.
 
-Release version: v0.23.0. The visible version badge is immediately left of the game title in dist/index.html (#gameVersion). Every subsequent game update increments this version and its aria-label; verify the deployed badge matches the intended release before reporting completion. Small fixes increment patch, feature additions increment minor.
+Release version: v0.24.0. The visible version badge is immediately left of the game title in dist/index.html (#gameVersion). Every subsequent game update increments this version and its aria-label; verify the deployed badge matches the intended release before reporting completion. Small fixes increment patch, feature additions increment minor.
 
 v0.9.1: zombie arms face forward; near-range attacks use a visible alternating windup, punch, recovery. Damage is checked once during the fist sweep contact window, with target distance and cover respected. Spitters and chargers punch when close, retaining special attacks at range.
 
@@ -98,3 +98,5 @@ v0.21.0: ASH GUARDIAN enters a low-health overheat phase, periodically marking t
 v0.22.0: Default tool sound mixes use recorded saw/drill/grinder excerpts. Enemy warnings/spit use stereo positioning and distance attenuation while preserving per-event tuning and mono fallback.
 
 v0.23.0: Static opaque city geometry batched by material/shadow flags; original ray colliders retained, dynamic flames and textured signs excluded. Stage resources disposed once by identity.
+
+v0.24.0: Articulated zombie/survivor body parts use shared dynamic instance buffers; original skeletons remain for fists and weak-point math. Boss models render independently, evacuated actors disappear and corpse motion remains visible.

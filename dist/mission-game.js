@@ -1,3 +1,4 @@
+import {createActorBatchPool} from './actor-batch.js';
 import {createEmberFields} from './ember-fields.js';
 import {traceEnemyHit} from './enemy-hit.js';
 import {createBossStyle} from './boss-style.js';
@@ -24,6 +25,7 @@ import {createMeleeView,chooseMelee,MELEE_DURATION} from './melee-view.js';
 const $=id=>document.getElementById(id),nav=createNavigator(obstacles),portrait=createPortrait($('reiPortrait'),$('portraitState')),audio=createAudio($('sound'));
 const fingerView=createFingerView(camera,{onTransform:()=>audio.play('transform_gun'),onEject:()=>audio.play('cartridge_eject'),onLand:()=>audio.play('cartridge_land')});let missileCharge=0,missileCooldown=0;
 const meleeView=createMeleeView(camera,{onTransform:()=>audio.play('transform_melee')});scene.add(camera);const armOverlay=createArmOverlay(camera,fingerView,meleeView);
+const actorPool=createActorBatchPool(scene);
 const emberFields=createEmberFields(scene);
 const scenery=createStageScenery(scene,obstacles,worldBlockers);scenery.set(0);let stageIndex=0,bossSpawned=false;
 let bossCheckpoint=null;
@@ -58,7 +60,7 @@ const scanLight=new T.PointLight('#9ddfd7',5,8,1.3);scene.add(scanLight);
 const props=createDestructibles(scene,obstacles,worldBlockers,p=>audio.play(p.kind==='crate'?'wood_hit':'metal_hit'),(p,point)=>{burst(point,p.kind==='crate'?'b9915d':'82abb0',20);audio.play(p.kind==='crate'?'wood_break':'metal_break');for(const actor of [...enemies,...survivors]){actor.path=[];actor.repath=0}const dropped=dropWeapon(point);if(!dropped)notify(p.kind==='crate'?'木箱を破壊。通路を確保しました。':'ゴミ箱を破壊。通路を確保しました。')});
 function notify(text,duration=2.5){$('toast').textContent=text;$('toast').style.opacity=1;toastTimer=duration}
 function eventPortrait(kind){portraitEvent=kind;portraitEventTimer=1.3}
-function disposeObject(g){for(const entry of g.userData.flashMeshes||[])entry.m.material=entry.material;scene.remove(g);g.traverse(m=>{if(m.geometry)m.geometry.dispose();if(m.userData.ownMaterial)m.material.dispose()})}
+function disposeObject(g){actorPool.remove(g);for(const entry of g.userData.flashMeshes||[])entry.m.material=entry.material;scene.remove(g);g.traverse(m=>{if(m.geometry)m.geometry.dispose();if(m.userData.ownMaterial)m.material.dispose()})}
 function clearEffects(){for(const e of effects)disposeObject(e.m);effects=[]}
 function burst(pos,color,count=10){for(let i=0;i<count;i++){const m=box(scene,.075,.075,.075,i%3?'#'+color: '#fff1ac',pos.x,pos.y,pos.z);m.castShadow=false;effects.push({m,life:.4+Math.random()*.4,maxLife:.8,v:new T.Vector3((Math.random()-.5)*4,Math.random()*3+1,(Math.random()-.5)*4)})}}
 function flashText(text,head=false){$('hit').textContent=head?'✦':'×';$('hit').style.color=head?'#ffe19a':'#b8ffdf';$('hit').style.display='block';$('damageNumber').textContent=text;$('damageNumber').style.opacity=1;hitTimer=.28}
@@ -74,10 +76,10 @@ function spawnEnemy(x,z,type='walker'){
  if(type==='runner')box(g,.66,.13,.4,'#ffca7d',0,1.51,0);if(type==='heavy'){g.scale.set(1.15,1.12,1.15);box(g,.79,.19,.48,'#536780',0,1.38,0)}
  const e={g,type,...spec,maxHp:spec.hp,stun:0,windupLeft:0,cooldown:1,attackTarget:null,path:[],repath:0,phase:Math.random()*6,flankSign:Math.random()<.5?-1:1,chargeLeft:0,chargeDir:null,chargeHit:false};
  e.warning=ring(g.position,'#ffad6d',1.12);e.warning.visible=false;e.warning.userData.ownMaterial=true;
- e.hp*=3;e.maxHp=e.hp;if(stageIndex>0){e.hp*=1+stageIndex*.22;e.maxHp=e.hp;e.speed*=STAGES[stageIndex].speed;e.damage+=stageIndex*2}enemies.push(e);return e;
+ e.hp*=3;e.maxHp=e.hp;if(stageIndex>0){e.hp*=1+stageIndex*.22;e.maxHp=e.hp;e.speed*=STAGES[stageIndex].speed;e.damage+=stageIndex*2}enemies.push(e);actorPool.add(g);return e;
 }
 function spawnGroup(count){for(let i=0;i<count&&enemies.length<12+stageIndex*3;i++){const x=(Math.random()-.5)*10,z=Math.max(-21,Math.min(17,player.position.z-9-Math.random()*8));spawnEnemy(x,z,['walker','runner','flanker','spitter','charger','heavy'][Math.floor(Math.random()*(stageIndex?6:5))])}}
-function spawnSurvivors(){for(const [i,x,z] of [[0,-1,11],[1,3,1]]){const g=body('#ffe2bd',i?'#a6c9dd':'#e4c393',true);g.position.set(x,0,z);const marker=ring(g.position,'#b7f7dc',1.15);survivors.push({g,hp:100,rescued:false,arrived:false,path:[],repath:0,marker,name:'生存者'+(i+1),hurt:0,phase:i})}}
+function spawnSurvivors(){for(const [i,x,z] of [[0,-1,11],[1,3,1]]){const g=body('#ffe2bd',i?'#a6c9dd':'#e4c393',true);g.position.set(x,0,z);const marker=ring(g.position,'#b7f7dc',1.15);survivors.push({g,hp:100,rescued:false,arrived:false,path:[],repath:0,marker,name:'生存者'+(i+1),hurt:0,phase:i});actorPool.add(g)}}
 function dropWeapon(point){const id=rollGun();if(!id)return;const spec=GUNS[id],g=new T.Group();box(g,.6,.18,.3,spec.color,0,.7,0);box(g,.18,.18,.5,'#e8ebef',0,.7,-.3);const halo=new T.Mesh(new T.RingGeometry(.5,.65,24),new T.MeshBasicMaterial({color:spec.color,transparent:true,opacity:.7,depthWrite:false,side:T.DoubleSide}));halo.rotation.x=-Math.PI/2;halo.position.y=.04;halo.userData.ownMaterial=true;g.add(halo);g.position.copy(point).setY(0);scene.add(g);gunDrops.push({g,id,life:60});notify(spec.label+'が出現。近づくと装備します。');return id}
 function updateGunDrops(dt){for(let i=gunDrops.length-1;i>=0;i--){const d=gunDrops[i];d.life-=dt;d.g.rotation.y+=dt;if(d.g.position.distanceTo(player.position)<1.3){equipped=GUNS[d.id];ammo=equipped.mag;reserve=equipped.reserve;reloadTimer=0;pendingPrimary=false;fingerView.reset();fingerView.setWeapon?.(equipped.id);audio.play('ready');notify(equipped.label+'を装備。残弾 '+(ammo+reserve));d.life=0}if(d.life<=0){disposeObject(d.g);gunDrops.splice(i,1)}}}
 function spawnPickups(){for(const [i,[x,z]] of [[-4,7],[4,-5],[-4,-15]].entries()){const g=createRepairItem(REPAIR_ITEMS[i]);scene.add(g);g.position.set(x,0,z);pickups.push(g)}}
@@ -193,7 +195,7 @@ function updateSurvivors(dt){
  for(let i=0;i<2;i++)s.g.userData.legs[i].rotation.x=moved?Math.sin(elapsed*9+i*Math.PI)*.4:0;s.g.rotation.z=s.hurt>0?Math.sin(elapsed*35)*.08:0;
  }
 }
-function startBoss(){if(bossSpawned)return;bossCheckpoint={stageIndex,kills,headshots,missionTime,gun:equipped.id,ammo,reserve,missileCharge};bossSpawned=true;stage='boss';radioRing.visible=false;exitRing.visible=false;beacons.visible=false;exitLight.intensity=3;for(const e of [...enemies]){disposeObject(e.g);disposeObject(e.warning)}enemies=[];const e=spawnEnemy(exitPoint.x,Math.max(-22,exitPoint.z-3),'heavy');e.boss=true;e.hp=e.maxHp=STAGES[stageIndex].bossHp*3;e.g.scale.setScalar(1.85+stageIndex*.12);e.g.rotation.y=Math.atan2(-(player.position.x-e.g.position.x),-(player.position.z-e.g.position.z));e.damage=24+stageIndex*6;e.cooldown=2;e.windupLeft=0;e.speed=1.3+stageIndex*.18;e.warning.scale.setScalar(4.6/1.12);e.telegraph=createBossTelegraph(e.warning);e.visual=createBossStyle(e.g,stageIndex);for(const side of [-1,1])box(e.g,.28,.4,.5,STAGES[stageIndex].color,side*.48,1.5,0);audio.play('missile_boom');notify('大型反応。'+STAGES[stageIndex].boss+'を撃破してください。',5);}
+function startBoss(){if(bossSpawned)return;bossCheckpoint={stageIndex,kills,headshots,missionTime,gun:equipped.id,ammo,reserve,missileCharge};bossSpawned=true;stage='boss';radioRing.visible=false;exitRing.visible=false;beacons.visible=false;exitLight.intensity=3;for(const e of [...enemies]){disposeObject(e.g);disposeObject(e.warning)}enemies=[];const e=spawnEnemy(exitPoint.x,Math.max(-22,exitPoint.z-3),'heavy');e.boss=true;actorPool.remove(e.g);e.hp=e.maxHp=STAGES[stageIndex].bossHp*3;e.g.scale.setScalar(1.85+stageIndex*.12);e.g.rotation.y=Math.atan2(-(player.position.x-e.g.position.x),-(player.position.z-e.g.position.z));e.damage=24+stageIndex*6;e.cooldown=2;e.windupLeft=0;e.speed=1.3+stageIndex*.18;e.warning.scale.setScalar(4.6/1.12);e.telegraph=createBossTelegraph(e.warning);e.visual=createBossStyle(e.g,stageIndex);for(const side of [-1,1])box(e.g,.28,.4,.5,STAGES[stageIndex].color,side*.48,1.5,0);audio.play('missile_boom');notify('大型反応。'+STAGES[stageIndex].boss+'を撃破してください。',5);}
 function retryBoss(){
  if(state!=='lost'||!bossCheckpoint||bossCheckpoint.stageIndex!==stageIndex)return;
  const saved={...bossCheckpoint};begin();kills=saved.kills;headshots=saved.headshots;missionTime=saved.missionTime;equipped=GUNS[saved.gun]||GUNS.arm;ammo=saved.ammo;reserve=saved.reserve;missileCharge=saved.missileCharge;fingerView.setWeapon?.(equipped.id);rescued=2;
@@ -251,7 +253,7 @@ function step(dt){
  $('hit').style.display=hitTimer>0?'block':'none';$('damageNumber').style.opacity=hitTimer>0?1:0;$('damage').style.opacity=hurtTimer>0?hurtTimer*.6:0;$('slashFX').style.opacity=meleeAnim>0&&meleeWeapon?.id==='hammer'?Math.sin(meleeAnim/MELEE_DURATION*Math.PI)*.35:0;
  fingerView.update(dt,state,missileCharge===100);if(state==='playing'&&pendingPrimary&&fingerView.ready)shoot();meleeView.update(dt,state);scanLight.position.copy(camera.position).add(new T.Vector3(0,.7,-1));hudTimer-=dt;if(hudTimer<=0){updateHUD();hudTimer=.06}
 }
-function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.04);step(dt);armOverlay.update(dt,state,equipped.id,isMoving);renderer.render(scene,camera)}
+function frame(){requestAnimationFrame(frame);const dt=Math.min(clock.getDelta(),.04);step(dt);armOverlay.update(dt,state,equipped.id,isMoving);if(state!=='paused')actorPool.update();renderer.render(scene,camera)}
 
 $('missileFire').onclick=launchMissile;$('start').onclick=()=>begin();$('restart').onclick=()=>{if(state==='won')startTravel();else if(stage==='boss'&&bossCheckpoint)retryBoss();else begin()};$('restartStage').onclick=()=>begin();$('resume').onclick=()=>{state='playing';$('pause').hidden=true;$('crosshair').style.display='block';lock()};$('sound').onclick=()=>audio.toggle();$('motion').onclick=()=>{reducedMotion=!reducedMotion;$('motion').textContent=reducedMotion?'揺れ OFF':'揺れ 小'};
 addEventListener('keydown',e=>{if(!$('soundLab').hidden){if(e.code==='Escape')$('closeSoundLab').click();return;}if(['Space','KeyF','KeyE','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();keys[e.code]=true;if(e.code==='KeyQ'&&!e.repeat)launchMissile();if(e.code==='KeyR')reload();if(e.code==='KeyE'&&!e.repeat)melee();if(e.code==='Escape')pause();if(e.code==='Space'&&state==='playing'&&!groundY)vertical=4.5});
