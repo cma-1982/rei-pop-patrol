@@ -56,13 +56,14 @@ const radioRing=ring(radio,'#7edbcf',3.9),exitRing=ring(exitPoint,'#ffc16d',3.4)
 const antenna=new T.Group();scene.add(antenna);box(antenna,.8,.7,.6,'#608f9d',2.1,.4,12);cyl(antenna,.035,.04,2.3,'#c0d8de',2.1,1.6,12);ball(antenna,.09,'#ffe6a2',2.1,2.85,12);
 const exitLight=new T.PointLight('#a4eccc',8,9,1.3);exitLight.position.set(0,3,21);scene.add(exitLight);
 const scanLight=new T.PointLight('#9ddfd7',5,8,1.3);scene.add(scanLight);
+const blastLight=new T.PointLight('#ffcc7f',0,8,1.2);scene.add(blastLight);let blastFlashLeft=0;
 
 const props=createDestructibles(scene,obstacles,worldBlockers,p=>{audio.play(p.kind==='crate'?'wood_hit':'metal_hit');burst(p.g.position.clone().add(new T.Vector3(0,p.h*.65,0)),p.kind==='crate'?'c6a06e':'c8d5dc',4)},(p,point)=>{burst(point,p.kind==='crate'?'b9915d':'82abb0',20);audio.play(p.kind==='crate'?'wood_break':'metal_break');for(const actor of [...enemies,...survivors]){actor.path=[];actor.repath=0}const dropped=dropWeapon(point);if(!dropped)notify(p.kind==='crate'?'木箱を破壊。通路を確保しました。':'ゴミ箱を破壊。通路を確保しました。')});
 function notify(text,duration=2.5){$('toast').textContent=text;$('toast').style.opacity=1;toastTimer=duration}
 function eventPortrait(kind){portraitEvent=kind;portraitEventTimer=1.3}
 function disposeObject(g){actorPool.remove(g);for(const entry of g.userData.flashMeshes||[])entry.m.material=entry.material;scene.remove(g);g.traverse(m=>{if(m.geometry)m.geometry.dispose();if(m.userData.ownMaterial)m.material.dispose()})}
 function clearEffects(){for(const e of effects)disposeObject(e.m);effects=[]}
-function burst(pos,color,count=10){for(let i=0;i<count;i++){const m=box(scene,.075,.075,.075,i%3?'#'+color: '#fff1ac',pos.x,pos.y,pos.z);m.castShadow=false;effects.push({m,life:.4+Math.random()*.4,maxLife:.8,v:new T.Vector3((Math.random()-.5)*4,Math.random()*3+1,(Math.random()-.5)*4)})}}
+function burst(pos,color,count=10){let excess=effects.filter(e=>e.v).length+count-280;for(let i=0;excess>0&&i<effects.length;){if(effects[i].v){disposeObject(effects[i].m);effects.splice(i,1);excess--}else i++}for(let i=0;i<count;i++){const m=box(scene,.075,.075,.075,i%3?'#'+color: '#fff1ac',pos.x,pos.y,pos.z);m.castShadow=false;m.receiveShadow=false;effects.push({m,life:.4+Math.random()*.4,maxLife:.8,v:new T.Vector3((Math.random()-.5)*4,Math.random()*3+1,(Math.random()-.5)*4)})}}
 function flashText(text,head=false){$('hit').textContent=head?'✦':'×';$('hit').style.color=head?'#ffe19a':'#b8ffdf';$('hit').style.display='block';$('damageNumber').textContent=text;$('damageNumber').style.opacity=1;hitTimer=.28}
 function setCamera(){
  const bob=isMoving&&!reducedMotion&&groundY===0?Math.sin(elapsed*(isRunning?14:10))*.012:0;
@@ -85,7 +86,7 @@ function updateGunDrops(dt){for(let i=gunDrops.length-1;i>=0;i--){const d=gunDro
 function spawnPickups(){for(const [i,[x,z]] of [[-4,7],[4,-5],[-4,-15]].entries()){const g=createRepairItem(REPAIR_ITEMS[i]);scene.add(g);g.position.set(x,0,z);pickups.push(g)}}
 function startTravel(){if(state!=='won')return;state='travel';travelTime=0;mouseDown=false;keys={};$('end').hidden=true;$('travelScreen').hidden=false;$('travelTitle').textContent='MOVING TO '+STAGES[(stageIndex+1)%STAGES.length].name;travel.update(0);document.exitPointerLock?.();}
 function begin(advance=false){
- emberFields.reset();bossCheckpoint=null;$('restartStage').hidden=true;radioRing.visible=false;exitRing.visible=false;
+ emberFields.reset();blastFlashLeft=0;blastLight.intensity=0;bossCheckpoint=null;$('restartStage').hidden=true;radioRing.visible=false;exitRing.visible=false;
  if(advance===true)stageIndex=(stageIndex+1)%STAGES.length;bossSpawned=false;scenery.set(stageIndex);const cfg=STAGES[stageIndex];radio.set(cfg.radio[0],0,cfg.radio[1]);exitPoint.set(cfg.exit[0],0,cfg.exit[1]);radioRing.position.copy(radio).setY(.04);exitRing.position.copy(exitPoint).setY(.04);antenna.position.set(cfg.radio[0],0,cfg.radio[1]-12);exitLight.position.copy(exitPoint).setY(3);
 
  for(const e of enemies){disposeObject(e.g);disposeObject(e.warning)}for(const s of survivors){disposeObject(s.g);disposeObject(s.marker)}for(const p of pickups)disposeObject(p);clearEffects();for(const b of projectiles){disposeObject(b.mesh);if(b.marker)disposeObject(b.marker)}projectiles=[];pendingMelee=null;pendingPrimary=false;bloom=0;missileCharge=0;missileCooldown=0;fingerView.reset();props.reset();
@@ -98,7 +99,7 @@ function begin(advance=false){
 function lock(){if(pointerFallback)return;try{const p=renderer.domElement.requestPointerLock?.();if(!p&& !renderer.domElement.requestPointerLock){pointerFallback=true;return}p?.catch(()=>{pointerFallback=true;notify('左ドラッグで視点操作 / Eで近接 / Fで救助',4)})}catch{pointerFallback=true}}
 function pause(){if(state!=='playing')return;state='paused';pendingPrimary=false;mouseDown=false;dragLook=false;keys={};$('pause').hidden=false;$('crosshair').style.display='none';document.exitPointerLock?.();updateHUD()}
 function finish(win,reason=''){
- emberFields.reset();
+ emberFields.reset();blastFlashLeft=0;blastLight.intensity=0;
  fingerView.reset();pendingMelee=null;pendingPrimary=false;for(const b of projectiles){disposeObject(b.mesh);if(b.marker)disposeObject(b.marker)}projectiles=[];meleeView.reset();state=win?'won':'lost';mouseDown=false;dragLook=false;keys={};$('end').hidden=false;$('pause').hidden=true;$('crosshair').style.display='none';$('interactPrompt').hidden=true;
  $('endtag').textContent=win?'HUMANITY RESCUE / COMPLETE':'MISSION / FAILED';$('endtitle').textContent=win?'2人の未来を、救いました。':'もう一度、救いに行きます。';
  const time=`${Math.floor(missionTime/60)}分${Math.floor(missionTime%60)}秒`;$('endtext').textContent=win?`救助 2/2 · 討伐 ${kills} · HEADSHOT ${headshots} · ${time}。人類救済作戦、完了。`:`${reason} 討伐 ${kills} · 救助 ${rescued}/2。`;
@@ -147,7 +148,7 @@ function updateSalvoMissile(b,dt){
 
 function explodeMissile(point){
  burst(point,'ffbf65',45);audio.play('missile_boom');shake=reducedMotion?0:.035;const fireball=new T.Mesh(new T.SphereGeometry(.8,14,10),new T.MeshBasicMaterial({color:'#ffb55f',transparent:true,opacity:.8,depthWrite:false}));fireball.position.copy(point).add(new T.Vector3(0,.8,0));fireball.userData.ownMaterial=true;scene.add(fireball);effects.push({m:fireball,life:.4,maxLife:.4,expanding:true});const shock=ring(point,'#ffe2a1',1);shock.userData.ownMaterial=true;effects.push({m:shock,life:.42,maxLife:.42,expanding:true});
- const flash=new T.PointLight('#ffcc7f',25,8,1.2);flash.position.copy(point);scene.add(flash);effects.push({m:flash,life:.16,maxLife:.16});
+ blastLight.position.copy(point);blastFlashLeft=.16;blastLight.intensity=25;
  for(const p of [...props.items]){const distance=p.g.position.distanceTo(point);if(distance<5)props.damage(p,6-distance*.5)}
  for(const e of [...enemies]){const center=e.g.position.clone().add(new T.Vector3(0,1,0)),distance=center.distanceTo(point);if(distance>5)continue;const direction=center.clone().sub(point).normalize(),cover=new T.Raycaster(point.clone().addScaledVector(direction,.08),direction,0,Math.max(0,distance-.4));if(cover.intersectObjects(worldBlockers).length)continue;damageEnemy(e,distance<1?8:4-distance*.25,direction,false,'missile')}
 }
@@ -249,6 +250,7 @@ function step(dt){
  const worldDt=hitStop>0?dt*.2:dt;hitStop=Math.max(0,hitStop-dt);updateSurvivors(worldDt);updateEnemies(worldDt);if(state==='playing')emberFields.update(worldDt,player.position,groundY,point=>{if(nav.lineClear(point,player.position))hurtPlayer(6,'炎に接触。円から出るかジャンプしてください。')});if(state==='playing')updateProjectiles(dt);props.update(dt);if(state==='playing')updateMission(worldDt);
  for(let i=pickups.length-1;i>=0;i--){const p=pickups[i];p.rotation.y=elapsed*.7;p.userData.model.position.y=.8+Math.sin(elapsed*2+i)*.1;if(p.position.distanceTo(player.position)<1.3&&(hp<100||survivors.some(s=>s.rescued&&s.hp<100&&s.g.position.distanceTo(player.position)<6))){hp=Math.min(100,hp+35);for(const s of survivors)if(s.rescued&&s.g.position.distanceTo(player.position)<6)s.hp=Math.min(100,s.hp+25);disposeObject(p);pickups.splice(i,1);eventPortrait('heal');audio.play('ready');notify(`${p.userData.label}を回収。HPを回復しました。`)}}
  }else{isMoving=false;isRunning=false;}
+ if(state!=='paused'){blastFlashLeft=Math.max(0,blastFlashLeft-dt);blastLight.intensity=25*blastFlashLeft/.16}
  for(let i=effects.length-1;i>=0;i--){const e=effects[i];if(state==='paused')continue;e.life-=dt;if(e.actor)updateKnockback(e.actor,dt,nav);if(e.expanding){e.m.scale.setScalar(1+(1-e.life/e.maxLife)*4);e.m.material.opacity=Math.max(0,e.life/e.maxLife)*.7}if(e.v){e.v.y-=7*dt;e.m.position.addScaledVector(e.v,dt);e.m.rotation.x+=dt*4;e.m.scale.setScalar(Math.min(1,e.life*4))}if(e.life<=0){disposeObject(e.m);effects.splice(i,1)}}
  $('hit').style.display=hitTimer>0?'block':'none';$('damageNumber').style.opacity=hitTimer>0?1:0;$('damage').style.opacity=hurtTimer>0?hurtTimer*.6:0;$('slashFX').style.opacity=meleeAnim>0&&meleeWeapon?.id==='hammer'?Math.sin(meleeAnim/MELEE_DURATION*Math.PI)*.35:0;
  fingerView.update(dt,state,missileCharge===100);if(state==='playing'&&pendingPrimary&&fingerView.ready)shoot();meleeView.update(dt,state);scanLight.position.copy(camera.position).add(new T.Vector3(0,.7,-1));hudTimer-=dt;if(hudTimer<=0){updateHUD();hudTimer=.06}

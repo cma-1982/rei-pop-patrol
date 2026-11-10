@@ -106,3 +106,9 @@ Current baseline: v0.14.1
 - Pickup gun projectile damage now applies to props; a heavy-round regression destroys a crate in one shot. Added brief emissive hit glow and chips.
 - Prop reachability/glow, FPS integration and all three seeded clear checks passed. Browser screenshot verifies visible crate hit response and nearby weapon pickup hint, no errors.
 - v0.24.0 live version verified.
+
+## v0.26.0 milestone
+- Cosmetic debris capped at 280 by recycling older chips; all five fireballs/rings and airborne corpse physics remain.
+- One fixed explosion light replaces create/remove light churn; pause freezes it and retry clears it.
+- Regression checks particle pressure, corpse preservation, persistent light count and all explosion volumes. Browser multi-explosion scene has no errors.
+- Stabilized the exact-hit test fixture: aim at the head centre with camera shake cleared, rather than testing the upper edge under random shake. Product spread/recoil unchanged.
