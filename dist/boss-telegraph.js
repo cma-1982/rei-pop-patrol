@@ -7,7 +7,7 @@ export function createBossTelegraph(warning){
  const targets=[];for(let i=0;i<3;i++){const m=new T.Mesh(new T.RingGeometry(.64,.78,32),material());m.name='boss-volley-target-'+i;m.rotation.x=-Math.PI/2;m.userData.ownMaterial=true;root.add(m);targets.push(m)}
  return{update(e,t){
   const visible=e.windupLeft>0||e.dashLeft>0;root.visible=visible;
-  root.scale.setScalar(1/(warning.scale.x||1));const isSlam=e.attackKind==='slam';warning.material.opacity=visible&&isSlam?.45+Math.sin(t*12)*.1:0;
+  root.scale.setScalar(1/(warning.scale.x||1));const isSlam=e.attackKind==='slam';warning.material.color.set(e.attackKind==='summon'?'#9eead4':'#ffad6d');warning.material.opacity=visible&&(isSlam||e.attackKind==='summon')?.45+Math.sin(t*12)*.1:0;
   laneRoot.visible=visible&&e.attackKind==='charge';
   if(laneRoot.visible){const dir=e.dashDir&&e.dashLeft>0?e.dashDir:e.locked.clone().sub(e.g.position).setY(0).normalize();laneRoot.rotation.y=Math.atan2(-dir.x,-dir.z);lane.scale.set(4,9.7,1);lane.position.set(0,.01,-4.85);lane.material.opacity=.2+Math.sin(t*15)*.07}
   targets.forEach((m,i)=>{m.visible=visible&&(e.attackKind==='volley'||e.attackKind==='embers');if(m.visible){const ember=e.attackKind==='embers';m.scale.setScalar(ember?1.35/.78:1);m.position.set(e.locked.x-e.g.position.x+(i-1)*(ember?2.6:1.8),.02,e.locked.z-e.g.position.z);m.material.opacity=.55+Math.sin(t*12)*.18}})

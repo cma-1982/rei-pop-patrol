@@ -112,3 +112,13 @@ Current baseline: v0.14.1
 - One fixed explosion light replaces create/remove light churn; pause freezes it and retry clears it.
 - Regression checks particle pressure, corpse preservation, persistent light count and all explosion volumes. Browser multi-explosion scene has no errors.
 - Stabilized the exact-hit test fixture: aim at the head centre with camera shake cleared, rather than testing the upper edge under random shake. Product spread/recoil unchanged.
+
+## v0.27.0 / user-directed combat update
+- Campaign advances once through Shibuya, Shinjuku, Asakusa. Removed modulo wrapping; final victory returns to a clean title screen. New district-specific rescue/radio/exit points and street obstructions (charred bus, stalls) differentiate routes.
+- Individual animated arm/leg ray regions and health. Missing limbs do not absorb bullets. Broken arms cannot punch/grab; each broken leg slows movement, including charges. Boss limbs use larger durability and disabled arms reduce/prevent slams.
+- Severed limbs fly as owned mesh copies. Melee kills scatter visible body pieces with gravity, rotation, bounce and cleanup; capped at 80 parts independently of small cosmetic chips.
+- Player/enemy contact obstructs movement while allowing tangential sliding. Zombies telegraph periodic grabs; grab limits movement and applies timed damage. E/right-click melee immediately releases and knocks captor back, with a short regrab immunity.
+- Boss periodically telegraphs and summons up to 3 minions, at most 6 alive. Spawn candidates avoid player overlap and blocked locations. HUD displays intact boss limbs.
+- All 17 verification cases pass, including all district normal-gameplay autopilots. New regression covers limb rays/removed-hit regions, fists, movement, debris flight, contact/sliding, grab reset/escape/immunity, safe bounded summons and campaign ending.
+- Browser QA verified missing limbs, shattering, summon/boss HUD, new street route, actual keyboard grab escape, normal movement/melee/pause and portrait rendering. No browser errors. Frozen fixture portrait blanks are a zero-time QA artifact; regular gameplay portrait is present.
+- Included allowance recovered at task start. Purchased credits unchanged; no paid APIs used. Original quality-pass deadline remains 2026-11-10 22:00 JST.
