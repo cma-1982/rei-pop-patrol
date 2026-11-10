@@ -2,9 +2,9 @@ import {batchStaticMeshes} from './static-batch.js';
 import {addStreetFrontages} from './street-frontages.js';
 import * as T from './vendor/three.module.js';
 export const STAGES=[
- {name:'SHIBUYA / 渋谷区',motif:'崩れたスクランブル交差点',color:'#b56772',fog:'#292439',boss:'CROSSING COLOSSUS',bossHp:32,speed:1,interval:20,radio:[-2,-8],exit:[0,-19],survivors:[[-1,11],[3,1]]},
- {name:'SHINJUKU / 新宿区',motif:'炎上する高層街',color:'#658da6',fog:'#192b38',boss:'TOWER BREAKER',bossHp:48,speed:1.14,interval:16,radio:[2,-10],exit:[-2,-19],survivors:[[-2,16],[3,-1]]},
- {name:'ASAKUSA / 台東区',motif:'灰に沈む門前町',color:'#c77947',fog:'#32232a',boss:'ASH GUARDIAN',bossHp:68,speed:1.28,interval:13,radio:[1,-11],exit:[2,-19],survivors:[[3,13],[-3,-7]]}
+ {name:'SHIBUYA / 渋谷区',motif:'崩れたスクランブル交差点',color:'#b56772',fog:'#292439',boss:'CROSSING COLOSSUS',bossHp:32,speed:1,interval:20,radio:[0,-32],exit:[0,-78],survivors:[[0,-32]]},
+ {name:'SHINJUKU / 新宿区',motif:'炎上する高層街',color:'#658da6',fog:'#192b38',boss:'TOWER BREAKER',bossHp:48,speed:1.14,interval:16,radio:[-1,-33],exit:[-1,-78],survivors:[[-1,-33]]},
+ {name:'ASAKUSA / 台東区',motif:'灰に沈む門前町',color:'#c77947',fog:'#32232a',boss:'ASH GUARDIAN',bossHp:68,speed:1.28,interval:13,radio:[1,-31],exit:[1,-78],survivors:[[1,-31]]}
 ];
 export function createStageScenery(scene,obstacles=[],blockers=[]){
  const root=new T.Group();scene.add(root);const flames=[],collisionObstacles=[],collisionMeshes=[];
@@ -26,6 +26,11 @@ export function createStageScenery(scene,obstacles=[],blockers=[]){
 
   for(const side of [-1,1])for(let i=0;i<8;i++){const x=side*11,z=-21+i*6,h=index===1?8+(i%3)*3:index===2?3.8+(i%2)*.6:4+(i%3)*2;const wall=box(8,h,6.05,'#34343e',x,h/2,z),o={x,z,w:8,d:6.05};obstacles.push(o);collisionObstacles.push(o);blockers.push(wall);collisionMeshes.push(wall);for(let j=0;j<2;j++)box(.06,1.2,.7,'#171e28',side*6.97,2+j*1.8,z-.8+j)}
   for(let i=0;i<24;i++){const side=i%2?1:-1,x=side*(24+(i%3)*3),z=-25+i*2.3,h=4+(i*3%11);box(4,h,4,'#3b3e48',x,h/2,z);box(4.3,.3,4.2,'#242932',x,h-.2,z);for(let j=0;j<3;j++){const shard=box(.9,.7,.25,'#858078',x-1.1+j, h+.2+j*.24,z+1.6);shard.rotation.z=(j-1)*.4}for(let y=1.5;y<h-1;y+=1.6)for(const dx of [-1,1])box(.65,.8,.04,(i+y)%3<1?'#b17a4a':'#1e2530',x+dx,y,z+2.03)}
+  // Extend the street into a long route, with alternating narrow passages.
+  box(14,.2,68,'#74858c',0,-.12,-55);box(12,.025,68,'#4a6474',0,.005,-55);
+  for(const side of [-1,1])for(let i=0;i<10;i++){const x=side*9.5,z=-27-i*6,h=index===1?8+(i%3)*2:index===2?4.2+(i%2):5+(i%3);const wall=box(8,h,6.05,index===2?'#493b3d':'#34343e',x,h/2,z),o={x,z,w:8,d:6.05};obstacles.push(o);collisionObstacles.push(o);blockers.push(wall);collisionMeshes.push(wall);for(let j=0;j<2;j++){box(.055,1.15,.9,index===1?'#648e95':index===2?'#85584c':'#66525b',side*5.47,2+j*1.7,z+(j?1.4:-1.4));box(.065,.12,1.2,'#c7a67a',side*5.46,1.32+j*1.7,z+(j?1.4:-1.4))}}
+  for(const [i,z] of [index===0?5:12,-24,-38,-52,-66].entries()){const gapLeft=(i+index)%2===0,x=gapLeft?2.5:-2.5,w=9;const wall=box(w,2.6,1.3,index===2?'#6e4c47':'#4c5059',x,1.3,z),o={x,z,w,d:1.3};obstacles.push(o);collisionObstacles.push(o);blockers.push(wall);collisionMeshes.push(wall);box(w,.15,1.5,'#a18767',x,2.65,z);for(let j=0;j<7;j++)box(.12,1.8,.04,j%2?'#ce9b58':'#333f4b',x-w*.43+j*w*.14,1.3,z+.67);const gapX=gapLeft?-4.8:4.8;box(.28,2,.28,'#e7ad66',gapX,1,z);box(.5,.12,.5,'#ffe2a9',gapX,2.08,z)}
+  const endWall=box(14,4,1,'#3d4048',0,2,-84),endObstacle={x:0,z:-84,w:14,d:1};obstacles.push(endObstacle);collisionObstacles.push(endObstacle);blockers.push(endWall);collisionMeshes.push(endWall);
   // Burnt vehicles and rubble sit outside the walkable central routes.
   for(const [x,z] of [[5,-4],[-5,-14],[-23,-18],[23,16]]){const collider={x,z,w:2.2,d:4};obstacles.push(collider);collisionObstacles.push(collider);const chassis=box(2,.7,3.8,'#39343c',x,.6,z),roof=box(1.7,.65,1.8,'#282c36',x,1.2,z-.2);blockers.push(chassis,roof);collisionMeshes.push(chassis,roof);box(1.3,.4,.04,'#121c25',x,1.2,z-1.12);for(const dx of [-1,1])for(const dz of [-1.1,1.1]){const tire=mesh(new T.CylinderGeometry(.35,.35,.24,10),'#171a23',x+dx,.35,z+dz);tire.rotation.z=Math.PI/2}for(let j=0;j<3;j++){const smoke=mesh(new T.SphereGeometry(.6+j*.16,8,6),'#3d3b43',x,2.4+j*1.1,z+1);smoke.material.transparent=true;smoke.material.opacity=.42;flames.push({f:smoke,phase:j,smoke:true})}for(let j=0;j<4;j++){const f=mesh(new T.ConeGeometry(.22+j*.05,.9+j*.1,6),j%2?'#ffb840':'#e35d32',x+(j-1.5)*.3,1.1,z+1);flames.push({f,phase:j})}}
   for(let i=0;i<50;i++){const x=(i%2?1:-1)*(22+(i*7%8)),z=-23+(i*11%47);const m=box(.3+i%3*.2,.2+i%4*.1,.5,'#67616b',x,.12,z);m.rotation.set(i*.3,i,.2)}

@@ -31,15 +31,15 @@ const fs=require('fs'),path=require('path'),vm=require('vm'),assert=require('ass
  stageIndex=autoplayLevel;begin();let ticks=0,previousStage='',stuck=0,lastPosition=player.position.clone(),path=[],repath=0,events=[];
  for(;ticks<15000&&state==='playing';ticks++){
   const dt=.04,goal=getGoal().pos.clone();keys={};
-  let enemy=enemies.filter(e=>{const head=e.g.position.clone().add(new T.Vector3(0,1.84*e.g.scale.y,0)),d=head.sub(camera.position),hit=traceProjectile(camera.position,d.clone().normalize(),d.length()+.5,{owner:'player'});return hit?.enemy===e}).sort((a,b)=>a.g.position.distanceTo(player.position)-b.g.position.distanceTo(player.position))[0];
+  let enemy=enemies.filter(e=>{e.g.updateWorldMatrix(true,true);const head=e.g.localToWorld(new T.Vector3(0,1.84,0)),d=head.sub(camera.position),hit=traceProjectile(camera.position,d.clone().normalize(),d.length()+.5,{owner:'player'});return hit?.enemy===e}).sort((a,b)=>a.g.position.distanceTo(player.position)-b.g.position.distanceTo(player.position))[0];
   if(stage!==previousStage){events.push({stage,time:Math.round(missionTime),hp:Math.ceil(hp),rescued,kills});previousStage=stage;path=[];repath=0}
-  let destination=goal.clone(),stop=stage==='search'?1.8:stage==='escort'?1.5:stage==='defend'?1:stage==='extract'?.7:8;
+  let destination=goal.clone(),stop=stage==='advance'?3:stage==='rescue'?3.5:stage==='extract'?1:stage==='clear'?3:7;
   if(stage==='search'&&rescueTarget()){keys.KeyF=true;stop=99}
-  if(stage==='boss'&&enemy){const route=[[-4,-10],[4,-10],[4,-18],[-4,-18]],pt=route[Math.floor((missionTime-32)/3)%4]||route[0];destination.set(pt[0],0,pt[1]);stop=.5}
+  if(stage==='boss'&&enemy){const route=[[-4,-73],[4,-73],[4,-79],[-4,-79]],pt=route[Math.floor((missionTime-32)/3)%4]||route[0];destination.set(pt[0],0,pt[1]);stop=.5}
   const followers=survivors.filter(s=>s.rescued&&!s.evacuated);if(stage==='escort'&&followers.some(s=>s.g.position.distanceTo(player.position)>6))stop=99;
   if(player.position.distanceTo(destination)>stop){repath-=dt;if(repath<=0||!path.length){path=nav.findPath(player.position,destination);repath=.5}while(path.length&&Math.hypot(path[0].x-player.position.x,path[0].z-player.position.z)<.4)path.shift()}
   else path=[];
-  if(enemy){const d=enemy.g.position.clone().sub(player.position),height=1.84*enemy.g.scale.y; yaw=Math.atan2(-d.x,-d.z);pitch=Math.atan2(1.68-height,Math.hypot(d.x,d.z));mouseDown=true;if(d.length()<2.4&&meleeTimer<=0)melee()}
+  if(enemy){enemy.g.updateWorldMatrix(true,true);const head=enemy.g.localToWorld(new T.Vector3(0,1.84,0)),d=head.clone().sub(player.position),height=head.y; yaw=Math.atan2(-d.x,-d.z);pitch=Math.atan2(1.68-height,Math.hypot(d.x,d.z));mouseDown=true;if(d.length()<2.4&&meleeTimer<=0)melee()}
   else{mouseDown=false;const d=destination.clone().sub(player.position);yaw=Math.atan2(-d.x,-d.z);pitch=0}
   if(path.length){const vector=new T.Vector3(path[0].x-player.position.x,0,path[0].z-player.position.z).normalize().applyAxisAngle(up,-yaw);if(vector.z<-.3)keys.KeyW=true;if(vector.z>.3)keys.KeyS=true;if(vector.x>.3)keys.KeyD=true;if(vector.x<-.3)keys.KeyA=true}
   if(missileCharge>=100&&(enemies.length>=3||stage==='boss'))launchMissile();step(dt);

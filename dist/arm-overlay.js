@@ -2,7 +2,7 @@ import {createToolArt,sampleArmPose} from './tool-art.js';
 import * as T from './vendor/three.module.js';
 // Screen-space art: gameplay muzzle and hit tests still use the camera-space anchors.
 export function createArmOverlay(camera,finger,melee){
- const canvas=document.createElement('canvas');canvas.setAttribute('aria-hidden','true');canvas.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none';document.getElementById('world').append(canvas);const c=canvas.getContext('2d');let time=0,lastEjection=0,cases=[];
+ const canvas=document.createElement('canvas');canvas.setAttribute('aria-hidden','true');canvas.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none';document.getElementById('world').append(canvas);const c=canvas.getContext('2d');let time=0,rotaryAngle=0,lastEjection=0,cases=[];
  const poly=(points,fill,stroke='#242936')=>{c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.fillStyle=fill;c.fill();c.strokeStyle=stroke;c.lineWidth=2;c.stroke()};
  const box=(x,y,w,h,fill)=>{c.fillStyle=fill;c.fillRect(x,y,w,h)};
 
@@ -21,7 +21,7 @@ export function createArmOverlay(camera,finger,melee){
   poly([[-113,204],[-89,181],[30,161],[34,173],[-93,202]],'#8b98a8');
   poly([[-114,208],[-92,188],[30,170],[31,177],[-97,207]],'#e4e6e2');
  }
- function cannon(d,id,flash){c.save();c.scale(1,Math.max(.03,d)*.6);
+ function cannon(d,id,flash){c.save();c.scale(id==='arm'?1:1.15,Math.max(.03,d)*(id==='arm'?.6:.9));
   // Broad breech at the wrist, narrowing barrel toward the distant muzzle.
   poly([[-38,37],[-39,-5],[-17,-67],[15,-67],[37,-7],[39,37]],'#778595');
   poly([[-38,18],[-36,-7],[-17,-67],[-3,-67],[-8,-4],[-14,27]],'#d8dede');
@@ -32,8 +32,10 @@ export function createArmOverlay(camera,finger,melee){
   for(let i=0;i<3;i++)poly([[-31+i*3,-1-i*12],[-11+i*2,3-i*13],[-11+i*2,8-i*13],[-33+i*3,4-i*12]],'#596979');
   const colors={arm:'#f5ad59',rifle:'#83d6dc',shotgun:'#f4c779',heavy:'#c6a2ef'},col=colors[id]||colors.arm;
   function tube(x){poly([[x-17,-18],[x-7,-80],[x+7,-80],[x+17,-18]],'#596b7d');poly([[x-12,-21],[x-5,-77],[x,-77],[x-3,-20]],'#c0cdd3');c.fillStyle='#263441';c.beginPath();c.ellipse(x,-80,8,3,0,0,Math.PI*2);c.fill();c.strokeStyle=col;c.lineWidth=3;c.stroke()}
-  if(id==='shotgun'){tube(-11);tube(11)}else tube(0);
-  if(id==='rifle'){poly([[-10,-32],[-5,-65],[5,-65],[10,-32]],'#c1dade');box(-4,-52,8,14,col);box(-2,-48,4,7,'#304351')}
+  if(id==='shotgun'){tube(0);const p=finger.pumping?Math.sin(Math.PI*Math.max(0,Math.min(1,(finger.pumpProgress-.15)/.7))):0;c.save();c.translate(0,p*24);poly([[-24,-10],[-20,-41],[20,-41],[24,-10]],'#7e5c46');for(let i=0;i<4;i++)box(-19+i*10,-33,5,18,'#d9ad70');c.restore();box(-19,-67,38,5,'#e7c27d')}
+  else if(id==='rifle'){const spin=rotaryAngle;poly([[-29,-13],[-20,-69],[20,-69],[29,-13]],'#3e5263');for(let i=0;i<6;i++){const a=spin+i*Math.PI/3,x=Math.cos(a)*14,y=-76+Math.sin(a)*5;poly([[x-5,-18],[x-4,y],[x+4,y],[x+5,-18]],i%2?'#94a9b0':'#586c78');c.fillStyle='#1e2a35';c.beginPath();c.ellipse(x,y,3.5,2.2,0,0,Math.PI*2);c.fill()}box(-24,-50,48,5,col);box(-27,-26,54,5,'#d8e0df')}
+  else if(id==='heavy'){poly([[-17,-18],[-10,-126],[10,-126],[17,-18]],'#596b7d');poly([[-9,-23],[-5,-119],[0,-119],[-2,-23]],'#cbd6d7');poly([[-17,-133],[17,-133],[15,-116],[-15,-116]],'#3c4755');for(let i=0;i<3;i++)box(-13,-130+i*4,26,2,'#aebdbe');poly([[22,-23],[25,-66],[39,-72],[43,-31]],'#3a4655');box(29,-63,8,17,col);box(30,-60,6,10,'#1f2d38')}
+  else tube(0);
   if(id==='heavy'){for(let i=0;i<3;i++){const y=-56+i*14,w=11+i*5;poly([[-w,y],[0,y+4],[w,y],[w+1,y+5],[0,y+10],[-w-1,y+5]],col)}}
   if(flash){c.globalAlpha=Math.min(1,flash*10);poly([[-20,-84],[-9,-93],[0,-124],[9,-94],[22,-85],[8,-80],[0,-65],[-9,-80]],'#ffc06d','#ffb668');box(-4,-97,8,19,'#fff0c0')}c.restore()
  }
@@ -44,12 +46,12 @@ export function createArmOverlay(camera,finger,melee){
  function reloadPort(progress,reloading){poly([[-42,38],[-22,43],[-25,78],[-49,72]],'#293b4b');if(!reloading||progress<.18||progress>.75){const slide=reloading?Math.max(0,1-(progress-.75)/.2):0;c.save();c.translate(-slide*100,slide*28);poly([[-41,40],[-24,45],[-27,74],[-46,70]],'#cfb279');poly([[-41,40],[-24,45],[-24,51],[-42,47]],'#80a8b5');c.restore()}}
  return{update(dt,state,id='arm',moving=false){
   finger.root.visible=false;melee.root.visible=false;melee.armRoot.visible=false;for(const shell of finger.cartridges)shell.mesh.visible=false;
-  const w=innerWidth,h=innerHeight;if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}c.clearRect(0,0,w,h);if(state!=='playing'&&state!=='paused'){cases=[];return}if(state!=='paused')time+=dt;
+  const w=innerWidth,h=innerHeight;if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}c.clearRect(0,0,w,h);if(state!=='playing'&&state!=='paused'){cases=[];return}if(state!=='paused'){time+=dt;rotaryAngle+=dt*(id==='rifle'&&finger.recoil>0?25:4)}
   const scale=Math.min(w/960,h/620),sway=moving?Math.sin(time*10)*4:Math.sin(time*2)*1.3;
   if(finger.raised>.005){const tip=finger.getTip().project(camera),mx=(tip.x+1)*w/2,my=(1-tip.y)*h/2;
    const angle=.2+Math.sin(time*2)*.008+(finger.reloading?Math.sin(finger.reloadProgress*Math.PI)*-.35:0);c.save();c.translate(mx,my);c.scale(scale,scale);c.rotate(angle);c.translate(sway,48);sleeve();c.save();c.translate(0,20);c.rotate(finger.deployment*.45);c.scale(1,Math.max(.08,1-finger.deployment));hand();c.restore();cannon(finger.deployment,id,finger.recoil);wrist(finger.deployment);reloadPort(finger.reloadProgress,finger.reloading);c.restore();const ex=-40+sway,ey=103;ejectOrigin={x:mx+(Math.cos(angle)*ex-Math.sin(angle)*ey)*scale,y:my+(Math.sin(angle)*ex+Math.cos(angle)*ey)*scale}}
   if(melee.remaining>0){const p=1-melee.remaining/.74,id=melee.current.id,pose=sampleArmPose(id,p);c.save();c.translate(w*pose.x,h*pose.y);c.scale(scale*1.25*pose.scale,scale*1.25*pose.scale);c.rotate(pose.angle);c.save();c.scale(-1,1);sleeve();c.restore();hand();weapon(id,p);c.restore()}
-  if(finger.ejectionCount!==lastEjection){if(finger.ejectionCount>lastEjection)cases.push({x:ejectOrigin.x,y:ejectOrigin.y,vx:-230,vy:-190,life:1,angle:0});lastEjection=finger.ejectionCount}
-  for(const shell of cases){if(state!=='paused'){shell.life-=dt;shell.x+=shell.vx*dt;shell.y+=shell.vy*dt;shell.vy+=650*dt;shell.angle+=dt*8}c.save();c.translate(shell.x,shell.y);c.rotate(shell.angle);poly([[-6,-12],[6,-12],[6,12],[-6,12]],'#ccb17a');box(-6,-12,12,4,'#667c89');c.restore()}cases=cases.filter(s=>s.life>0)
+  if(finger.ejectionCount!==lastEjection){if(finger.ejectionCount>lastEjection)cases.push({x:ejectOrigin.x,y:ejectOrigin.y,vx:-230,vy:-190,life:1,angle:0,type:finger.lastEjectionType});lastEjection=finger.ejectionCount}
+  for(const shell of cases){if(state!=='paused'){shell.life-=dt;shell.x+=shell.vx*dt;shell.y+=shell.vy*dt;shell.vy+=650*dt;shell.angle+=dt*8}c.save();c.translate(shell.x,shell.y);c.rotate(shell.angle);poly([[-6,-12],[6,-12],[6,12],[-6,12]],shell.type==='shotgun'?'#b64e40':'#ccb17a');box(-6,8,12,4,'#e1bd75');c.restore()}cases=cases.filter(s=>s.life>0)
  }};
 }

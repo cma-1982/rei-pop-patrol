@@ -23,6 +23,6 @@ export function createBossStyle(parent,index){
   for(const side of [-1,1])box(.09,.2,.03,'#e8caa0',side*.2,1.86,-.27);
  }
  // Shoulder armour belongs to the articulated arm, including when severed.
- parent.updateWorldMatrix(true,true);for(const m of [...parent.children])if(m.isMesh&&Math.abs(m.position.x)>.38&&m.position.y>1.3&&m.position.y<2.2)parent.userData.arms[m.position.x<0?0:1].attach(m);
+ parent.updateWorldMatrix(true,true);for(const m of [...parent.children])if(m.isMesh&&Math.abs(m.position.x)>.38&&m.position.y>1.3&&m.position.y<2.2)parent.userData.arms[m.position.x<0?0:1].attach(m);for(const m of [...parent.children])if(m.isMesh&&Math.abs(m.position.x)<=.38&&m.position.y>=1.6)parent.userData.head.attach(m);
  return{update(t,low){for(const {m,material,color} of glow){const pulse=1+Math.sin(t*4)*.04;m.scale.setScalar(pulse);material.color.set(low?'#efab75':color)}}};
 }

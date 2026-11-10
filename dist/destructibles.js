@@ -14,6 +14,7 @@ export function createDestructibles(scene,obstacles,colliders,onDamage=()=>{},on
  function remove(p){const i=items.indexOf(p);if(i<0)return;items.splice(i,1);const oi=obstacles.indexOf(p.obstacle);if(oi>=0)obstacles.splice(oi,1);for(const m of p.meshes){const ci=colliders.indexOf(m);if(ci>=0)colliders.splice(ci,1);m.geometry.dispose()}for(const m of p.materials)m.dispose();scene.remove(p.g)}
  function damage(p,amount){if(!items.includes(p))return false;p.hp-=amount;p.flash=.16;onDamage(p);if(p.hp<=0){const point=p.g.position.clone().add(new T.Vector3(0,p.h/2,0));remove(p);onBreak(p,point);return true}p.g.scale.y=.96;p.g.rotation.z=.035;return false}
  function update(dt){for(const p of items){p.flash=Math.max(0,p.flash-dt);for(const material of p.materials){material.emissive.setHex(0xffbc73);material.emissiveIntensity=p.flash/.16*.55}p.g.scale.y=T.MathUtils.lerp(p.g.scale.y,1,Math.min(1,dt*20));p.g.rotation.z*=Math.exp(-18*dt)}}
+ function relocate(p,x,z){if(!items.includes(p))return;p.x=x;p.z=z;p.obstacle.x=x;p.obstacle.z=z;p.g.position.set(x,0,z);p.g.updateMatrixWorld(true)}
  function reset(){for(const p of [...items])remove(p);for(const [kind,x,z] of PROP_LAYOUT)spawn(kind,x,z)}
- reset();return{items,damage,update,reset,spawn};
+ reset();return{items,damage,update,reset,spawn,relocate};
 }
