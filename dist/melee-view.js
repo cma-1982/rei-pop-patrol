@@ -16,7 +16,7 @@ const POSES={
  hammer:[[.45,-.42,-1,.15,.15,0],[.45,-.12,-.95,.35,.1,0],[.14,-.34,-1.2,-1.05,.1,.06],[.45,-.85,-1,-.2,.15,0]],
  circular:[[.6,-.38,-.95,0,-.3,0],[.67,-.28,-.9,0,-.4,.1],[.1,-.3,-1.17,0,.6,-.2],[.55,-.8,-.95,0,.25,0]]
 };
-export function sampleMeleePose(id,p){const points=POSES[id],times=[0,.18,.52,1];p=T.MathUtils.clamp(p,0,1);let i=0;while(i<2&&p>times[i+1])i++;const t=(p-times[i])/(times[i+1]-times[i]),f=t*t*(3-2*t),a=points[i],b=points[i+1],v=a.map((n,k)=>T.MathUtils.lerp(n,b[k],f));return{position:v.slice(0,3),rotation:v.slice(3)}}
+export function sampleMeleePose(id,p){const points=POSES[id]||POSES.hammer,times=[0,.18,.52,1];p=T.MathUtils.clamp(p,0,1);let i=0;while(i<2&&p>times[i+1])i++;const t=(p-times[i])/(times[i+1]-times[i]),f=t*t*(3-2*t),a=points[i],b=points[i+1],v=a.map((n,k)=>T.MathUtils.lerp(n,b[k],f));return{position:v.slice(0,3),rotation:v.slice(3)}}
 
 // Camera-attached view model. No player body is placed in the world.
 export function createMeleeView(camera,callbacks={}){
@@ -57,7 +57,7 @@ export function createMeleeView(camera,callbacks={}){
  const hub=cylinder(spin,.075,.09,'#ff963d');hub.rotation.z=Math.PI/2;box(g,.38,.06,.08,'#344c59',.04,.12,-.14);parts.circular=spin;}
  let current=null,remaining=0,spinTime=0;
  function reset(){remaining=0;current=null;root.visible=false;armRoot.visible=false;for(const m of models.values())m.visible=false}
- function start(spec){reset();current=spec;remaining=MELEE_DURATION;callbacks.onTransform?.(spec);models.get(spec.id).visible=true;root.visible=true;update(0,'playing')}
+ function start(spec){reset();current=spec;remaining=MELEE_DURATION;callbacks.onTransform?.(spec);if(models.has(spec.id))models.get(spec.id).visible=true;root.visible=true;update(0,'playing')}
  function update(dt,state){
  if(state==='paused')return;if(state!=='playing'){reset();return}remaining=Math.max(0,remaining-dt);root.visible=remaining>0;armRoot.visible=root.visible;if(!root.visible)return;
  const p=1-remaining/MELEE_DURATION,pose=sampleMeleePose(current.id,p),opening=T.MathUtils.smoothstep(p,0,.3),closing=1-T.MathUtils.smoothstep(p,.8,1),deployment=opening*closing;spinTime+=dt;for(const model of models.values()){model.scale.set(Math.max(.001,deployment)*1.55,Math.max(.001,deployment)*1.55,(.08+.92*deployment)*1.5);model.position.set(-.022,.12,(1-deployment)*.25+.09)}for(const shell of shells)shell.g.rotation.z=shell.side*deployment*.8;foldedHand.scale.setScalar(Math.max(.001,1-deployment));foldedHand.rotation.x=deployment*1.7;foldedHand.visible=deployment<.92;root.position.fromArray(pose.position);root.rotation.set(...pose.rotation);const wrist=new T.Vector3(.04,-.28,-.06).multiplyScalar(.7).applyEuler(root.rotation).add(root.position),anchor=new T.Vector3(.68,-.85,-.12),along=anchor.clone().sub(wrist),orientation=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,0,1),along.clone().normalize());sleeve.position.copy(wrist).lerp(anchor,.5);sleeve.scale.set(.155,.17,along.length());sleeve.quaternion.copy(orientation);cuff.position.copy(wrist);cuff.quaternion.copy(orientation);armorRoot.position.copy(sleeve.position);armorRoot.quaternion.copy(orientation);armorRoot.scale.z=Math.min(1.5,along.length()/.4);
@@ -65,5 +65,5 @@ export function createMeleeView(camera,callbacks={}){
  if(current.id==='circular')parts.circular.rotation.x=spinTime*48;
  if(current.id==='chainsaw'){root.position.y+=Math.sin(spinTime*115)*.006;parts.chainsaw.forEach((tooth,i)=>{const a=i/20*Math.PI*2+spinTime*30;tooth.position.set(.04,.075+Math.sin(a)*.14,-.77+Math.cos(a)*.36);tooth.rotation.x=-a})}
  }
- return{start,update,reset,root,armRoot,get deployment(){return current?models.get(current.id).scale.x:0},get current(){return current},get remaining(){return remaining}};
+ return{start,update,reset,root,armRoot,get deployment(){return current&&models.has(current.id)?models.get(current.id).scale.x:0},get current(){return current},get remaining(){return remaining}};
 }
