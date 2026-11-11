@@ -207,3 +207,7 @@ Current baseline: v0.14.1
 ## v0.38.22 — 2026-11-12 quality pass
 - Fixed spitter masks, flanker facial features and charger head pieces so they follow the head when a leg-damaged zombie crawls, instead of tilting away with its body.
 - Verified attachment and crawl transforms for each variant, batched actor rendering, limb behavior, full gameplay and seeded clears across all three districts.
+
+## v0.38.23 — 2026-11-12 quality pass
+- Boss attack warnings now follow the boss during melee knockback, instead of remaining at its old position while the attack windup is temporarily suspended.
+- Reproduced the airborne windup case and checked warning tracking, knockback, volley markers, full gameplay and seeded clears in all three districts.
