@@ -51,3 +51,8 @@ footer{position:absolute;left:32px;right:233px;bottom:35px;display:flex;gap:22px
 footer{right:min(420px,40vw)}
 @media(max-width:800px){.rei-monitor{width:min(300px,43vw,49vh);right:8px;bottom:12px;padding:0}.rei-monitor canvas{width:min(280px,40vw,44vh);height:auto}footer{right:min(315px,45vw)}}
 @media(max-width:520px){.rei-monitor{width:min(225px,43vw,42vh);right:6px;bottom:12px}.rei-monitor canvas{width:min(210px,40vw,37vh);height:auto}footer{right:46vw}}
+
+/* Anchor the animated portrait to the bottom edge. */
+.rei-monitor{width:min(460px,42vw,61vh);right:0;bottom:0;padding:0}.rei-monitor canvas{width:min(430px,40vw,58vh);height:auto;display:block;margin:0 0 0 auto}.monitor-heading{position:absolute;top:6px;left:8px;right:8px}#reiSpeech{position:absolute;top:27px;left:8px;right:8px;margin:0;min-height:0}.monitor-status{position:absolute;left:4px;bottom:54px}.monitor-stats{position:absolute;left:4px;bottom:29px;display:flex;gap:12px;margin:0}#meleeReady{position:absolute;left:4px;bottom:8px;margin:0}footer{right:min(465px,43vw)}
+@media(max-width:800px){.rei-monitor{width:min(330px,44vw,51vh);right:0;bottom:0}.rei-monitor canvas{width:min(310px,42vw,48vh);height:auto}footer{right:min(335px,45vw)}}
+@media(max-width:520px){.rei-monitor{width:min(245px,44vw,43vh);right:0;bottom:0}.rei-monitor canvas{width:min(230px,42vw,40vh);height:auto}footer{right:46vw}.monitor-heading,#reiSpeech{font-size:9px}}
