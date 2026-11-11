@@ -224,3 +224,8 @@ Current baseline: v0.14.1
 - Checked movement, melee, weapon pickup and rotary firing in a local browser; the console showed no errors. A separate rendered scene confirmed the boss volley lanes are visible from the player's view.
 - Across 90 automated district runs with varied seeds, 83 cleared and 7 ended in boss-fight defeat (2 in Shinjuku, 5 in Asakusa). The simple pilot follows a preset route and does not deliberately dodge telegraphed attacks; this is not a substitute for a human balance playtest.
 - Remaining follow-up: play the later boss encounters manually and listen to the new directional mix on headphones before deciding whether difficulty or sound levels need adjustment. Do not weaken the bosses solely to make the automated pilot win.
+
+## v0.39.0 — Shibuya exploration
+- Added a locked gate, a control-room side route, a guaranteed fuse and a shutter that opens a return shortcut. The gate physically blocks the route until the fuse is returned; discovering the fuse early also works. Boss retry restores the open route.
+- Added an M-key street map with the player's position, gate and shortcut states, and a fuse marker after the locked gate is found. Existing rescue and boss progression remain part of the stage.
+- Verified locked/open routes using the real navigation grid and destructible props, early collection, reset and boss retry. The gameplay and all existing checks passed; ten varied Shibuya automated runs cleared. Browser checks covered the map, control room, fuse and gate signage.
