@@ -191,3 +191,7 @@ Current baseline: v0.14.1
 ## v0.38.18 — 2026-11-12 quality pass
 - Burning vehicles now have rising, fading smoke and a subtle flickering ground glow; the burning bus gains the same atmosphere. These are decorative and do not obstruct movement or attacks.
 - Checked 15 stage rebuilds for stable resources and routes, smoke motion and flicker, the full gameplay suite and seeded clears in all three districts. Also checked the street in a local browser.
+
+## v0.38.19 — 2026-11-12 quality pass
+- Refined charge cover checks to use the actual wall boundary rather than the navigation safety margin. Attacks still stop at a wall but can connect correctly when both characters are on the same side near it.
+- Tested swept contact, both sides of cover, route finding, stage resource cleanup, full gameplay and seeded clears across all three districts.
