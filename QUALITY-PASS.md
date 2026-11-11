@@ -175,3 +175,7 @@ Current baseline: v0.14.1
 ## v0.38.14 — 2026-11-12 quality pass
 - Zombie and boss charge attacks now check the whole movement path, preventing a fast attacker from passing through a target between frames. Cover blocks the contact, matching the other melee attacks.
 - Tested fast and stationary contact, near misses and both sides of a wall, plus the gameplay and limb suites and seeded clears for all three districts.
+
+## v0.38.15 — 2026-11-12 quality pass
+- Fixed batteries being consumed when the player was at full health merely because an already-rescued survivor nearby was injured. Batteries now restore the player only when needed, and cannot be picked up after play has ended.
+- Integration checks cover an injured rescued survivor beside a full-health player, followed by successful pickup and healing after player damage; the gameplay and limb suites pass.
