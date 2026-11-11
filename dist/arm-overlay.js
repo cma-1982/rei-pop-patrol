@@ -2,12 +2,13 @@ import {createToolArt,sampleArmPose} from './tool-art.js';
 import * as T from './vendor/three.module.js';
 // Screen-space art: gameplay muzzle and hit tests still use the camera-space anchors.
 export function createArmOverlay(camera,finger,melee){
- const canvas=document.createElement('canvas');canvas.setAttribute('aria-hidden','true');canvas.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none';document.getElementById('world').append(canvas);const c=canvas.getContext('2d');let time=0,rotaryAngle=0,lastEjection=0,cases=[];
+ const canvas=document.createElement('canvas');canvas.setAttribute('aria-hidden','true');canvas.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none';document.getElementById('world').append(canvas);const c=canvas.getContext('2d');const armArt=typeof Image==='undefined'?null:new Image();if(armArt)armArt.src=new URL('./rei-firstperson-arm-v1.png',import.meta.url).href;let time=0,rotaryAngle=0,lastEjection=0,cases=[];
  const poly=(points,fill,stroke='#242936')=>{c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.fillStyle=fill;c.fill();c.strokeStyle=stroke;c.lineWidth=2;c.stroke()};
  const box=(x,y,w,h,fill)=>{c.fillStyle=fill;c.fillRect(x,y,w,h)};
 
  // Perspective planes widen toward the camera, with the wrist receding ahead.
  function sleeve(){
+  if(armArt?.complete&&armArt.naturalWidth){c.imageSmoothingEnabled=false;const h=armArt.naturalHeight,w=armArt.naturalWidth;c.drawImage(armArt,0,h*.39,w,h*.61,-142,10,210,270);return}
   poly([[-142,245],[-48,48],[-31,10],[30,10],[65,245]],'#687280');
   poly([[-142,245],[-48,48],[-31,10],[-14,27],[-25,70],[-92,245]],'#e8e7e2');
   poly([[-92,245],[-25,70],[-14,27],[27,27],[58,245]],'#afb8c2');
