@@ -167,3 +167,7 @@ Current baseline: v0.14.1
 ## v0.38.12 — 2026-11-12 quality pass
 - The boss's three-projectile volley now marks each projectile's complete path as well as the locked target, making the incoming attack easier to anticipate and evade. The markers hide after the windup and during other attacks.
 - Verified marker endpoints and collision-width coverage, normal game interactions and seeded campaign clears. Five-hour allowance had recovered at 04:20 JST; the existing nightly schedule was resumed.
+
+## v0.38.13 — 2026-11-12 quality pass
+- Charger zombies now project a ground warning in their locked charge direction, covering the travel and contact distance. The warning follows the existing pulsing ring without changing combat values and clears on interruption or other attacks.
+- Checked multiple warning sizes and directions, interruption, the full gameplay suite, limb destruction and a seeded campaign clear.
