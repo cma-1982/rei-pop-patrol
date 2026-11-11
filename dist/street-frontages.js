@@ -13,6 +13,8 @@ export function addStreetFrontages(root,index){
  const boards=index===0?['RECORDS','SHIBUYA','ARCADE','NIGHT MART']:index===1?['WEST EXIT','TOWER 02','CINEMA','HOTEL']:['ASAKUSA','茶 / TEA','雷門通り','RAMEN'];
  for(const side of [-1,1])for(let i=0;i<7;i++){
   const x=side*6.94,z=-18+i*6;
+  // Streaks and chipped patches on street-facing walls.
+  for(let k=0;k<4;k++){const y=.45+(i*3+k*7)%27/10,dz=-2.0+(i*13+k*9)%40/10;box(.025,.3+(k%3)*.25,.12+(k%2)*.12,k%2?'#2b3032':'#5b4a40',x-side*.11,y,z+dz)}
   if(index===2){
    box(.12,2.8,4.8,'#55433c',x,1.4,z);
    for(let j=0;j<6;j++)box(.15,2.5,.08,'#93745a',x-side*.08,1.35,z-2.2+j*.85);

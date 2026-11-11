@@ -7,7 +7,7 @@ export const MELEE_WEAPONS=Object.freeze([
  {id:'circular',label:'回転のこぎり',sound:'melee_circular'}
 ]);
 export function chooseMelee(random=Math.random){return MELEE_WEAPONS[Math.min(3,Math.max(0,Math.floor(random()*4)))]}
-export const MELEE_DURATION=.74;
+export const MELEE_DURATION=1.05;
 
 
 const POSES={

@@ -37,6 +37,10 @@ export function createStageScenery(scene,obstacles=[],blockers=[]){
   if(index===0){for(let i=0;i<8;i++)for(const side of [-1,1]){const m=box(1.6,.025,.5,'#b8aea5',side*(7+i*.7),.04,side*7);m.rotation.y=side*.7}for(const x of [-26,26]){box(6,8,.6,'#242b38',x,7,-22);box(4.5,4,.05,'#a05b77',x,8,-21.65)}}
   if(index===1){for(const x of [-27,27]){box(6,25,7,'#252e3c',x,12.5,-24);for(let y=3;y<24;y+=2)box(4,.25,.08,'#79c3ca',x,y,-20.45)}box(11,1.3,.5,'#8e5959',0,9,-28)}
   if(index===2){for(const x of [-7,7])box(1.1,7,1.2,'#9e443f',x,3.5,-26);box(18,.7,3,'#463d43',0,7,-26);box(15,.7,2.4,'#6a4547',0,8,-26);mesh(new T.CylinderGeometry(.9,.9,2,12),'#a8543f',0,5.3,-26);for(let i=0;i<6;i++){box(4,3,3,'#51424a',-19+i*7,1.5,-29);box(4.6,.4,3.5,'#6d4848',-19+i*7,3.2,-29)}}
+  // Dirt is decorative and never enters the collision lists.
+  for(const side of [-1,1])for(let i=0;i<10;i++){const z=-27-i*6,x=side*5.455;for(let j=0;j<5;j++){const dz=-2.1+((i*7+j*11)%43)/10,y=.45+((i*11+j*9)%37)/10;box(.025,.25+((i+j)%4)*.22,.13+((i*3+j)%3)*.09,j%3?'#292d32':'#53463f',x,y,z+dz)}box(.03,.22,2.8,'#393a38',x,.28,z)}
+  for(const [i,z] of [index===0?5:12,-24,-38,-52,-66].entries()){const x=(i+index)%2===0?2.5:-2.5;for(let j=0;j<8;j++){const stain=box(.12+(j%3)*.1,.12+(j%4)*.13,.025,j%2?'#30373a':'#6b594a',x-3.7+j*1.05,.35+(j*7%17)/10,z+.665);stain.rotation.z=(j%3-1)*.18}}
+  for(let i=0;i<35;i++){const x=(i%2?1:-1)*(3.4+(i*7%20)/10),z=16-i*2.6;const m=box(.15+(i%3)*.17,.014,.35+(i%4)*.19,i%3?'#364750':'#625e56',x,.027,z);m.rotation.y=(i%7)*.4}
   batchStaticMeshes(root,{exclude:flames.map(f=>f.f)});
  }
  function update(t){for(const {f,phase,smoke} of flames){if(smoke){f.scale.setScalar(.9+Math.sin(t+phase)*.1);continue}f.scale.y=.8+Math.sin(t*13+phase)*.2;f.rotation.y=t+phase}}
