@@ -199,3 +199,7 @@ Current baseline: v0.14.1
 ## v0.38.20 — 2026-11-12 quality pass
 - Boss attack warnings, impact, charging and summoning now use the boss's direction and distance for stereo placement, making the source easier to locate. Existing sound choices and tuning are retained.
 - Verified warning and impact pan in gameplay, sampled sound playback and BGM controls, and seeded clears across all three districts. An additional 15 automated runs across five varied seeds also cleared all districts on v0.38.19.
+
+## v0.38.21 — 2026-11-12 quality pass
+- Extended the physical wall-boundary fix to zombie punches, grabs, boss melee and flame contact. Route finding keeps its safety margin, while combat is no longer incorrectly blocked by that margin on the near side of a wall.
+- Integration reproduces a boss slam beside a wall and confirms it lands; gameplay, limb, navigation and seeded clears across all districts pass.
