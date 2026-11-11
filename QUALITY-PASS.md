@@ -163,3 +163,7 @@ Current baseline: v0.14.1
 - Enlarged normal zombie, crawling zombie, boss punch and grab warning circles to cover the actual strike/contact distance, including body scale and intermediate crawling poses. Actual damage and attack timings are unchanged.
 - Integration measured the animated fist path across seven crawl states and three actor scales; grab and boss warning sizes and all three campaign clears passed.
 - 00:50 JST allowance check: 7% of the five-hour window and 70% of the weekly window remained; protect the user's purchased credits and stop when plan availability is exhausted. Five-hour window resets around 04:16 JST, before the current request's 05:09 JST deadline.
+
+## v0.38.12 — 2026-11-12 quality pass
+- The boss's three-projectile volley now marks each projectile's complete path as well as the locked target, making the incoming attack easier to anticipate and evade. The markers hide after the windup and during other attacks.
+- Verified marker endpoints and collision-width coverage, normal game interactions and seeded campaign clears. Five-hour allowance had recovered at 04:20 JST; the existing nightly schedule was resumed.

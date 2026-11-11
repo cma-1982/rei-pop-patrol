@@ -5,11 +5,13 @@ export function createBossTelegraph(warning){
  const material=()=>new T.MeshBasicMaterial({color:'#ffad6d',transparent:true,opacity:.3,depthWrite:false,side:T.DoubleSide});
  const laneRoot=new T.Group();root.add(laneRoot);const lane=new T.Mesh(new T.PlaneGeometry(1,1),material());lane.name='boss-charge-lane';lane.userData.ownMaterial=true;lane.rotation.x=-Math.PI/2;laneRoot.add(lane);
  const targets=[];for(let i=0;i<3;i++){const m=new T.Mesh(new T.RingGeometry(.64,.78,32),material());m.name='boss-volley-target-'+i;m.rotation.x=-Math.PI/2;m.userData.ownMaterial=true;root.add(m);targets.push(m)}
+ const volleyLanes=[];for(let i=0;i<3;i++){const group=new T.Group();root.add(group);const mesh=new T.Mesh(new T.PlaneGeometry(1,1),material());mesh.name='boss-volley-lane-'+i;mesh.rotation.x=-Math.PI/2;mesh.userData.ownMaterial=true;group.add(mesh);volleyLanes.push({group,mesh})}
  return{update(e,t){
   const visible=e.windupLeft>0||e.dashLeft>0;root.visible=visible;
   root.scale.setScalar(1/(warning.scale.x||1));const isSlam=e.attackKind==='slam'||e.attackKind==='punch';warning.material.color.set(e.attackKind==='summon'?'#9eead4':'#ffad6d');warning.material.opacity=visible&&(isSlam||e.attackKind==='summon')?.45+Math.sin(t*12)*.1:0;
   laneRoot.visible=visible&&e.attackKind==='charge';
   if(laneRoot.visible){const dir=e.dashDir&&e.dashLeft>0?e.dashDir:e.locked.clone().sub(e.g.position).setY(0).normalize();laneRoot.rotation.y=Math.atan2(-dir.x,-dir.z);lane.scale.set(4,9.7,1);lane.position.set(0,.01,-4.85);lane.material.opacity=.2+Math.sin(t*15)*.07}
+  volleyLanes.forEach(({group,mesh},i)=>{const dx=e.locked.x-e.g.position.x+(i-1)*1.8,dz=e.locked.z-e.g.position.z,length=Math.hypot(dx,dz);group.visible=visible&&e.attackKind==='volley'&&length>.01;if(group.visible){group.rotation.y=Math.atan2(-dx,-dz);mesh.scale.set(1.2,length,1);mesh.position.set(0,.015,-length/2);mesh.material.opacity=.16+Math.sin(t*12)*.04}});
   targets.forEach((m,i)=>{m.visible=visible&&(e.attackKind==='volley'||e.attackKind==='embers');if(m.visible){const ember=e.attackKind==='embers';m.scale.setScalar(ember?1.35/.78:1);m.position.set(e.locked.x-e.g.position.x+(i-1)*(ember?2.6:1.8),.02,e.locked.z-e.g.position.z);m.material.opacity=.55+Math.sin(t*12)*.18}})
  }};
 }
