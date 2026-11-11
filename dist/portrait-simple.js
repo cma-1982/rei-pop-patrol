@@ -22,8 +22,15 @@ export function createPortrait(canvas,label){
   else{const cycle=Math.floor(clock*(active==='walk'?10:4))%16;col=cycle<12?0:cycle-12}
   if(!sheet?.complete||!sheet.naturalWidth){c.clearRect(0,0,128,128);return}
   const w=sheet.naturalWidth/4,h=sheet.naturalHeight/(sheet===extra?3:4);c.clearRect(0,0,128,128);
-  if(sheet!==extra)c.drawImage(sheet,col*w,row*h,w,h,0,0,128,128);
+  if(sheet!==extra){if(active==='shot')c.drawImage(bust,0,0,w,h,0,0,128,128);else c.drawImage(sheet,col*w,row*h,w,h,0,0,128,128)}
   else c.drawImage(sheet,col*w+w*.18,row*h,w*.69,h*.66,0,0,128,128);
+  if(active==='shot'){
+   // Foreshortened left arm: the muzzle faces the viewer, matching Rei's gaze.
+   const flash=col===2, y=flash?1:0, rect=(x,yy,w,h,color)=>{c.fillStyle=color;c.fillRect(x,yy+y,w,h)};
+   rect(82,88,25,28,'#252d38');rect(85,89,20,24,'#72808b');rect(84,92,7,20,'#d1d8d6');rect(99,92,7,19,'#4c5b69');rect(86,108,18,5,'#eda454');
+   rect(73,91,25,23,'#29323b');rect(75,89,21,22,'#a6b2b8');rect(78,91,16,18,'#4d5d6c');rect(80,93,12,14,'#172431');rect(82,95,8,10,'#46606a');rect(84,97,4,6,'#edaa5b');rect(77,108,18,3,'#f3ae61');
+   if(flash){rect(83,88,6,4,'#fff2ba');rect(81,95,10,10,'#fff1b6');rect(84,91,4,18,'#ffd170');rect(77,98,18,4,'#ffe399')}
+  }
   lastFrame=col;
  }
  return{update,get animation(){return active},get frame(){return lastFrame}};
