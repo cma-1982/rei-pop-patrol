@@ -132,3 +132,7 @@ Current baseline: v0.14.1
 - Hidden ambush enemies no longer show up as approaching threats or trigger proximity dialogue before the encounter starts.
 - Pausing now freezes the shared animation clock and notification timeout. Low health has a readable, unobtrusive visual warning; it respects both pause and the reduced-motion setting.
 - Threat-direction, pause, low-health, music, full gameplay and all three seed-713 district clear checks passed. Additional five-seed runs per stage cleared 13 of 15 cases; two boss losses demonstrate challenging outcomes and do not indicate a blocked route.
+
+## v0.38.5 — 2026-11-12 quality pass
+- During the boss defeat cinematic, objective and mission status now stay on the boss-clear state instead of reverting to rescue/standby. Ambient fires and rescued survivor movement continue during the cinematic; enemies remain inactive.
+- Full gameplay regression, stage resource checks, music/threat checks and all three seed-713 district clear checks passed; browser preview displayed v0.38.5.
