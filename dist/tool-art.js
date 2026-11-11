@@ -1,19 +1,19 @@
 const keyframes={
- hammer:[[.82,1.12,-.35,.85],[.79,.53,-.2,1],[.75,.96,.62,1.18],[.8,1.08,.38,.96],[.9,1.3,0,.8]],
+ rod:[[.81,1.15,-.08,.8],[.79,1.02,-.12,.95],[.70,.76,-.18,1.22],[.78,1.00,-.12,.96],[.88,1.3,-.08,.8]],
  chainsaw:[[.9,1.1,.45,.8],[.87,.86,.45,1],[.55,.87,-.65,1.05],[.76,1,.1,.95],[.9,1.3,.3,.8]],
- drill:[[.76,1.16,0,.78],[.76,1.02,0,.92],[.76,.73,0,1.23],[.76,.98,0,.95],[.76,1.27,0,.78]],
+ drill:[[.78,1.16,-.10,.78],[.77,1.02,-.12,.92],[.73,.73,-.16,1.23],[.77,.98,-.12,.95],[.79,1.27,-.10,.78]],
  circular:[[.9,1.1,.4,.8],[.88,.87,.4,1],[.56,.9,-.7,1.08],[.79,1.03,.1,.95],[.9,1.3,.3,.8]]
 };
-export function sampleArmPose(id,p){const points=keyframes[id]||keyframes.hammer,times=[0,.18,.52,.82,1];p=Math.max(0,Math.min(1,p));let i=0;while(i<3&&p>times[i+1])i++;const t=(p-times[i])/(times[i+1]-times[i]),f=t*t*(3-2*t),v=points[i].map((n,k)=>n+(points[i+1][k]-n)*f);return{x:v[0],y:v[1],angle:v[2],scale:v[3]}}
+export function sampleArmPose(id,p){const points=keyframes[id]||keyframes.rod,times=[0,.18,.52,.82,1];p=Math.max(0,Math.min(1,p));let i=0;while(i<3&&p>times[i+1])i++;const t=(p-times[i])/(times[i+1]-times[i]),f=t*t*(3-2*t),v=points[i].map((n,k)=>n+(points[i+1][k]-n)*f);return{x:v[0],y:v[1],angle:v[2],scale:v[3]}}
 export function createToolArt(c,poly,box){
  const ellipse=(x,y,rx,ry,color)=>{c.fillStyle=color;c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fill()};
  const extrude=(points,dx,dy,face,side)=>{const back=points.map(([x,y])=>[x+dx,y+dy]);poly(back,side);for(let i=0;i<points.length;i++){const j=(i+1)%points.length;poly([points[i],points[j],back[j],back[i]],side)}poly(points,face)};
  const bolt=(x,y)=>{ellipse(x,y,4,3,'#e4e7de');box(x-2,y-1,4,1,'#677683')};
  return{draw(id,time){
-  if(id==='hammer'){
+  if(id==='rod'){
    extrude([[-11,42],[-12,-117],[11,-117],[15,42]],8,-5,'#687889','#303f50');
    for(let i=0;i<4;i++)poly([[-11,4+i*8],[15,3+i*8],[15,7+i*8],[-11,8+i*8]],i%2?'#d88c47':'#f2b66d');
-   const head=[[-84,-160],[61,-159],[73,-147],[72,-99],[-84,-98]];extrude(head,19,-19,'#9aadb9','#4c6174');
+   const head=[[-40,-160],[38,-159],[44,-147],[42,-99],[-40,-98]];extrude(head,19,-19,'#9aadb9','#4c6174');
    poly([[-84,-160],[-65,-178],[80,-178],[61,-159]],'#d1dadb');
    poly([[-84,-158],[-65,-163],[-65,-100],[-84,-98]],'#e5e8dc');
    poly([[58,-157],[73,-147],[72,-100],[58,-100]],'#677a8c');

@@ -3,7 +3,7 @@ import * as T from './vendor/three.module.js';
 export const MELEE_WEAPONS=Object.freeze([
  {id:'chainsaw',label:'チェーンソー',sound:'melee_chainsaw'},
  {id:'drill',label:'ドリル',sound:'melee_drill'},
- {id:'hammer',label:'ハンマー',sound:'melee_hammer'},
+ {id:'rod',label:'ロッドパンチ',sound:'melee_hammer'},
  {id:'circular',label:'回転のこぎり',sound:'melee_circular'}
 ]);
 export function chooseMelee(random=Math.random){return MELEE_WEAPONS[Math.min(3,Math.max(0,Math.floor(random()*4)))]}
@@ -13,10 +13,10 @@ export const MELEE_DURATION=1.05;
 const POSES={
  chainsaw:[[.6,-.35,-.95,-.05,-.35,.1],[.7,-.25,-.9,-.05,-.5,.1],[.12,-.3,-1.15,-.1,.9,-.15],[.55,-.8,-.95,-.1,.3,0]],
  drill:[[.48,-.42,-.9,0,.1,0],[.5,-.4,-.78,0,.1,0],[.07,-.23,-1.3,0,0,0],[.48,-.8,-.9,0,.1,0]],
- hammer:[[.45,-.42,-1,.15,.15,0],[.45,-.12,-.95,.35,.1,0],[.14,-.34,-1.2,-1.05,.1,.06],[.45,-.85,-1,-.2,.15,0]],
+ rod:[[.55,-.55,-.8,0,.12,0],[.52,-.45,-.8,0,.12,0],[.16,-.3,-1.3,0,-.05,0],[.55,-.8,-.8,0,.1,0]],
  circular:[[.6,-.38,-.95,0,-.3,0],[.67,-.28,-.9,0,-.4,.1],[.1,-.3,-1.17,0,.6,-.2],[.55,-.8,-.95,0,.25,0]]
 };
-export function sampleMeleePose(id,p){const points=POSES[id]||POSES.hammer,times=[0,.18,.52,1];p=T.MathUtils.clamp(p,0,1);let i=0;while(i<2&&p>times[i+1])i++;const t=(p-times[i])/(times[i+1]-times[i]),f=t*t*(3-2*t),a=points[i],b=points[i+1],v=a.map((n,k)=>T.MathUtils.lerp(n,b[k],f));return{position:v.slice(0,3),rotation:v.slice(3)}}
+export function sampleMeleePose(id,p){const points=POSES[id]||POSES.rod,times=[0,.18,.52,1];p=T.MathUtils.clamp(p,0,1);let i=0;while(i<2&&p>times[i+1])i++;const t=(p-times[i])/(times[i+1]-times[i]),f=t*t*(3-2*t),a=points[i],b=points[i+1],v=a.map((n,k)=>T.MathUtils.lerp(n,b[k],f));return{position:v.slice(0,3),rotation:v.slice(3)}}
 
 // Camera-attached view model. No player body is placed in the world.
 export function createMeleeView(camera,callbacks={}){
@@ -48,9 +48,8 @@ export function createMeleeView(camera,callbacks={}){
  const spin=new T.Group();spin.position.set(.04,.02,-.58);g.add(spin);const bit=mesh(spin,new T.ConeGeometry(.125,.53,16),'#d5e7ed',0,0,-.265);bit.rotation.x=-Math.PI/2;
  const points=[];for(let i=0;i<=64;i++){const t=i/64,r=.127*(1-t)+.004,a=t*Math.PI*9;points.push(new T.Vector3(Math.cos(a)*r,Math.sin(a)*r,-t*.53))}
  mesh(spin,new T.TubeGeometry(new T.CatmullRomCurve3(points),64,.012,5,false),'#617f91');parts.drill=spin;}
- // Hammer: long handle and a broad, toy-like metal head.
- {const g=models.get('hammer');cylinder(g,.044,.75,'#56515e',.04,.16,-.24);cylinder(g,.056,.25,'#f3a44a',.04,-.09,-.24);
- box(g,.3,.28,.59,'#9bb5c4',.04,.54,-.24);const face=box(g,.32,.31,.08,'#e0ebdf',.04,.54,-.61);face.name='hammer-strike-face';box(g,.32,.31,.08,'#e0ebdf',.04,.54,.13);box(g,.32,.3,.18,'#f3a44a',.04,.54,-.24);}
+ // A mechanical fist extends on a straight telescoping rod.
+ {const g=models.get('rod');const shaft=cylinder(g,.045,.7,'#8b9baa',.04,.02,-.6);shaft.rotation.x=Math.PI/2;box(g,.26,.24,.26,'#e8e9ed',.04,.02,-.99);box(g,.24,.06,.27,'#f3a44a',.04,.13,-.99);}
  // Circular saw: a spinning disk with explicit teeth and a compact housing.
  {const g=models.get('circular');g.rotation.y=.45;box(g,.28,.22,.35,'#f2a247',.04,-.015,-.32);const spin=new T.Group();spin.position.set(.04,.2,-.53);g.add(spin);
  const blade=cylinder(spin,.3,.045,'#c6dde5');blade.rotation.z=Math.PI/2;for(let i=0;i<20;i++){const a=i/20*Math.PI*2;const tooth=box(spin,.07,.065,.07,'#edf5e7',0,Math.cos(a)*.32,Math.sin(a)*.32);tooth.rotation.x=-a}
