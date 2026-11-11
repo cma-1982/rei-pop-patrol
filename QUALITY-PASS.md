@@ -211,3 +211,7 @@ Current baseline: v0.14.1
 ## v0.38.23 — 2026-11-12 quality pass
 - Boss attack warnings now follow the boss during melee knockback, instead of remaining at its old position while the attack windup is temporarily suspended.
 - Reproduced the airborne windup case and checked warning tracking, knockback, volley markers, full gameplay and seeded clears in all three districts.
+
+## v0.38.24 — 2026-11-12 quality pass
+- Tight groups of zombies now gently move apart, including when they occupy exactly the same position. Their separation is bounded per frame, preserving visible movement while making individual threats easier to read.
+- Checked overlap recovery without instant jumps, full gameplay, limb behavior and all three seeded clears. Fifteen varied-seed runs also cleared across the districts during this change.

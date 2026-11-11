@@ -212,7 +212,7 @@ function updateEnemies(dt){
  else if(e.type==='walker'&&dist>3){movementGoal=t.position.clone().addScaledVector(side,Math.sin(elapsed*1.3+e.phase)*1.4);nav.resolve(movementGoal,.6)}
  for(let i=0;i<2;i++){const a=e.g.userData.arms[i];a.rotation.x=(e.crawl>.5?2.5:1.05)+(e.crawl||0)*Math.sin(elapsed*8+i*Math.PI+e.phase)*.45;a.position.y=1.42;a.position.z=0}const moved=moveEntity(e,movementGoal,e.speed,dt,stop);for(let i=0;i<2;i++)e.g.userData.legs[i].rotation.x=moved?Math.sin(elapsed*7+i*Math.PI+e.phase)*.45:0;
  // Keep the crowd separated so a single overlapping stack cannot hit at once.
- for(const other of enemies){if(other===e)continue;const dx=e.g.position.x-other.g.position.x,dz=e.g.position.z-other.g.position.z,d=Math.hypot(dx,dz);if(d>.01&&d<.8){e.g.position.x+=dx/d*dt*.4;e.g.position.z+=dz/d*dt*.4}}nav.resolve(e.g.position,.46);
+ for(const other of enemies){if(other===e)continue;const dx=e.g.position.x-other.g.position.x,dz=e.g.position.z-other.g.position.z,d=Math.hypot(dx,dz);if(d<.8){const separation=Math.min((.8-d)*.5,dt*2.5),nx=d>.01?dx/d:Math.cos(e.phase),nz=d>.01?dz/d:Math.sin(e.phase);e.g.position.x+=nx*separation;e.g.position.z+=nz*separation}}nav.resolve(e.g.position,.46);
  if(state!=='playing')break;
  }
 }
