@@ -57,6 +57,11 @@ footer{right:min(420px,40vw)}
 @media(max-width:800px){.rei-monitor{width:min(330px,44vw,51vh);right:0;bottom:0}.rei-monitor canvas{width:min(310px,42vw,48vh);height:auto}footer{right:min(335px,45vw)}}
 @media(max-width:520px){.rei-monitor{width:min(245px,44vw,43vh);right:0;bottom:0}.rei-monitor canvas{width:min(230px,42vw,40vh);height:auto}footer{right:46vw}.monitor-heading,#reiSpeech{font-size:9px}}
 
+/* Keep temporary messages clear of ammunition and each other. */
+#toast{bottom:210px}.loot-hint{bottom:155px}
+@media(max-width:800px){#toast{bottom:200px}.loot-hint{bottom:145px}}
+@media(max-width:520px){#toast{bottom:290px}.loot-hint{bottom:235px}}
+
 .survivor-bubble{position:fixed;z-index:8;transform:translate(-50%,-100%);pointer-events:none;padding:7px 12px;border:2px solid #304b58;border-radius:12px;background:#f5f5e9;color:#273a42;font-size:15px;font-weight:900;letter-spacing:.05em;white-space:nowrap;box-shadow:0 3px 12px #0008}.survivor-bubble:after{content:'';position:absolute;bottom:-9px;left:calc(50% - 6px);border-width:9px 6px 0;border-style:solid;border-color:#f5f5e9 transparent transparent}.survivor-bubble[data-state="help"]{color:#a83c2d}.survivor-bubble[data-state="thanks"]{color:#247260}
 
 /* Damage numbers are anchored to each impact and remain readable over the scene. */

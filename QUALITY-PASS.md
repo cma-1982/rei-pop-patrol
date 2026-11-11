@@ -183,3 +183,7 @@ Current baseline: v0.14.1
 ## v0.38.16 — 2026-11-12 quality pass
 - Corrected the boss volley warning to start at the actual launch point and continue beyond the aimed position through the projectile's full flight range. This avoids suggesting that the danger stops at the target circles.
 - Verified all three trajectories against the actual launch transform and lifetime; gameplay, limb and seeded-clear checks pass.
+
+## v0.38.17 — 2026-11-12 quality pass
+- Moved temporary status messages above the ammunition display and separated nearby weapon hints vertically, so combat information remains readable while a message is displayed.
+- Compared the active game in a local browser before and after the change at 1280×720. The status message no longer covers the weapon label or ammunition area.
