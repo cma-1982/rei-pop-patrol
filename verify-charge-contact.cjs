@@ -1,0 +1,10 @@
+const assert=require('assert');
+(async()=>{const T=await import('./dist/vendor/three.module.js'),{chargeContact}=await import('./dist/charge-contact.js'),{createNavigator}=await import('./dist/navigation.js');
+ const v=(x,z)=>new T.Vector3(x,0,z),open=createNavigator([]),wall=createNavigator([{x:0,z:0,w:.4,d:6}],23,1,0);
+ assert(chargeContact(v(-2,-2),v(-2,2),v(-2,0),.5,open),'fast dash crosses target between frames');
+ assert(!chargeContact(v(-2,-2),v(-2,2),v(1,0),1.6,open),'outside contact radius');
+ assert(!chargeContact(v(-.6,-2),v(-.6,2),v(.6,0),1.6,wall),'wall shields target despite close distance');
+ assert(chargeContact(v(-.6,-2),v(-.6,2),v(-1.1,0),1.6,wall),'same side of wall remains vulnerable');
+ assert(chargeContact(v(2,2),v(2,2),v(2.2,2),1.6,open),'stationary overlap works');
+ console.log('PASS: swept charge contact detects crossed targets and respects intervening cover');
+})().catch(e=>{console.error(e);process.exit(1)});

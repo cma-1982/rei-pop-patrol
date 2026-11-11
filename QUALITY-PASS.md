@@ -171,3 +171,7 @@ Current baseline: v0.14.1
 ## v0.38.13 — 2026-11-12 quality pass
 - Charger zombies now project a ground warning in their locked charge direction, covering the travel and contact distance. The warning follows the existing pulsing ring without changing combat values and clears on interruption or other attacks.
 - Checked multiple warning sizes and directions, interruption, the full gameplay suite, limb destruction and a seeded campaign clear.
+
+## v0.38.14 — 2026-11-12 quality pass
+- Zombie and boss charge attacks now check the whole movement path, preventing a fast attacker from passing through a target between frames. Cover blocks the contact, matching the other melee attacks.
+- Tested fast and stationary contact, near misses and both sides of a wall, plus the gameplay and limb suites and seeded clears for all three districts.
