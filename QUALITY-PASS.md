@@ -154,3 +154,7 @@ Current baseline: v0.14.1
 - Used the original illustrated collar texture for two additional animated sections of the rotary barrel. The collar markings now move with the barrel while the receiver and arm remain stationary. Checked two actual rendered phases in an isolated local fixture.
 - Rotation freezes on pause, remains static when stopped, and still tracks the existing spin-up state. Arm-overlay, full gameplay and sampled-audio checks passed.
 - Current user request: continue this quality pass until approximately 2026-11-12 05:09 JST, using only included Codex allowance, no purchased credits or paid API. Check 5-hour and weekly windows every 10 minutes; stop work when either reaches 0% or cannot be verified. The existing separately authorized recurring night schedule remains in place.
+
+## v0.38.10 — 2026-11-12 quality pass
+- Held fire now resumes after the short damage stagger, while releasing the trigger or pausing prevents a delayed shot. Rotary spin-up still applies after recovery.
+- Tests cover the held, released and pause cases, plus melee and normal campaign play. Browser preview confirmed the version and active mission screen.
