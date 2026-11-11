@@ -31,24 +31,24 @@ const fs=require('fs'),path=require('path'),vm=require('vm'),assert=require('ass
  const result=vm.runInContext(`(()=>{
  let seed=autoplaySeed;const originalRandom=Math.random;Math.random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
  try{
- stageIndex=autoplayLevel;begin();let ticks=0,previousStage='',stuck=0,lastPosition=player.position.clone(),path=[],repath=0,events=[];
+ stageIndex=autoplayLevel;begin();let ticks=0,previousStage='',stuck=0,lastPosition=player.position.clone(),path=[],repath=0,events=[],lastKeys='';
  for(;ticks<15000&&(state==='playing'||state==='boss_defeat');ticks++){
   if(state==='boss_defeat'){step(.04);continue}
-  const dt=.04,goal=getGoal().pos.clone();keys={};
+  const dt=.04,goal=getGoal().pos.clone();if(ticks%750===0&&stage==='extract')events.push({trace:Math.round(missionTime),player:player.position.toArray(),goal:goal.toArray(),route:nav.findPath(player.position,goal)});keys={};
   let enemy=enemies.filter(e=>{e.g.updateWorldMatrix(true,true);const head=e.g.localToWorld(new T.Vector3(0,1.84,0)),d=head.sub(camera.position),hit=traceProjectile(camera.position,d.clone().normalize(),d.length()+.5,{owner:'player'});return hit?.enemy===e}).sort((a,b)=>a.g.position.distanceTo(player.position)-b.g.position.distanceTo(player.position))[0];
   if(stage!==previousStage){events.push({stage,time:Math.round(missionTime),hp:Math.ceil(hp),rescued,kills});previousStage=stage;path=[];repath=0}
   let destination=goal.clone(),stop=stage==='advance'?3:stage==='rescue'?3.5:stage==='extract'?1:stage==='clear'?3:7;
   if(stage==='search'&&rescueTarget()){keys.KeyF=true;stop=99}
-  if(stage==='boss'&&enemy){const route=[[-4,-73],[4,-73],[4,-79],[-4,-79]],pt=route[Math.floor((missionTime-32)/3)%4]||route[0];destination.set(pt[0],0,pt[1]);stop=.5}
+  if(stage==='boss'&&enemy){const bz=STAGES[stageIndex].exit[1],route=[[-4,bz+5],[4,bz+5],[4,bz-1],[-4,bz-1]],pt=route[Math.floor((missionTime-32)/3)%4]||route[0];destination.set(pt[0],0,pt[1]);stop=.5}
   const followers=survivors.filter(s=>s.rescued&&!s.evacuated);if(stage==='escort'&&followers.some(s=>s.g.position.distanceTo(player.position)>6))stop=99;
   if(player.position.distanceTo(destination)>stop){repath-=dt;if(repath<=0||!path.length){path=nav.findPath(player.position,destination);repath=.5}while(path.length&&Math.hypot(path[0].x-player.position.x,path[0].z-player.position.z)<.4)path.shift()}
   else path=[];
   if(enemy){enemy.g.updateWorldMatrix(true,true);const head=enemy.g.localToWorld(new T.Vector3(0,1.84,0)),d=head.clone().sub(player.position),height=head.y; yaw=Math.atan2(-d.x,-d.z);pitch=Math.atan2(1.68-height,Math.hypot(d.x,d.z));mouseDown=true;if(d.length()<2.4&&meleeTimer<=0)melee()}
   else{mouseDown=false;const d=destination.clone().sub(player.position);yaw=Math.atan2(-d.x,-d.z);pitch=0}
   if(path.length){const vector=new T.Vector3(path[0].x-player.position.x,0,path[0].z-player.position.z).normalize().applyAxisAngle(up,-yaw);if(vector.z<-.3)keys.KeyW=true;if(vector.z>.3)keys.KeyS=true;if(vector.x>.3)keys.KeyD=true;if(vector.x<-.3)keys.KeyA=true}
-  if(missileCharge>=100&&(enemies.length>=3||stage==='boss'))launchMissile();step(dt);
+  if(missileCharge>=100&&(enemies.length>=3||stage==='boss'))launchMissile();step(dt);const keyState=exploration.checkpoints.map(c=>c.open?'O':c.collected?'I':c.seen?'S':'-').join('');if(keyState!==lastKeys){events.push({keys:keyState,time:Math.round(missionTime),player:player.position.toArray()});lastKeys=keyState}
  }
- events.push({state,stage,time:Math.round(missionTime),hp:Math.ceil(hp),rescued,kills,survivors:survivors.map(s=>Math.ceil(s.hp)),enemies:enemies.length,boss:enemies.filter(e=>e.boss).map(e=>({position:e.g.position.toArray(),hp:e.hp,windup:e.windupLeft,cooldown:e.cooldown})),player:player.position.toArray(),ammo,projectiles:projectiles.length});return events;
+ events.push({state,stage,time:Math.round(missionTime),hp:Math.ceil(hp),rescued,kills,survivors:survivors.map(s=>Math.ceil(s.hp)),enemies:enemies.length,boss:enemies.filter(e=>e.boss).map(e=>({position:e.g.position.toArray(),hp:e.hp,windup:e.windupLeft,cooldown:e.cooldown})),player:player.position.toArray(),goal:{tag:getGoal().tag,position:getGoal().pos.toArray()},route:nav.findPath(player.position,getGoal().pos),nearObstacles:obstacles.filter(o=>Math.abs(o.z-player.position.z)<5).map(o=>({x:o.x,z:o.z,w:o.w,d:o.d})),checkpoints:exploration.checkpoints.map(c=>({seen:c.seen,collected:c.collected,open:c.open})),ammo,projectiles:projectiles.length});return events;
  }finally{Math.random=originalRandom}
  })()`,context,{timeout:90000});if(process.argv.includes('--assert-clear'))assert.equal(result.at(-1).state,'won','seeded normal-gameplay pilot must clear');console.log(JSON.stringify(process.argv.includes('--brief')?result.at(-1):result,null,2));
 })().catch(e=>{console.error(e);process.exit(1)});

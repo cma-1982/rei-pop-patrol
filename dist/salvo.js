@@ -2,7 +2,7 @@ import * as T from './vendor/three.module.js';
 
 export function planSalvo(player,forward){
  const direction=new T.Vector3(forward.x,0,forward.z);if(direction.lengthSq()<.01)direction.set(0,0,-1);direction.normalize();
- const center=player.clone().addScaledVector(direction,12);center.x=T.MathUtils.clamp(center.x,-15,15);center.z=T.MathUtils.clamp(center.z,-80,20);center.y=.06;
+ const center=player.clone().addScaledVector(direction,12);center.x=T.MathUtils.clamp(center.x,-15,15);center.z=T.MathUtils.clamp(center.z,-280,20);center.y=.06;
  const right=new T.Vector3(-direction.z,0,direction.x);
  return [[0,0],[-6,0],[6,0],[0,-6],[0,6]].map(([x,z])=>center.clone().addScaledVector(right,x).addScaledVector(direction,z));
 }

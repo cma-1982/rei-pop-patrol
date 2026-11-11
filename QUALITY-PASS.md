@@ -229,3 +229,8 @@ Current baseline: v0.14.1
 - Added a locked gate, a control-room side route, a guaranteed fuse and a shutter that opens a return shortcut. The gate physically blocks the route until the fuse is returned; discovering the fuse early also works. Boss retry restores the open route.
 - Added an M-key street map with the player's position, gate and shortcut states, and a fuse marker after the locked gate is found. Existing rescue and boss progression remain part of the stage.
 - Verified locked/open routes using the real navigation grid and destructible props, early collection, reset and boss retry. The gameplay and all existing checks passed; ten varied Shibuya automated runs cleared. Browser checks covered the map, control room, fuse and gate signage.
+
+## v0.40.0 — Three-stage exploration expansion
+- Extended each district's street from approximately 100 to 300 metres and added three sequential item-and-gate encounters with return shortcuts in every district. Each district uses its own item names and signs; the map tracks all three gates and the currently discovered item.
+- Extended spawn, missile, checkpoint and navigation limits for the longer route. Fixed path selection beside walls and moved destructible props away from control-room entrances.
+- Verified all nine gate/item routes, early pickup, boss retry, actual prop placement and all existing checks. The automated pilot reached all three bosses; it cleared Shibuya and was defeated by the later bosses, so human difficulty playtesting remains useful.
