@@ -219,3 +219,8 @@ Current baseline: v0.14.1
 ## v0.38.25 — 2026-11-12 quality pass
 - Capped the combined separation movement from a crowd, so many nearby zombies cannot add their pushes into a sudden jump. Normal overlap recovery remains gradual.
 - Tested a ten-zombie pileup, ordinary overlap recovery, gameplay, limb behavior and seeded clears across all three districts.
+
+## v0.38.26 — 2026-11-12 validation checkpoint
+- Checked movement, melee, weapon pickup and rotary firing in a local browser; the console showed no errors. A separate rendered scene confirmed the boss volley lanes are visible from the player's view.
+- Across 90 automated district runs with varied seeds, 83 cleared and 7 ended in boss-fight defeat (2 in Shinjuku, 5 in Asakusa). The simple pilot follows a preset route and does not deliberately dodge telegraphed attacks; this is not a substitute for a human balance playtest.
+- Remaining follow-up: play the later boss encounters manually and listen to the new directional mix on headphones before deciding whether difficulty or sound levels need adjustment. Do not weaken the bosses solely to make the automated pilot win.
