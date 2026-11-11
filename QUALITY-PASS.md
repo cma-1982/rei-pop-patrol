@@ -215,3 +215,7 @@ Current baseline: v0.14.1
 ## v0.38.24 — 2026-11-12 quality pass
 - Tight groups of zombies now gently move apart, including when they occupy exactly the same position. Their separation is bounded per frame, preserving visible movement while making individual threats easier to read.
 - Checked overlap recovery without instant jumps, full gameplay, limb behavior and all three seeded clears. Fifteen varied-seed runs also cleared across the districts during this change.
+
+## v0.38.25 — 2026-11-12 quality pass
+- Capped the combined separation movement from a crowd, so many nearby zombies cannot add their pushes into a sudden jump. Normal overlap recovery remains gradual.
+- Tested a ten-zombie pileup, ordinary overlap recovery, gameplay, limb behavior and seeded clears across all three districts.

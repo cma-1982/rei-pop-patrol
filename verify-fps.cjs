@@ -40,6 +40,7 @@ const fs=require('fs'),path=require('path'),vm=require('vm'),assert=require('ass
  t.begin();
  // Closely packed zombies separate without an instant jump.
  {t.clear();t.player.position.set(0,0,-10);const a=t.spawnEnemy(-2.15,18),b=t.spawnEnemy(-1.85,18),a0=a.g.position.clone(),b0=b.g.position.clone(),before=a0.distanceTo(b0);t.step(.04);assert(a.g.position.distanceTo(b.g.position)>before+.05,'crowd separation counters overlap');assert(a.g.position.distanceTo(a0)<.25&&b.g.position.distanceTo(b0)<.25,'separation is a gradual movement');b.g.position.copy(a.g.position);t.step(.04);assert(a.g.position.distanceTo(b.g.position)>.05,'exactly overlapping zombies also separate');}
+ {t.clear();t.player.position.set(-3,0,-10);const front=t.spawnEnemy(-3,18),start=front.g.position.clone();for(let i=0;i<10;i++)t.spawnEnemy(-3.3,18);t.step(.04);assert(front.g.position.distanceTo(start)<.18,'many neighbors cannot combine into a visible jump');}
  t.begin();
  // A rescued survivor must not consume the player's battery when the player is healthy.
  {t.clear();const battery=t.get().pickups[0],survivor=t.get().survivors[0],count=t.get().pickups.length;survivor.rescued=true;survivor.evacuated=true;survivor.hp=60;survivor.g.position.copy(battery.position);t.player.position.copy(battery.position);t.step(.04);assert.equal(t.get().pickups.length,count,'full-health player preserves battery even beside injured survivor');vm.runInContext('hp=75',context);t.step(.04);assert.equal(t.get().pickups.length,count-1);assert.equal(t.get().hp,100,'injured player collects battery');}
