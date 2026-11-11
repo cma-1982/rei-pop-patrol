@@ -43,3 +43,11 @@ footer{position:absolute;left:32px;right:233px;bottom:35px;display:flex;gap:22px
 @media(max-width:800px){.rei-monitor{right:12px;bottom:16px;width:155px;padding:8px}.rei-monitor canvas{width:137px;height:137px}#reiSpeech{font-size:11px;min-height:34px}.monitor-stats{font-size:10px}footer{right:180px}.threat-arrow{font-size:24px}.threat small{font-size:12px}.stage-name{font-size:11px}.panel p{font-size:13px}}
 @media(max-height:650px){.rei-monitor{width:165px;padding:8px}.rei-monitor canvas{width:147px;height:147px}#reiSpeech{font-size:11px;min-height:30px}.panel{max-height:88vh;overflow:auto}}
 #toast{font-size:14px;max-width:min(620px,70vw)}#damageNumber{font-size:14px}.ammo small,#accuracy{font-size:11px}.ammo strong span{font-size:13px}kbd{font-size:10px}.credit{font-size:9px}.missile-meter{font-size:12px}.missile-meter small{font-size:10px}.icon{font-size:12px}@media(max-width:800px){#toast{font-size:12px;max-width:60vw}.icon{font-size:10px}.panel p{font-size:13px}.health small{font-size:9px}.ammo small,#accuracy{font-size:10px}.credit{font-size:8px}}@media(max-width:520px){#toast{font-size:11px;max-width:85vw}.panel p{font-size:12px}.monitor-stats{font-size:9px}.health small{font-size:8px}.ammo small{font-size:9px}}
+
+/* The portrait floats over the scene; its transparent pixels reveal the world. */
+.rei-monitor{width:min(406px,38vw,54vh);padding:0;background:transparent;border:0;box-shadow:none;right:16px;bottom:18px;text-shadow:0 1px 4px #08101f,0 1px 8px #08101f}
+.rei-monitor canvas{width:min(380px,36vw,50vh);height:auto;aspect-ratio:1;margin:0 auto 2px;background:transparent}
+.monitor-heading,#reiSpeech,.monitor-stats,#meleeReady,.monitor-status{padding-left:8px;padding-right:8px}.monitor-status{border-top:0}.rei-monitor[data-action=DAMAGE]{border:0}
+footer{right:min(420px,40vw)}
+@media(max-width:800px){.rei-monitor{width:min(300px,43vw,49vh);right:8px;bottom:12px;padding:0}.rei-monitor canvas{width:min(280px,40vw,44vh);height:auto}footer{right:min(315px,45vw)}}
+@media(max-width:520px){.rei-monitor{width:min(225px,43vw,42vh);right:6px;bottom:12px}.rei-monitor canvas{width:min(210px,40vw,37vh);height:auto}footer{right:46vw}}
