@@ -158,3 +158,8 @@ Current baseline: v0.14.1
 ## v0.38.10 — 2026-11-12 quality pass
 - Held fire now resumes after the short damage stagger, while releasing the trigger or pausing prevents a delayed shot. Rotary spin-up still applies after recovery.
 - Tests cover the held, released and pause cases, plus melee and normal campaign play. Browser preview confirmed the version and active mission screen.
+
+## v0.38.11 — 2026-11-12 quality pass
+- Enlarged normal zombie, crawling zombie, boss punch and grab warning circles to cover the actual strike/contact distance, including body scale and intermediate crawling poses. Actual damage and attack timings are unchanged.
+- Integration measured the animated fist path across seven crawl states and three actor scales; grab and boss warning sizes and all three campaign clears passed.
+- 00:50 JST allowance check: 7% of the five-hour window and 70% of the weekly window remained; protect the user's purchased credits and stop when plan availability is exhausted. Five-hour window resets around 04:16 JST, before the current request's 05:09 JST deadline.
