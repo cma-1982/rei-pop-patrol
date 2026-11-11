@@ -24,7 +24,9 @@ export function createPortrait(canvas,label){
   else{const cycle=Math.floor(clock*(active==='walk'?10:4))%16;col=cycle<12?0:cycle-12}
   if(!sheet?.complete||!sheet.naturalWidth){c.clearRect(0,0,128,128);return}
   const w=sheet.naturalWidth/4,h=sheet.naturalHeight/(sheet===extra?3:sheet===kickSheet||sheet===rodSheet||sheet===healSheet?1:4);c.clearRect(0,0,128,128);
-  if(sheet!==extra)c.drawImage(sheet,col*w,row*h,w,h,0,0,128,128);
+  if(sheet===rodSheet||sheet===healSheet)c.drawImage(sheet,col*w,row*h,w,h,0,-21.3,128,170.6);
+  else if(sheet===kickSheet)c.drawImage(sheet,col*w,row*h,w,h,0,0,128,170.6);
+  else if(sheet!==extra)c.drawImage(sheet,col*w,row*h,w,h,0,0,128,128);
   else c.drawImage(sheet,col*w+w*.18,row*h,w*.69,h*.66,0,0,128,128);
   lastFrame=col;
  }
