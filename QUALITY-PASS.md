@@ -145,3 +145,7 @@ Current baseline: v0.14.1
 ## v0.38.7 — 2026-11-12 quality pass
 - Boss defeat immediately hides remaining bullets/missiles and safely releases their meshes and markers after the current impact. Missile iteration stops as soon as the defeat begins, preventing additional salvo impacts during the cinematic.
 - Verified both an actual homing impact and a direct defeat with five missiles already in flight; game integration and final-stage seed-713 playthrough passed. Browser preview displayed v0.38.7.
+
+## v0.38.8 — 2026-11-12 quality pass
+- Low-power sustained gunfire no longer cancels every zombie attack forever: the first hit interrupts, then a brief resistance period permits a counterattack. Heavy hits and melee still interrupt; the hit flinch moves the arms coherently.
+- Integration checks verified resistance expiry, sustained-fire counterattack and strong/melee interruption. All three standard seeded clears passed. Additional five-seed runs per district cleared 14/15; one final-stage boss fight ended in defeat, without a route softlock.
