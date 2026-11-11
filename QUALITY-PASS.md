@@ -179,3 +179,7 @@ Current baseline: v0.14.1
 ## v0.38.15 — 2026-11-12 quality pass
 - Fixed batteries being consumed when the player was at full health merely because an already-rescued survivor nearby was injured. Batteries now restore the player only when needed, and cannot be picked up after play has ended.
 - Integration checks cover an injured rescued survivor beside a full-health player, followed by successful pickup and healing after player damage; the gameplay and limb suites pass.
+
+## v0.38.16 — 2026-11-12 quality pass
+- Corrected the boss volley warning to start at the actual launch point and continue beyond the aimed position through the projectile's full flight range. This avoids suggesting that the danger stops at the target circles.
+- Verified all three trajectories against the actual launch transform and lifetime; gameplay, limb and seeded-clear checks pass.
