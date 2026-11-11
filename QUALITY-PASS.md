@@ -136,3 +136,8 @@ Current baseline: v0.14.1
 ## v0.38.5 — 2026-11-12 quality pass
 - During the boss defeat cinematic, objective and mission status now stay on the boss-clear state instead of reverting to rescue/standby. Ambient fires and rescued survivor movement continue during the cinematic; enemies remain inactive.
 - Full gameplay regression, stage resource checks, music/threat checks and all three seed-713 district clear checks passed; browser preview displayed v0.38.5.
+
+## v0.38.6 — 2026-11-12 quality pass
+- Simultaneous damage numbers spread into separate lanes instead of stacking; melee values continue to track the launched actor or fragment.
+- During the boss warning, the objective arrow points to the planned arrival location, with spatial warning audio. If the player approaches it, the warning and spawn point move away to maintain separation.
+- All 19 verification scripts passed, including multi-hit display and boss-spawn safety; all three normal-play seed-713 district clears passed. Browser preview displayed v0.38.6.
