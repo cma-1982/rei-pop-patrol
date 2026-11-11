@@ -10,6 +10,10 @@ export function createStageScenery(scene,obstacles=[],blockers=[]){
  const root=new T.Group();scene.add(root);const flames=[],collisionObstacles=[],collisionMeshes=[];
  function mesh(geo,color,x,y,z,glow=false){const mat=glow?new T.MeshBasicMaterial({color}):new T.MeshStandardMaterial({color,roughness:.94});const m=new T.Mesh(geo,mat);m.position.set(x,y,z);root.add(m);return m}
  const box=(w,h,d,c,x,y,z)=>mesh(new T.BoxGeometry(w,h,d),c,x,y,z);
+ function fireAtmosphere(x,z,baseY=2.4){
+  const glow=mesh(new T.CircleGeometry(2.4,24),'#ee792f',x,.032,z,true);glow.name='fire-ground-glow';glow.rotation.x=-Math.PI/2;glow.material.transparent=true;glow.material.opacity=.12;glow.material.depthWrite=false;flames.push({f:glow,phase:x+z,glow:true});
+  for(let j=0;j<3;j++){const smoke=mesh(new T.SphereGeometry(.6+j*.16,8,6),'#3d3b43',x,baseY+j*1.1,z);smoke.name='fire-smoke';smoke.material.transparent=true;smoke.material.opacity=.35;smoke.material.depthWrite=false;flames.push({f:smoke,phase:j,smoke:true,baseX:x,baseY,baseZ:z})}
+ }
  function clear(){for(const o of collisionObstacles){const i=obstacles.indexOf(o);if(i>=0)obstacles.splice(i,1)}for(const m of collisionMeshes){const i=blockers.indexOf(m);if(i>=0)blockers.splice(i,1)}collisionObstacles.length=0;collisionMeshes.length=0;const geometries=new Set(),materials=new Set(),textures=new Set();for(const m of [...root.children]){root.remove(m);if(m.geometry)geometries.add(m.geometry);if(m.material){materials.add(m.material);if(m.material.map)textures.add(m.material.map)}}for(const g of geometries)g.dispose();for(const t of textures)t.dispose();for(const m of materials)m.dispose();flames.length=0}
  function set(index){clear();addStreetFrontages(root,index);const cfg=STAGES[index];scene.background.set(cfg.fog);scene.fog.color.set(cfg.fog);
   // District-specific obstructions keep an open passage on either side.
@@ -20,6 +24,7 @@ export function createStageScenery(scene,obstacles=[],blockers=[]){
    box(2.22,.72,.035,'#1c303a',0,1.72,7.515);box(.08,.8,.05,'#87959b',0,1.72,7.54);box(2.1,.12,.07,'#8e9ba0',0,.65,7.56);
    for(const side of [-1,1]){box(.16,.16,.08,'#d8b373',side*.95,.87,7.55);for(const dz of [-1.5,1.5]){const tire=mesh(new T.CylinderGeometry(.4,.4,.25,10),'#1b2029',side*1.31,.4,5+dz);tire.rotation.z=Math.PI/2}for(const dz of [-1.4,-.35,.7])box(.035,.7,.8,'#21313b',side*1.31,1.72,5+dz)}
    for(let i=0;i<3;i++){const f=mesh(new T.ConeGeometry(.22,.85+i*.12,6),i%2?'#ffb557':'#d56f48',(i-1)*.5,2.65,3.5);flames.push({f,phase:i})}
+   fireAtmosphere(0,3.5,3);
   }
   if(index===2)for(const [x,z,w,d,h] of routeBlocks){box(w+.4,.18,d+.4,'#a5644b',x,h+.25,z);for(let i=0;i<6;i++)box(.06,1.5,.04,'#b38a60',x-w*.42+i*w*.168,h*.5,z+d/2+.03);box(w,.12,.08,'#433b37',x,.7,z+d/2+.06)}
 
@@ -32,7 +37,7 @@ export function createStageScenery(scene,obstacles=[],blockers=[]){
   for(const [i,z] of [index===0?5:12,-24,-38,-52,-66].entries()){const gapLeft=(i+index)%2===0,x=gapLeft?2.5:-2.5,w=9;const wall=box(w,2.6,1.3,index===2?'#6e4c47':'#4c5059',x,1.3,z),o={x,z,w,d:1.3};obstacles.push(o);collisionObstacles.push(o);blockers.push(wall);collisionMeshes.push(wall);box(w,.15,1.5,'#a18767',x,2.65,z);for(let j=0;j<7;j++)box(.12,1.8,.04,j%2?'#ce9b58':'#333f4b',x-w*.43+j*w*.14,1.3,z+.67);const gapX=gapLeft?-4.8:4.8;box(.28,2,.28,'#e7ad66',gapX,1,z);box(.5,.12,.5,'#ffe2a9',gapX,2.08,z)}
   const endWall=box(14,4,1,'#3d4048',0,2,-84),endObstacle={x:0,z:-84,w:14,d:1};obstacles.push(endObstacle);collisionObstacles.push(endObstacle);blockers.push(endWall);collisionMeshes.push(endWall);
   // Burnt vehicles and rubble sit outside the walkable central routes.
-  for(const [x,z] of [[5,-4],[-5,-14],[-23,-18],[23,16]]){const collider={x,z,w:2.2,d:4};obstacles.push(collider);collisionObstacles.push(collider);const chassis=box(2,.7,3.8,'#39343c',x,.6,z),roof=box(1.7,.65,1.8,'#282c36',x,1.2,z-.2);blockers.push(chassis,roof);collisionMeshes.push(chassis,roof);box(1.3,.4,.04,'#121c25',x,1.2,z-1.12);for(const dx of [-1,1])for(const dz of [-1.1,1.1]){const tire=mesh(new T.CylinderGeometry(.35,.35,.24,10),'#171a23',x+dx,.35,z+dz);tire.rotation.z=Math.PI/2}for(let j=0;j<3;j++){const smoke=mesh(new T.SphereGeometry(.6+j*.16,8,6),'#3d3b43',x,2.4+j*1.1,z+1);smoke.material.transparent=true;smoke.material.opacity=.42;flames.push({f:smoke,phase:j,smoke:true})}for(let j=0;j<4;j++){const f=mesh(new T.ConeGeometry(.22+j*.05,.9+j*.1,6),j%2?'#ffb840':'#e35d32',x+(j-1.5)*.3,1.1,z+1);flames.push({f,phase:j})}}
+  for(const [x,z] of [[5,-4],[-5,-14],[-23,-18],[23,16]]){const collider={x,z,w:2.2,d:4};obstacles.push(collider);collisionObstacles.push(collider);const chassis=box(2,.7,3.8,'#39343c',x,.6,z),roof=box(1.7,.65,1.8,'#282c36',x,1.2,z-.2);blockers.push(chassis,roof);collisionMeshes.push(chassis,roof);box(1.3,.4,.04,'#121c25',x,1.2,z-1.12);for(const dx of [-1,1])for(const dz of [-1.1,1.1]){const tire=mesh(new T.CylinderGeometry(.35,.35,.24,10),'#171a23',x+dx,.35,z+dz);tire.rotation.z=Math.PI/2}fireAtmosphere(x,z+1);for(let j=0;j<4;j++){const f=mesh(new T.ConeGeometry(.22+j*.05,.9+j*.1,6),j%2?'#ffb840':'#e35d32',x+(j-1.5)*.3,1.1,z+1);flames.push({f,phase:j})}}
   for(let i=0;i<50;i++){const x=(i%2?1:-1)*(22+(i*7%8)),z=-23+(i*11%47);const m=box(.3+i%3*.2,.2+i%4*.1,.5,'#67616b',x,.12,z);m.rotation.set(i*.3,i,.2)}
   if(index===0){for(let i=0;i<8;i++)for(const side of [-1,1]){const m=box(1.6,.025,.5,'#b8aea5',side*(7+i*.7),.04,side*7);m.rotation.y=side*.7}for(const x of [-26,26]){box(6,8,.6,'#242b38',x,7,-22);box(4.5,4,.05,'#a05b77',x,8,-21.65)}}
   if(index===1){for(const x of [-27,27]){box(6,25,7,'#252e3c',x,12.5,-24);for(let y=3;y<24;y+=2)box(4,.25,.08,'#79c3ca',x,y,-20.45)}box(11,1.3,.5,'#8e5959',0,9,-28)}
@@ -43,6 +48,6 @@ export function createStageScenery(scene,obstacles=[],blockers=[]){
   for(let i=0;i<35;i++){const x=(i%2?1:-1)*(3.4+(i*7%20)/10),z=16-i*2.6;const m=box(.15+(i%3)*.17,.014,.35+(i%4)*.19,i%3?'#364750':'#625e56',x,.027,z);m.rotation.y=(i%7)*.4}
   batchStaticMeshes(root,{exclude:flames.map(f=>f.f)});
  }
- function update(t){for(const {f,phase,smoke} of flames){if(smoke){f.scale.setScalar(.9+Math.sin(t+phase)*.1);continue}f.scale.y=.8+Math.sin(t*13+phase)*.2;f.rotation.y=t+phase}}
+ function update(t){for(const {f,phase,smoke,glow,baseX,baseY,baseZ} of flames){if(glow){f.material.opacity=.1+Math.sin(t*9+phase)*.025;continue}if(smoke&&baseY!==undefined){const age=((t*.38+phase/3)%1+1)%1;f.position.set(baseX+Math.sin(t*.7+phase)*.22,baseY+age*3.3,baseZ+Math.cos(t*.55+phase)*.12);f.scale.setScalar(.7+age*.65);f.material.opacity=.36*Math.sin(Math.PI*age);continue}if(smoke){f.scale.setScalar(.9+Math.sin(t+phase)*.1);continue}f.scale.y=.8+Math.sin(t*13+phase)*.2;f.rotation.y=t+phase}}
  return{set,update};
 }

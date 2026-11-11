@@ -187,3 +187,7 @@ Current baseline: v0.14.1
 ## v0.38.17 — 2026-11-12 quality pass
 - Moved temporary status messages above the ammunition display and separated nearby weapon hints vertically, so combat information remains readable while a message is displayed.
 - Compared the active game in a local browser before and after the change at 1280×720. The status message no longer covers the weapon label or ammunition area.
+
+## v0.38.18 — 2026-11-12 quality pass
+- Burning vehicles now have rising, fading smoke and a subtle flickering ground glow; the burning bus gains the same atmosphere. These are decorative and do not obstruct movement or attacks.
+- Checked 15 stage rebuilds for stable resources and routes, smoke motion and flicker, the full gameplay suite and seeded clears in all three districts. Also checked the street in a local browser.
