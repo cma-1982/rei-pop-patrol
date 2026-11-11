@@ -127,3 +127,8 @@ Current baseline: v0.14.1
 - Restored the seeded normal-gameplay pilot after the boss-defeat state was added; it now waits through the full cinematic and confirms victory on all three districts (seed 713).
 - Boss BGM continues during the defeat animation and fades near the end; pause/resume keeps the fade progress. Boss explosion camera shake now updates during the animation.
 - All 17 verification scripts passed; browser preview starts and displays v0.38.3. Live badge requires an authenticated browser session.
+
+## v0.38.4 — 2026-11-12 quality pass
+- Hidden ambush enemies no longer show up as approaching threats or trigger proximity dialogue before the encounter starts.
+- Pausing now freezes the shared animation clock and notification timeout. Low health has a readable, unobtrusive visual warning; it respects both pause and the reduced-motion setting.
+- Threat-direction, pause, low-health, music, full gameplay and all three seed-713 district clear checks passed. Additional five-seed runs per stage cleared 13 of 15 cases; two boss losses demonstrate challenging outcomes and do not indicate a blocked route.

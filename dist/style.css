@@ -61,3 +61,8 @@ footer{right:min(420px,40vw)}
 
 /* Damage numbers are anchored to each impact and remain readable over the scene. */
 #damagePopups{position:fixed;inset:0;pointer-events:none;overflow:hidden}.damage-popup{position:absolute;white-space:nowrap;color:#fff3c8;font-size:clamp(24px,3.2vw,43px);font-weight:900;line-height:1;letter-spacing:-1px;text-shadow:-2px -2px 0 #65351e,2px -2px 0 #65351e,-2px 2px 0 #65351e,2px 2px 0 #65351e,0 3px 12px #ff9b42;will-change:transform,opacity}.damage-popup[data-head=yes]{font-size:clamp(31px,4vw,52px);color:#ffe47f;text-shadow:-2px -2px 0 #8e2d1b,2px -2px 0 #8e2d1b,-2px 2px 0 #8e2d1b,2px 2px 0 #8e2d1b,0 0 18px #ff8a27}.damage-popup small{display:block;font-size:.3em;letter-spacing:2px;color:#fff7dc;text-align:center;margin-top:2px}
+
+/* Low power remains readable and noticeable without obscuring the view. */
+.health[data-critical=yes]{border-color:#ff8e81;background:#421f2cef;animation:lowPowerPulse 1.6s ease-in-out infinite}.health[data-critical=yes] .health-symbol,.health[data-critical=yes] #status{color:#ffaaa0}.health[data-critical=yes] .hpbar i{background:#ff8b72}.health[data-paused=yes]{animation-play-state:paused}@keyframes lowPowerPulse{50%{box-shadow:0 0 20px #e159524f,inset 0 1px #ffffff16}}@media(prefers-reduced-motion:reduce){.health[data-critical=yes]{animation:none}}
+
+.health[data-motion=off]{animation:none}
