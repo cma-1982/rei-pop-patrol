@@ -84,7 +84,8 @@ function setCamera(){
 }
 function spawnEnemy(x,z,type='walker'){
  const spec=ENEMY_TYPES[type],g=body(spec.color,spec.shirt);g.position.set(x,0,z);nav.resolve(g.position,.55);
- if(type==='flanker'){g.scale.set(1,.95,1);for(const side of [-1,1])box(g,.14,.14,.05,'#edcef1',side*.25,1.93,-.27)}if(type==='spitter'){ball(g,.18,'#68864c',0,1.69,-.28,1,.75,.8);box(g,.12,.15,.04,'#dff5a4',0,1.7,-.43)}if(type==='charger'){box(g,.78,.19,.46,'#f6b072',0,1.5,0);for(const side of [-1,1])box(g,.08,.22,.1,'#ead6b3',side*.22,2.18,0)}
+ const headDetail=(part,name)=>{part.name=name;g.userData.head.attach(part)};
+ if(type==='flanker'){g.scale.set(1,.95,1);for(const side of [-1,1])headDetail(box(g,.14,.14,.05,'#edcef1',side*.25,1.93,-.27),'flanker-face-detail')}if(type==='spitter'){headDetail(ball(g,.18,'#68864c',0,1.69,-.28,1,.75,.8),'spitter-mask');headDetail(box(g,.12,.15,.04,'#dff5a4',0,1.7,-.43),'spitter-mask-detail')}if(type==='charger'){box(g,.78,.19,.46,'#f6b072',0,1.5,0);for(const side of [-1,1])headDetail(box(g,.08,.22,.1,'#ead6b3',side*.22,2.18,0),'charger-head-detail')}
  if(type==='runner')box(g,.66,.13,.4,'#ffca7d',0,1.51,0);if(type==='heavy'){g.scale.set(1.15,1.12,1.15);box(g,.79,.19,.48,'#536780',0,1.38,0)}
  const e={g,type,...spec,maxHp:spec.hp,stun:0,windupLeft:0,cooldown:1,attackTarget:null,path:[],repath:0,phase:Math.random()*6,flankSign:Math.random()<.5?-1:1,chargeLeft:0,chargeDir:null,chargeHit:false};
  e.warning=ring(g.position,'#ffad6d',1.12);e.warning.visible=false;e.warning.userData.ownMaterial=true;if(type==='charger')e.chargeTelegraph=createChargeTelegraph(e.warning);

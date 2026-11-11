@@ -203,3 +203,7 @@ Current baseline: v0.14.1
 ## v0.38.21 — 2026-11-12 quality pass
 - Extended the physical wall-boundary fix to zombie punches, grabs, boss melee and flame contact. Route finding keeps its safety margin, while combat is no longer incorrectly blocked by that margin on the near side of a wall.
 - Integration reproduces a boss slam beside a wall and confirms it lands; gameplay, limb, navigation and seeded clears across all districts pass.
+
+## v0.38.22 — 2026-11-12 quality pass
+- Fixed spitter masks, flanker facial features and charger head pieces so they follow the head when a leg-damaged zombie crawls, instead of tilting away with its body.
+- Verified attachment and crawl transforms for each variant, batched actor rendering, limb behavior, full gameplay and seeded clears across all three districts.
