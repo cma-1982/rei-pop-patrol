@@ -149,3 +149,8 @@ Current baseline: v0.14.1
 ## v0.38.8 — 2026-11-12 quality pass
 - Low-power sustained gunfire no longer cancels every zombie attack forever: the first hit interrupts, then a brief resistance period permits a counterattack. Heavy hits and melee still interrupt; the hit flinch moves the arms coherently.
 - Integration checks verified resistance expiry, sustained-fire counterattack and strong/melee interruption. All three standard seeded clears passed. Additional five-seed runs per district cleared 14/15; one final-stage boss fight ended in defeat, without a route softlock.
+
+## v0.38.9 — 2026-11-12 quality pass
+- Used the original illustrated collar texture for two additional animated sections of the rotary barrel. The collar markings now move with the barrel while the receiver and arm remain stationary. Checked two actual rendered phases in an isolated local fixture.
+- Rotation freezes on pause, remains static when stopped, and still tracks the existing spin-up state. Arm-overlay, full gameplay and sampled-audio checks passed.
+- Current user request: continue this quality pass until approximately 2026-11-12 05:09 JST, using only included Codex allowance, no purchased credits or paid API. Check 5-hour and weekly windows every 10 minutes; stop work when either reaches 0% or cannot be verified. The existing separately authorized recurring night schedule remains in place.
