@@ -195,3 +195,7 @@ Current baseline: v0.14.1
 ## v0.38.19 — 2026-11-12 quality pass
 - Refined charge cover checks to use the actual wall boundary rather than the navigation safety margin. Attacks still stop at a wall but can connect correctly when both characters are on the same side near it.
 - Tested swept contact, both sides of cover, route finding, stage resource cleanup, full gameplay and seeded clears across all three districts.
+
+## v0.38.20 — 2026-11-12 quality pass
+- Boss attack warnings, impact, charging and summoning now use the boss's direction and distance for stereo placement, making the source easier to locate. Existing sound choices and tuning are retained.
+- Verified warning and impact pan in gameplay, sampled sound playback and BGM controls, and seeded clears across all three districts. An additional 15 automated runs across five varied seeds also cleared all districts on v0.38.19.
