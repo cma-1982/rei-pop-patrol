@@ -29,7 +29,8 @@ const fs=require('fs'),path=require('path'),vm=require('vm'),assert=require('ass
  let seed=autoplaySeed;const originalRandom=Math.random;Math.random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
  try{
  stageIndex=autoplayLevel;begin();let ticks=0,previousStage='',stuck=0,lastPosition=player.position.clone(),path=[],repath=0,events=[];
- for(;ticks<15000&&state==='playing';ticks++){
+ for(;ticks<15000&&(state==='playing'||state==='boss_defeat');ticks++){
+  if(state==='boss_defeat'){step(.04);continue}
   const dt=.04,goal=getGoal().pos.clone();keys={};
   let enemy=enemies.filter(e=>{e.g.updateWorldMatrix(true,true);const head=e.g.localToWorld(new T.Vector3(0,1.84,0)),d=head.sub(camera.position),hit=traceProjectile(camera.position,d.clone().normalize(),d.length()+.5,{owner:'player'});return hit?.enemy===e}).sort((a,b)=>a.g.position.distanceTo(player.position)-b.g.position.distanceTo(player.position))[0];
   if(stage!==previousStage){events.push({stage,time:Math.round(missionTime),hp:Math.ceil(hp),rescued,kills});previousStage=stage;path=[];repath=0}

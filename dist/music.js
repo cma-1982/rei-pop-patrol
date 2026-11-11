@@ -2,10 +2,10 @@
 export function createMusic(button){
  const tracks=typeof Audio==='undefined'?{}:{stage:new Audio(new URL('./audio/music-stage.ogg',import.meta.url).href),boss:new Audio(new URL('./audio/music-boss.ogg',import.meta.url).href)};
  for(const track of Object.values(tracks)){track.loop=true;track.preload='none';track.volume=0}
- let enabled=true,current='',lastState='intro',lastStage='search',previewTrack='',volume=.13;try{const saved=localStorage.getItem('adachi-bgm-volume');if(saved!==null&&Number.isFinite(Number(saved)))volume=Math.max(0,Math.min(.4,Number(saved)))}catch{}
- function update(state,stage,dt=0){lastState=state;lastStage=stage;const next=enabled&&previewTrack&&(state==='intro'||state==='paused')?previewTrack:enabled&&state==='playing'?(stage==='boss'||stage==='boss_intro'?'boss':'stage'):enabled&&state==='travel'?'stage':'';
+ let enabled=true,current='',lastState='intro',lastStage='search',previewTrack='',volume=.13,defeatTime=0;try{const saved=localStorage.getItem('adachi-bgm-volume');if(saved!==null&&Number.isFinite(Number(saved)))volume=Math.max(0,Math.min(.4,Number(saved)))}catch{}
+ function update(state,stage,dt=0){if(state==='boss_defeat')defeatTime+=Math.max(0,dt);else if(state!=='paused')defeatTime=0;lastState=state;lastStage=stage;const next=enabled&&previewTrack&&(state==='intro'||state==='paused')?previewTrack:enabled&&state==='boss_defeat'?'boss':enabled&&state==='playing'?(stage==='boss'||stage==='boss_intro'?'boss':'stage'):enabled&&state==='travel'?'stage':'';
   if(next!==current){current=next;if(next&&tracks[next]){const promise=tracks[next].play();promise?.catch(()=>{})}}
-  for(const [key,t] of Object.entries(tracks)){if(!next){t.volume=0;t.pause();continue}const target=key===next?volume:0,amount=Math.min(1,Math.max(0,dt)*3);t.volume=Math.max(0,Math.min(1,t.volume+(target-t.volume)*amount));if(key!==next&&t.volume<.001){t.pause();t.volume=0}}
+  for(const [key,t] of Object.entries(tracks)){if(!next){t.volume=0;t.pause();continue}const fade=state==='boss_defeat'?Math.max(0,1-Math.max(0,defeatTime-3.5)/1.8):1,target=key===next?volume*fade:0,amount=Math.min(1,Math.max(0,dt)*3);t.volume=Math.max(0,Math.min(1,t.volume+(target-t.volume)*amount));if(key!==next&&t.volume<.001){t.pause();t.volume=0}}
  }
  function toggle(){enabled=!enabled;button.textContent=enabled?'BGM ON':'BGM OFF';update(lastState,lastStage)}
  function setVolume(v){volume=Math.max(0,Math.min(.4,Number(v)||0));try{localStorage.setItem('adachi-bgm-volume',String(volume))}catch{}}

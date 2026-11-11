@@ -122,3 +122,8 @@ Current baseline: v0.14.1
 - All 17 verification cases pass, including all district normal-gameplay autopilots. New regression covers limb rays/removed-hit regions, fists, movement, debris flight, contact/sliding, grab reset/escape/immunity, safe bounded summons and campaign ending.
 - Browser QA verified missing limbs, shattering, summon/boss HUD, new street route, actual keyboard grab escape, normal movement/melee/pause and portrait rendering. No browser errors. Frozen fixture portrait blanks are a zero-time QA artifact; regular gameplay portrait is present.
 - Included allowance recovered at task start. Purchased credits unchanged; no paid APIs used. Original quality-pass deadline remains 2026-11-10 22:00 JST.
+
+## v0.38.3 — 2026-11-12 quality pass
+- Restored the seeded normal-gameplay pilot after the boss-defeat state was added; it now waits through the full cinematic and confirms victory on all three districts (seed 713).
+- Boss BGM continues during the defeat animation and fades near the end; pause/resume keeps the fade progress. Boss explosion camera shake now updates during the animation.
+- All 17 verification scripts passed; browser preview starts and displays v0.38.3. Live badge requires an authenticated browser session.
