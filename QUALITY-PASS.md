@@ -141,3 +141,7 @@ Current baseline: v0.14.1
 - Simultaneous damage numbers spread into separate lanes instead of stacking; melee values continue to track the launched actor or fragment.
 - During the boss warning, the objective arrow points to the planned arrival location, with spatial warning audio. If the player approaches it, the warning and spawn point move away to maintain separation.
 - All 19 verification scripts passed, including multi-hit display and boss-spawn safety; all three normal-play seed-713 district clears passed. Browser preview displayed v0.38.6.
+
+## v0.38.7 — 2026-11-12 quality pass
+- Boss defeat immediately hides remaining bullets/missiles and safely releases their meshes and markers after the current impact. Missile iteration stops as soon as the defeat begins, preventing additional salvo impacts during the cinematic.
+- Verified both an actual homing impact and a direct defeat with five missiles already in flight; game integration and final-stage seed-713 playthrough passed. Browser preview displayed v0.38.7.
