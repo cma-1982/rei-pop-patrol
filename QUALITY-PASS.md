@@ -259,3 +259,10 @@ Current baseline: v0.14.1
 - Restored district-colored storefront details, signs, grime, damaged roofs and burning vehicles to the generated streets, with collisions for wrecks.
 - Reduced normal zombie health to 62.5% of the prior value, increased wave size and maximum enemy count, shortened intervals, and doubled melee and kick damage. Boss health remains unchanged.
 - Verified all game checks, 300 generated layout patterns, full rescue and gate progression in 30 randomized mazes, stage resource cleanup, and the in-browser map and HUD.
+
+## v0.45.0 — Rescue rewards and vehicle turret battle
+
+- Distributed breakable weapon sources through the generated districts and reduced battery pickups from fourteen to six. Rescue events now involve three survivors; the survivors provide a health reward when injured or a guaranteed weapon when healthy, then depart after five seconds.
+- Increased melee and kick damage, accelerated missile charging to three regular kills, and added a prominent ready announcement.
+- Added a mid-stage two-phase vehicle event after the first gate. Its illustrated moving vehicle and dedicated turret are controlled by pointer; front attackers precede rear pursuers, including five-hit heavy enemies. Escaped enemies damage the player, pause/resume is supported, and surviving returns the player beyond the first gate.
+- Verified the full game regression suite; exercised survivor rewards/departure, loot placement, missile charge, vehicle trigger/pause/return, and the independent front/rear target, damage, aim, heavy and reset simulation. Visually checked the game and both vehicle phases in a browser.
