@@ -234,3 +234,7 @@ Current baseline: v0.14.1
 - Extended each district's street from approximately 100 to 300 metres and added three sequential item-and-gate encounters with return shortcuts in every district. Each district uses its own item names and signs; the map tracks all three gates and the currently discovered item.
 - Extended spawn, missile, checkpoint and navigation limits for the longer route. Fixed path selection beside walls and moved destructible props away from control-room entrances.
 - Verified all nine gate/item routes, early pickup, boss retry, actual prop placement and all existing checks. The automated pilot reached all three bosses; it cleared Shibuya and was defeated by the later bosses, so human difficulty playtesting remains useful.
+
+## v0.41.0 — Indoor maze routes
+- Rebuilt each of the nine item rooms as a roofed, winding interior with alternating layouts and an unlockable return shortcut. Items are now at least 24 metres from their gates. The map displays the indoor walls and updated route geometry.
+- Relocated a burnt vehicle, obstructing props and rescue positions to keep narrow street approaches and survivor encounters accessible. Tested all nine routes, key collection, boss retry and actual scenery/prop collisions; nine automated runs reached every boss after opening all gates; five cleared and four ended in later boss fights. Browser checks covered the indoor view and map.
