@@ -31,10 +31,17 @@ export function createStageScenery(scene,obstacles=[],blockers=[]){
 
   for(const side of [-1,1])for(let i=0;i<8;i++){const x=side*11,z=-21+i*6,h=index===1?8+(i%3)*3:index===2?3.8+(i%2)*.6:4+(i%3)*2;const wall=box(8,h,6.05,'#34343e',x,h/2,z),o={x,z,w:8,d:6.05};obstacles.push(o);collisionObstacles.push(o);blockers.push(wall);collisionMeshes.push(wall);for(let j=0;j<2;j++)box(.06,1.2,.7,'#171e28',side*6.97,2+j*1.8,z-.8+j)}
   for(let i=0;i<24;i++){const side=i%2?1:-1,x=side*(24+(i%3)*3),z=-25+i*2.3,h=4+(i*3%11);box(4,h,4,'#3b3e48',x,h/2,z);box(4.3,.3,4.2,'#242932',x,h-.2,z);for(let j=0;j<3;j++){const shard=box(.9,.7,.25,'#858078',x-1.1+j, h+.2+j*.24,z+1.6);shard.rotation.z=(j-1)*.4}for(let y=1.5;y<h-1;y+=1.6)for(const dx of [-1,1])box(.65,.8,.04,(i+y)%3<1?'#b17a4a':'#1e2530',x+dx,y,z+2.03)}
-  // Extend the street into a long route, with alternating narrow passages.
-  box(14,.2,264,'#74858c',0,-.12,-153);box(12,.025,264,'#4a6474',0,.005,-153);
-  for(const side of [-1,1])for(let i=0;i<43;i++){const x=side*9.5,z=-27-i*6,h=index===1?8+(i%3)*2:index===2?4.2+(i%2):5+(i%3);const wall=box(8,h,6.05,index===2?'#493b3d':'#34343e',x,h/2,z),o={x,z,w:8,d:6.05};obstacles.push(o);collisionObstacles.push(o);blockers.push(wall);collisionMeshes.push(wall);for(let j=0;j<2;j++){box(.055,1.15,.9,index===1?'#648e95':index===2?'#85584c':'#66525b',side*5.47,2+j*1.7,z+(j?1.4:-1.4));box(.065,.12,1.2,'#c7a67a',side*5.46,1.32+j*1.7,z+(j?1.4:-1.4))}}
-  for(const [i,z] of [index===0?5:12,...Array.from({length:19},(_,i)=>-24-i*14)].entries()){const gapLeft=(i+index)%2===0,small=i>0&&(i-1)%6===0,x=(gapLeft?1:-1)*(small?2:2.5),w=small?2.4:9;const wall=box(w,2.6,1.3,index===2?'#6e4c47':'#4c5059',x,1.3,z),o={x,z,w,d:1.3};obstacles.push(o);collisionObstacles.push(o);blockers.push(wall);collisionMeshes.push(wall);box(w,.15,1.5,'#a18767',x,2.65,z);for(let j=0;j<7;j++)box(.12,1.8,.04,j%2?'#ce9b58':'#333f4b',x-w*.43+j*w*.14,1.3,z+.67);const gapX=gapLeft?-4.8:4.8;box(.28,2,.28,'#e7ad66',gapX,1,z);box(.5,.12,.5,'#ffe2a9',gapX,2.08,z)}
+  // Broken city blocks create intersections and two routes around each building.
+  const junctions=[-65,-149,-233];
+  const inJunction=z=>junctions.some(center=>Math.abs(z-center)<19);
+  const solid=(w,h,d,color,x,z)=>{const m=box(w,h,d,color,x,h/2,z),o={x,z,w,d};obstacles.push(o);collisionObstacles.push(o);blockers.push(m);collisionMeshes.push(m);return m};
+  // A single wreck provides cover for the opening enemy wave.
+  const coverZ=index===0?5:12,coverX=index%2===0?2.5:-2.5;
+  solid(9,2.6,1.3,'#4c5059',coverX,coverZ);box(9,.15,1.5,'#a18767',coverX,2.65,coverZ);
+  box(34,.2,264,'#74858c',0,-.12,-153);box(32,.025,264,'#4a6474',0,.005,-153);
+  for(const side of [-1,1])for(let i=0;i<43;i++){const x=side*9.5,z=-27-i*6;if(inJunction(z))continue;const h=index===1?8+(i%3)*2:index===2?4.2+(i%2):5+(i%3);solid(8,h,6.05,index===2?'#493b3d':'#34343e',x,z);for(let j=0;j<2;j++){box(.055,1.15,.9,index===1?'#648e95':index===2?'#85584c':'#66525b',side*5.47,2+j*1.7,z+(j?1.4:-1.4));box(.065,.12,1.2,'#c7a67a',side*5.46,1.32+j*1.7,z+(j?1.4:-1.4))}}
+  for(const side of [-1,1]){solid(1,5,264,'#32343c',side*16.5,-153);for(const z of [-43,-127,-211])solid(10,4,.9,'#393b43',side*11.5,z)}
+  for(const [i,z] of junctions.entries()){const x=(index+i)%2?2:-2,h=5+(i%2);solid(12,h,18,index===2?'#554448':'#3b4048',x,z);box(12.4,.25,18.4,'#282f36',x,h,z);for(const side of [-1,1])for(let j=0;j<4;j++){box(.06,1.15,1.1,j%2?'#292f36':'#887363',x+side*6.03,2,z-5.4+j*3.5);box(.09,.18,1.4,'#8f7a65',x+side*6.04,1.3,z-5.4+j*3.5)}for(let j=0;j<5;j++){const rubble=box(.7+j*.12,.25+j*.08,.8,'#615c5b',x-4+j*2,.2,z+9.8);rubble.rotation.y=j*.5}}
   const endWall=box(14,4,1,'#3d4048',0,2,-284),endObstacle={x:0,z:-284,w:14,d:1};obstacles.push(endObstacle);collisionObstacles.push(endObstacle);blockers.push(endWall);collisionMeshes.push(endWall);
   // Burnt vehicles and rubble sit outside the walkable central routes.
   for(const [x,z] of [[5,-4],[-23,-14],[-23,-18],[23,16]]){const collider={x,z,w:2.2,d:4};obstacles.push(collider);collisionObstacles.push(collider);const chassis=box(2,.7,3.8,'#39343c',x,.6,z),roof=box(1.7,.65,1.8,'#282c36',x,1.2,z-.2);blockers.push(chassis,roof);collisionMeshes.push(chassis,roof);box(1.3,.4,.04,'#121c25',x,1.2,z-1.12);for(const dx of [-1,1])for(const dz of [-1.1,1.1]){const tire=mesh(new T.CylinderGeometry(.35,.35,.24,10),'#171a23',x+dx,.35,z+dz);tire.rotation.z=Math.PI/2}fireAtmosphere(x,z+1);for(let j=0;j<4;j++){const f=mesh(new T.ConeGeometry(.22+j*.05,.9+j*.1,6),j%2?'#ffb840':'#e35d32',x+(j-1.5)*.3,1.1,z+1);flames.push({f,phase:j})}}
@@ -43,8 +50,7 @@ export function createStageScenery(scene,obstacles=[],blockers=[]){
   if(index===1){for(const x of [-27,27]){box(6,25,7,'#252e3c',x,12.5,-24);for(let y=3;y<24;y+=2)box(4,.25,.08,'#79c3ca',x,y,-20.45)}box(11,1.3,.5,'#8e5959',0,9,-28)}
   if(index===2){for(const x of [-7,7])box(1.1,7,1.2,'#9e443f',x,3.5,-26);box(18,.7,3,'#463d43',0,7,-26);box(15,.7,2.4,'#6a4547',0,8,-26);mesh(new T.CylinderGeometry(.9,.9,2,12),'#a8543f',0,5.3,-26);for(let i=0;i<6;i++){box(4,3,3,'#51424a',-19+i*7,1.5,-29);box(4.6,.4,3.5,'#6d4848',-19+i*7,3.2,-29)}}
   // Dirt is decorative and never enters the collision lists.
-  for(const side of [-1,1])for(let i=0;i<43;i++){const z=-27-i*6,x=side*5.455;for(let j=0;j<5;j++){const dz=-2.1+((i*7+j*11)%43)/10,y=.45+((i*11+j*9)%37)/10;box(.025,.25+((i+j)%4)*.22,.13+((i*3+j)%3)*.09,j%3?'#292d32':'#53463f',x,y,z+dz)}box(.03,.22,2.8,'#393a38',x,.28,z)}
-  for(const [i,z] of [index===0?5:12,...Array.from({length:19},(_,i)=>-24-i*14)].entries()){const small=i>0&&(i-1)%6===0,x=((i+index)%2===0?1:-1)*(small?2:2.5),w=small?2.4:9;for(let j=0;j<8;j++){const stain=box(.12+(j%3)*.1,.12+(j%4)*.13,.025,j%2?'#30373a':'#6b594a',x-w*.41+j*w*.116,.35+(j*7%17)/10,z+.665);stain.rotation.z=(j%3-1)*.18}}
+  for(const side of [-1,1])for(let i=0;i<43;i++){const z=-27-i*6,x=side*5.455;if(inJunction(z))continue;for(let j=0;j<5;j++){const dz=-2.1+((i*7+j*11)%43)/10,y=.45+((i*11+j*9)%37)/10;box(.025,.25+((i+j)%4)*.22,.13+((i*3+j)%3)*.09,j%3?'#292d32':'#53463f',x,y,z+dz)}box(.03,.22,2.8,'#393a38',x,.28,z)}
   for(let i=0;i<110;i++){const x=(i%2?1:-1)*(3.4+(i*7%20)/10),z=16-i*2.6;const m=box(.15+(i%3)*.17,.014,.35+(i%4)*.19,i%3?'#364750':'#625e56',x,.027,z);m.rotation.y=(i%7)*.4}
   batchStaticMeshes(root,{exclude:flames.map(f=>f.f)});
  }

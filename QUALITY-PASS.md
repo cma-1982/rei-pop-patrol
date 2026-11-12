@@ -238,3 +238,10 @@ Current baseline: v0.14.1
 ## v0.41.0 — Indoor maze routes
 - Rebuilt each of the nine item rooms as a roofed, winding interior with alternating layouts and an unlockable return shortcut. Items are now at least 24 metres from their gates. The map displays the indoor walls and updated route geometry.
 - Relocated a burnt vehicle, obstructing props and rescue positions to keep narrow street approaches and survivor encounters accessible. Tested all nine routes, key collection, boss retry and actual scenery/prop collisions; nine automated runs reached every boss after opening all gates; five cleared and four ended in later boss fights. Browser checks covered the indoor view and map.
+
+## v0.42.0 — Branching ruined streets
+
+- Replaced the repeated alternating road barriers with three ruined-building junctions in every district, each with routes on both sides and asymmetrical building placement.
+- Expanded the walkable street boundaries and floor, preserved the three exploration gates and indoor key routes, and updated the map and player marker scale.
+- Added side seals at each gate to prevent bypassing an unopened objective, while retaining opening-wave cover.
+- Verified both routes through every junction and gate side seals across all three stages, all nine item/gate routes, stage rebuild cleanup, automated progression, and combat regression checks.
