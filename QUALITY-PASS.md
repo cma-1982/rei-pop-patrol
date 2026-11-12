@@ -266,3 +266,9 @@ Current baseline: v0.14.1
 - Increased melee and kick damage, accelerated missile charging to three regular kills, and added a prominent ready announcement.
 - Added a mid-stage two-phase vehicle event after the first gate. Its illustrated moving vehicle and dedicated turret are controlled by pointer; front attackers precede rear pursuers, including five-hit heavy enemies. Escaped enemies damage the player, pause/resume is supported, and surviving returns the player beyond the first gate.
 - Verified the full game regression suite; exercised survivor rewards/departure, loot placement, missile charge, vehicle trigger/pause/return, and the independent front/rear target, damage, aim, heavy and reset simulation. Visually checked the game and both vehicle phases in a browser.
+
+## v0.46.0 — First-person vehicle turret
+
+- Replaced the side-view vehicle battle with a first-person on-rails view: a perspective street, moving buildings, lamps and road markings, and a mounted gun seen from behind.
+- Projected enemy positions and hit areas together so that incoming targets grow as they approach and the cursor hits what is visible. The rear chase reverses scenery motion and announces the viewpoint change; heavy pursuers, damage, pause, and return to the maze are preserved.
+- Checked pointer aiming and projected target growth, both battle phases, heavy enemy durability, damage, restart/finish behavior and the complete game verification suite. Inspected both views in a browser.
