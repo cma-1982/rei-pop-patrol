@@ -76,3 +76,5 @@ footer{right:min(420px,40vw)}
 .map-panel{left:min(300px,28vw);right:auto}@media(max-width:800px){.map-panel{left:12px;right:auto}}
 
 @media(min-width:801px){.map-panel{width:245px}.map-street{width:185px;height:min(410px,58vh)}}
+
+.map-street:before{display:none}

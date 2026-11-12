@@ -245,3 +245,10 @@ Current baseline: v0.14.1
 - Expanded the walkable street boundaries and floor, preserved the three exploration gates and indoor key routes, and updated the map and player marker scale.
 - Added side seals at each gate to prevent bypassing an unopened objective, while retaining opening-wave cover.
 - Verified both routes through every junction and gate side seals across all three stages, all nine item/gate routes, stage rebuild cleanup, automated progression, and combat regression checks.
+
+## v0.43.0 — Procedural city mazes
+
+- Rebuilt each district as a broad 5 by 12 grid of connected streets with generated corners, dead ends and indoor key locations. A fresh layout and gate positions are generated on each stage start; the three locked gates still form a fair progression.
+- Keys are generated at least 30 world units from their gate and require a winding route. The map is generated from the same walls and updates whenever the layout changes.
+- Repositioned rescue, pickups and the boss arena for each generated layout; expanded enemy navigation and boss summoning to the new bounds.
+- Checked 300 generated layouts, nine full randomized rescue/key/gate/exit routes, resource cleanup across 15 stage rebuilds, every verification script, and the map in a browser.
