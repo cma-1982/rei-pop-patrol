@@ -3,24 +3,33 @@ import {makeMaze} from './maze-layout.js';
 import * as T from './vendor/three.module.js';
 const layouts=[0,1,2].map(makeMaze);
 export const STAGES=[
- {name:'SHIBUYA / 渋谷区',motif:'崩れた繁華街の迷路',color:'#b56772',fog:'#292439',boss:'CROSSING COLOSSUS',bossHp:32,speed:1,interval:20},
- {name:'SHINJUKU / 新宿区',motif:'炎上する高層街の路地',color:'#658da6',fog:'#192b38',boss:'TOWER BREAKER',bossHp:48,speed:1.14,interval:16},
- {name:'ASAKUSA / 台東区',motif:'灰に沈む門前町の迷路',color:'#c77947',fog:'#32232a',boss:'ASH GUARDIAN',bossHp:68,speed:1.28,interval:13}
+ {name:'SHIBUYA / 渋谷区',motif:'崩れた繁華街の迷路',color:'#b56772',fog:'#292439',boss:'CROSSING COLOSSUS',bossHp:32,speed:1,interval:12},
+ {name:'SHINJUKU / 新宿区',motif:'炎上する高層街の路地',color:'#658da6',fog:'#192b38',boss:'TOWER BREAKER',bossHp:48,speed:1.14,interval:10},
+ {name:'ASAKUSA / 台東区',motif:'灰に沈む門前町の迷路',color:'#c77947',fog:'#32232a',boss:'ASH GUARDIAN',bossHp:68,speed:1.28,interval:8}
 ].map((stage,i)=>({...stage,radio:[layouts[i].survivor.x,layouts[i].survivor.z],survivors:[[layouts[i].survivor.x,layouts[i].survivor.z]],exit:[layouts[i].exit.x,layouts[i].exit.z]}));
 export function createStageScenery(scene,obstacles=[],blockers=[]){
  const root=new T.Group();scene.add(root);let layout;const collisionObstacles=[],collisionMeshes=[],flames=[];
  function mesh(w,h,d,color,x,y,z,basic=false){const m=new T.Mesh(new T.BoxGeometry(w,h,d),basic?new T.MeshBasicMaterial({color}):new T.MeshStandardMaterial({color,roughness:.94}));m.position.set(x,y,z);root.add(m);return m}
+ function sign(text,x,y,z,vertical,color){if(typeof document==='undefined')return;const canvas=document.createElement('canvas');canvas.width=512;canvas.height=192;const c=canvas.getContext('2d');if(!c)return;c.fillStyle='#192633';c.fillRect(0,0,512,192);c.strokeStyle=color;c.lineWidth=8;c.strokeRect(8,8,496,176);c.fillStyle=color;c.font='bold 58px sans-serif';c.textAlign='center';c.fillText(text,256,120);const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;const m=new T.Mesh(new T.PlaneGeometry(3.4,1.2),new T.MeshBasicMaterial({map:texture,side:T.DoubleSide}));m.position.set(x,y,z);if(vertical)m.rotation.y=Math.PI/2;root.add(m)}
  function solid(w,h,d,color,x,z){const m=mesh(w,h,d,color,x,h/2,z),o={x,z,w,d};obstacles.push(o);collisionObstacles.push(o);blockers.push(m);collisionMeshes.push(m)}
  function clear(){for(const o of collisionObstacles){const i=obstacles.indexOf(o);if(i>=0)obstacles.splice(i,1)}for(const o of collisionMeshes){const i=blockers.indexOf(o);if(i>=0)blockers.splice(i,1)}collisionObstacles.length=0;collisionMeshes.length=0;for(const m of [...root.children]){root.remove(m);m.geometry?.dispose();m.material?.map?.dispose();m.material?.dispose()}flames.length=0}
  function set(index){clear();layout=makeMaze(index,Math.floor(Math.random()*4294967295));const cfg=STAGES[index];cfg.radio=[layout.survivor.x,layout.survivor.z];cfg.survivors=[[layout.survivor.x,layout.survivor.z]];cfg.exit=[layout.exit.x,layout.exit.z];scene.background.set(cfg.fog);scene.fog.color.set(cfg.fog);
   mesh(72,.2,216,'#435966',0,-.12,-95);mesh(70,.025,214,'#344a54',0,.005,-95);
-  for(const [i,o] of layout.walls.entries()){const h=4.2+(i+index)%3*1.15;solid(o.w,h,o.d,index===2?'#554449':index===1?'#354550':'#403e48',o.x,o.z);const horizontal=o.w>o.d;for(let j=0;j<3;j++){const along=(j-1)*o.w/4,across=(j-1)*o.d/4;mesh(horizontal?1.3:.05,1.05,horizontal?.05:1.3,j===1?'#8c745f':'#202b35',o.x+(horizontal?along:0),2,o.z+(horizontal?0:across))}mesh(o.w+.12,.14,o.d+.12,'#62616a',o.x,h,o.z)}
+  const names=index===0?['ARCADE','RECORDS','NIGHT MART','SHIBUYA']:index===1?['WEST EXIT','CINEMA','HOTEL','TOWER 02']:['ASAKUSA','TEA','RAMEN','MARKET'];
+  for(const [i,o] of layout.walls.entries()){
+   const h=4.2+(i+index)%3*1.15;solid(o.w,h,o.d,index===2?'#554449':index===1?'#354550':'#403e48',o.x,o.z);const horizontal=o.w>o.d,span=horizontal?o.w:o.d,face=(horizontal?o.d:o.w)/2;
+   mesh(o.w+.12,.14,o.d+.12,'#62616a',o.x,h,o.z);
+   for(const side of [-1,1]){
+    for(let j=0;j<3;j++){const along=(j-1)*Math.min(3.5,span/4),x=o.x+(horizontal?along:side*(face+.035)),z=o.z+(horizontal?side*(face+.035):along);mesh(horizontal?1.35:.07,1.15,horizontal?.07:1.35,j===1?'#836e5e':'#202e38',x,2,z);mesh(horizontal?1.5:.09,.12,horizontal?.09:1.5,'#81918e',x,1.35,z);for(let k=0;k<2;k++)mesh(horizontal?.13:.04,.35+k*.24,horizontal?.04:.13,k?'#2c3034':'#56483f',x+(horizontal?(k-.5)*.42:0),.55+k*.62,z+(horizontal?0:(k-.5)*.42))}
+    if(i%4===0){const x=o.x+(horizontal?0:side*(face+.12)),z=o.z+(horizontal?side*(face+.12):0);mesh(horizontal?4:.22,.24,horizontal?.22:4,index===2?'#ad6349':'#798e90',x,3.25,z);if(side===1&&i%8===0)sign(names[(i/8)%names.length],x,3.85,z,!horizontal,index===2?'#efb37d':'#a5d7cf')}
+   }
+  }
   // Some key locations are inside damaged buildings, entered from the maze.
   for(const p of layout.items){mesh(13.8,.24,13.8,'#303942',p.x,4.5,p.z);for(const dx of [-3,3])mesh(1.4,.08,.35,'#eac78c',p.x+dx,4.32,p.z,true)}
   // Opening cover keeps the first wave hidden, without dividing the maze.
   solid(6,2.6,1.3,'#4c5059',3,5);mesh(6,.15,1.5,'#a18767',3,2.65,5);
   for(let i=0;i<14;i++){const c=layout.cell((i*3+index)%5,(i*5+index)%12);mesh(1.2,.08,2.8,'#7d7771',c.x,.06,c.z);mesh(.25,.03,1.3,'#b1a38b',c.x,.08,c.z)}
-  for(let i=0;i<3;i++){const c=layout.cell((i*2+index)%5,2+i*4);const flame=mesh(.65,1.4,.65,'#ea7d3d',c.x,1,c.z,true);flames.push(flame);mesh(1.5,.65,2.6,'#292d36',c.x,.34,c.z)}
+  for(let i=0;i<3;i++){const c=layout.cell((i*2+index)%5,2+i*4),x=c.x+3,z=c.z+3;solid(1.8,.75,2.8,'#38343a',x,z);mesh(1.5,.65,1.35,'#292d36',x,1,z-.25);for(const dx of [-.8,.8])for(const dz of [-.8,.8])mesh(.25,.55,.55,'#151b22',x+dx,.3,z+dz);for(let j=0;j<3;j++){const flame=new T.Mesh(new T.ConeGeometry(.25+j*.07,1+j*.2,7),new T.MeshBasicMaterial({color:j%2?'#ffbc54':'#ec6535'}));flame.position.set(x+(j-1)*.35,1.2,z+.7);root.add(flame);flames.push(flame)}for(let j=0;j<3;j++){const smoke=new T.Mesh(new T.SphereGeometry(.55+j*.18,8,6),new T.MeshStandardMaterial({color:'#3c3941',transparent:true,opacity:.3,depthWrite:false}));smoke.position.set(x,2+j*.7,z+.7);root.add(smoke)}}
   batchStaticMeshes(root,{exclude:flames});
  }
  function update(t){for(let i=0;i<flames.length;i++)flames[i].scale.y=.8+Math.sin(t*11+i)*.22}

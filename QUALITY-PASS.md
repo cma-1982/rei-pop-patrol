@@ -252,3 +252,10 @@ Current baseline: v0.14.1
 - Keys are generated at least 30 world units from their gate and require a winding route. The map is generated from the same walls and updates whenever the layout changes.
 - Repositioned rescue, pickups and the boss arena for each generated layout; expanded enemy navigation and boss summoning to the new bounds.
 - Checked 300 generated layouts, nine full randomized rescue/key/gate/exit routes, resource cleanup across 15 stage rebuilds, every verification script, and the map in a browser.
+
+## v0.44.0 — Narrow streets and larger encounters
+
+- Kept the generated maze layout and widened the walls to narrow normal passages from about 13.3 to 9.6 world units; all three gate/key routes remain separated.
+- Restored district-colored storefront details, signs, grime, damaged roofs and burning vehicles to the generated streets, with collisions for wrecks.
+- Reduced normal zombie health to 62.5% of the prior value, increased wave size and maximum enemy count, shortened intervals, and doubled melee and kick damage. Boss health remains unchanged.
+- Verified all game checks, 300 generated layout patterns, full rescue and gate progression in 30 randomized mazes, stage resource cleanup, and the in-browser map and HUD.

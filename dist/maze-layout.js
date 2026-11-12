@@ -13,7 +13,7 @@ export function makeMaze(stage,variant=0){
    if(!next.length){stack.pop();continue}const n=next[rand(next.length)];links.add(edge(at,n));seen.add(n);stack.push(n)
   }
  }
- const walls=[],gates=[],items=[],wall=(x,z,w,d)=>walls.push({x,z,w,d});
+ const walls=[],gates=[],items=[],wall=(x,z,w,d)=>{const thick=4.4;if(w<1&&d>1){w=thick;d+=thick-.7}else if(d<1&&w>1)d=thick;walls.push({x,z,w,d})};
  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
   const p=cell(c,r),at=id(c,r);
   if(c===0)wall(p.x-size/2,p.z,.7,size+.7);
