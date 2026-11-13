@@ -294,3 +294,10 @@ Current baseline: v0.14.1
 - Zombies can enter through a breakable facade, a manhole or from above, and some begin crawling. Temporary entrance geometry is cleaned up.
 - Three individual survivor encounters are spread through the maze; threatened survivors flee and each rescue resolves independently.
 - Verified vehicle cleanup, vehicle movement, encounters, entrance lifecycle, crawling and existing combat regression checks.
+
+
+## v0.50.0 — Boss introduction and rescue rewards
+
+- A 3.8-second boss introduction repositions the player to face the boss along a clear corridor, locks controls, animates the boss and restores combat after the threat. It supports pause and boss retry.
+- Rescue health, weapons and ammunition are granted directly and displayed in a dedicated reward notice.
+- Verified introduction positioning and facing on all districts, pause/resume, battle transition, reward cases, music, navigation and combat regressions. Local browser starts successfully.
