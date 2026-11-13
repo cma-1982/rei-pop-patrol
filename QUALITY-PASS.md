@@ -272,3 +272,10 @@ Current baseline: v0.14.1
 - Replaced the side-view vehicle battle with a first-person on-rails view: a perspective street, moving buildings, lamps and road markings, and a mounted gun seen from behind.
 - Projected enemy positions and hit areas together so that incoming targets grow as they approach and the cursor hits what is visible. The rear chase reverses scenery motion and announces the viewpoint change; heavy pursuers, damage, pause, and return to the maze are preserved.
 - Checked pointer aiming and projected target growth, both battle phases, heavy enemy durability, damage, restart/finish behavior and the complete game verification suite. Inspected both views in a browser.
+
+## v0.47.0 — 3D vehicle turret and arms
+
+- Replaced the vehicle battle's flat scene with a Three.js street and the mission's articulated zombie factory, using the current district's night fog and lighting.
+- Added the visible vehicle deck, rails, mounted gun and controls, plus the established Adachi arm art. The gun and arms respond to aim and recoil.
+- Aligned the reticle to actual 3D enemy meshes using a camera ray; retained the front/rear phases, heavy pursuers, damage, pause and return to the mission. The ordinary scene does not render behind the active vehicle view.
+- Checked 3D enemy projection and ray hits, heavy-enemy durability, phase and reset behavior, all game verification scripts, and the view in a browser.
