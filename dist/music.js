@@ -1,6 +1,6 @@
 // BGM has its own switch and gain, leaving combat warnings clear.
 export function createMusic(button){
- const tracks=typeof Audio==='undefined'?{}:{stage:new Audio(new URL('./audio/music-stage.ogg',import.meta.url).href),boss:new Audio(new URL('./audio/music-boss.ogg',import.meta.url).href)};
+ const tracks=typeof Audio==='undefined'?{}:{stage:new Audio(new URL('./audio/music-night-v2.ogg',import.meta.url).href),boss:new Audio(new URL('./audio/music-boss-v2.ogg',import.meta.url).href)};
  for(const track of Object.values(tracks)){track.loop=true;track.preload='none';track.volume=0}
  let enabled=true,current='',lastState='intro',lastStage='search',previewTrack='',volume=.13,defeatTime=0;try{const saved=localStorage.getItem('adachi-bgm-volume');if(saved!==null&&Number.isFinite(Number(saved)))volume=Math.max(0,Math.min(.4,Number(saved)))}catch{}
  function update(state,stage,dt=0){if(state==='boss_defeat')defeatTime+=Math.max(0,dt);else if(state!=='paused')defeatTime=0;lastState=state;lastStage=stage;const next=enabled&&previewTrack&&(state==='intro'||state==='paused')?previewTrack:enabled&&(state==='boss_defeat'||state==='boss_cinematic')?'boss':enabled&&state==='playing'?(stage==='boss'||stage==='boss_intro'?'boss':'stage'):enabled&&state==='travel'?'stage':'';
