@@ -301,3 +301,10 @@ Current baseline: v0.14.1
 - A 3.8-second boss introduction repositions the player to face the boss along a clear corridor, locks controls, animates the boss and restores combat after the threat. It supports pause and boss retry.
 - Rescue health, weapons and ammunition are granted directly and displayed in a dedicated reward notice.
 - Verified introduction positioning and facing on all districts, pause/resume, battle transition, reward cases, music, navigation and combat regressions. Local browser starts successfully.
+
+
+## v0.51.0 — ElevenLabs combat sound pass
+
+- Selected fourth variants for arm cannon and mechanical fist; added shotgun, reload and missile explosion samples generated in the free plan.
+- Updated 17 combat event mappings; retained electric tool recordings, volume controls and saved sound-lab choices.
+- Credits: ElevenLabs (https://elevenlabs.io), free-plan noncommercial sound generations.
