@@ -279,3 +279,10 @@ Current baseline: v0.14.1
 - Added the visible vehicle deck, rails, mounted gun and controls, plus the established Adachi arm art. The gun and arms respond to aim and recoil.
 - Aligned the reticle to actual 3D enemy meshes using a camera ray; retained the front/rear phases, heavy pursuers, damage, pause and return to the mission. The ordinary scene does not render behind the active vehicle view.
 - Checked 3D enemy projection and ray hits, heavy-enemy durability, phase and reset behavior, all game verification scripts, and the view in a browser.
+
+## v0.48.0 — Vehicle contact, rotation and durability
+
+- The vehicle turret now turns through 180 degrees over two seconds, with continuous 3D scenery on both sides. Enemies are larger and retain their front/rear attack patterns.
+- Added an independent vehicle health gauge. Enemies that reach the vehicle cling to it and keep damaging it until shot off; their 3D bodies then fall away. Front enemies killed in a wheel lane fall onto the road and produce a small camera bounce when a tire reaches them.
+- Doubled ordinary enemy, boss and vehicle enemy HP; restored missile charge to five regular kills, with the ready effect retained.
+- Verified camera angles through the turn, 3D targeting while an enemy is clinging, vehicle-only damage and failure, falling bodies, wheel-triggered bounce, both phases, reset and the full game verification suite. Visually inspected the rotation, contact and vehicle gauge in a browser.
