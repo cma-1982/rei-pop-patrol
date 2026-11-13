@@ -286,3 +286,11 @@ Current baseline: v0.14.1
 - Added an independent vehicle health gauge. Enemies that reach the vehicle cling to it and keep damaging it until shot off; their 3D bodies then fall away. Front enemies killed in a wheel lane fall onto the road and produce a small camera bounce when a tire reaches them.
 - Doubled ordinary enemy, boss and vehicle enemy HP; restored missile charge to five regular kills, with the ready effect retained.
 - Verified camera angles through the turn, 3D targeting while an enemy is clinging, vehicle-only damage and failure, falling bodies, wheel-triggered bounce, both phases, reset and the full game verification suite. Visually inspected the rotation, contact and vehicle gauge in a browser.
+
+
+## v0.49.0 — Rescue encounters and vehicle aftermath
+
+- Vehicle occupants are detached and removed on completion; wheel impacts and diagonal pursuit are more pronounced.
+- Zombies can enter through a breakable facade, a manhole or from above, and some begin crawling. Temporary entrance geometry is cleaned up.
+- Three individual survivor encounters are spread through the maze; threatened survivors flee and each rescue resolves independently.
+- Verified vehicle cleanup, vehicle movement, encounters, entrance lifecycle, crawling and existing combat regression checks.
