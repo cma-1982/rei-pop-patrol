@@ -24,6 +24,8 @@ export function createStageScenery(scene,obstacles=[],blockers=[]){
     if(i%4===0){const x=o.x+(horizontal?0:side*(face+.12)),z=o.z+(horizontal?side*(face+.12):0);mesh(horizontal?4:.22,.24,horizontal?.22:4,index===2?'#ad6349':'#798e90',x,3.25,z);if(side===1&&i%8===0)sign(names[(i/8)%names.length],x,3.85,z,!horizontal,index===2?'#efb37d':'#a5d7cf')}
    }
   }
+  // Damaged street furniture is kept against building faces, clear of the route.
+  for(const [i,o] of layout.walls.entries()){if(i%7!==0)continue;const horizontal=o.w>o.d,side=i%2?1:-1,x=o.x+(horizontal?0:side*(o.w/2+.35)),z=o.z+(horizontal?side*(o.d/2+.35):0);const machine=mesh(horizontal?1.15:.55,2,horizontal?.55:1.15,'#57636a',x,1,z);machine.rotation.y=0;mesh(horizontal?.85:.08,1.05,horizontal?.08:.85,'#222f38',x+(horizontal?0:side*.30),1.2,z+(horizontal?side*.30:0));const pole=mesh(.12,1.6,.12,'#697578',x+(horizontal?1.3:side*.25),.8,z+(horizontal?side*.25:1.3));pole.rotation.z=.35;const plate=mesh(.7,.38,.08,'#8a6f5c',pole.position.x+.25,1.52,pole.position.z);plate.rotation.z=.45}
   // Some key locations are inside damaged buildings, entered from the maze.
   for(const p of layout.items){mesh(13.8,.24,13.8,'#303942',p.x,4.5,p.z);for(const dx of [-3,3])mesh(1.4,.08,.35,'#eac78c',p.x+dx,4.32,p.z,true)}
   // Opening cover keeps the first wave hidden, without dividing the maze.

@@ -13,7 +13,7 @@ export function makeMaze(stage,variant=0){
    if(!next.length){stack.pop();continue}const n=next[rand(next.length)];links.add(edge(at,n));seen.add(n);stack.push(n)
   }
  }
- const walls=[],gates=[],items=[],wall=(x,z,w,d)=>{const thick=4.4;if(w<1&&d>1){w=thick;d+=thick-.7}else if(d<1&&w>1)d=thick;walls.push({x,z,w,d})};
+ const passages=[];for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){const a=id(c,r),p=cell(c,r);if(c<cols-1&&links.has(edge(a,id(c+1,r))))passages.push({x:p.x+size/2,z:p.z,axis:"x",row:r});if(r<rows-1&&links.has(edge(a,id(c,r+1))))passages.push({x:p.x,z:p.z-size/2,axis:"z",row:r})} const walls=[],gates=[],items=[],wall=(x,z,w,d)=>{const thick=4.4;if(w<1&&d>1){w=thick;d+=thick-.7}else if(d<1&&w>1)d=thick;walls.push({x,z,w,d})};
  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
   const p=cell(c,r),at=id(c,r);
   if(c===0)wall(p.x-size/2,p.z,.7,size+.7);
@@ -29,5 +29,5 @@ export function makeMaze(stage,variant=0){
  }
  // Sealed boss arena beyond the third gate.
  wall(-35,-191,.7,24);wall(35,-191,.7,24);wall(0,-203,70,.7);
- return{variant,walls,gates,items,cell,gateCols,start:{x:0,z:21},survivor:cell([3,1,4][stage],1),exit:{x:gateCols[2]*size+x0,z:-191},bounds:{minX:-35,maxX:35,minZ:-203,maxZ:23}};
+ return{variant,walls,gates,items,passages,cell,gateCols,start:{x:0,z:21},survivor:cell([3,1,4][stage],1),exit:{x:gateCols[2]*size+x0,z:-191},bounds:{minX:-35,maxX:35,minZ:-203,maxZ:23}};
 }
