@@ -24,10 +24,14 @@ export function createPortrait(canvas,label){
   else{const cycle=Math.floor(clock*(active==='walk'?10:4))%16;col=cycle<12?0:cycle-12}
   if(!sheet?.complete||!sheet.naturalWidth){c.clearRect(0,0,128,128);return}
   const w=sheet.naturalWidth/4,h=sheet.naturalHeight/(sheet===extra?3:sheet===kickSheet||sheet===rodSheet||sheet===healSheet?1:4);c.clearRect(0,0,128,128);
-  if(sheet===rodSheet||sheet===healSheet)c.drawImage(sheet,col*w,row*h,w,h,0,-21.3,128,170.6);
-  else if(sheet===kickSheet)c.drawImage(sheet,col*w,row*h,w,h,0,0,128,170.6);
-  else if(sheet!==extra)c.drawImage(sheet,col*w,row*h,w,h,0,0,128,128);
-  else c.drawImage(sheet,col*w+w*.18,row*h,w*.69,h*.66,0,0,128,128);
+  // A small body sway follows movement without interrupting the current action.
+  const moving=v.moving&&!(v.jump>.03),phase=clock*(v.running?13:8),dx=moving?Math.round(Math.sin(phase)*(v.running?3:1.5)):0,dy=moving?Math.round(Math.abs(Math.sin(phase))*(v.running?4:2)):0;
+  if(sheet===rodSheet||sheet===healSheet)c.drawImage(sheet,col*w,row*h,w,h,dx,-21.3+dy,128,170.6);
+  else if(sheet===kickSheet)c.drawImage(sheet,col*w,row*h,w,h,dx,dy,128,170.6);
+  else if(sheet!==extra)c.drawImage(sheet,col*w,row*h,w,h,dx,dy,128,128);
+  else c.drawImage(sheet,col*w+w*.18,row*h,w*.69,h*.66,dx,dy,128,128);
+  // Brief pixel jets at the monitor edges make the jump ignition visible.
+  if(v.thrust>0){const pulse=Math.min(1,v.thrust/.08);c.globalAlpha=pulse;for(const x of [2,118]){c.fillStyle='#52dff4';c.fillRect(x,99,8,15);c.fillStyle='#c9fcff';c.fillRect(x+2,101,4,9);c.fillStyle='#64b9ff';c.fillRect(x+2,114,4,Math.round(7*pulse));}c.globalAlpha=1;}
   lastFrame=col;
  }
  return{update,get animation(){return active},get frame(){return lastFrame}};
