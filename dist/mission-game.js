@@ -31,7 +31,7 @@ import {createDestructibles} from './destructibles.js';
 import {createMeleeView,chooseMelee,MELEE_DURATION} from './melee-view.js';
 
 const $=id=>document.getElementById(id),nav=createNavigator(obstacles,300,1,.58,{minX:-35,maxX:35,minZ:-203,maxZ:23}),portrait=createPortrait($('reiPortrait'),$('portraitState')),audio=createAudio($('sound')),music=createMusic($('music'));
-const fingerView=createFingerView(camera,{onTransform:()=>audio.play('transform_gun'),onEject:()=>audio.play('cartridge_eject'),onLand:()=>audio.play('cartridge_land'),onPump:()=>audio.play('shotgun_pump')});let missileCharge=0,missileCooldown=0;
+const fingerView=createFingerView(camera,{onTransform:()=>audio.play('transform_gun'),onEject:()=>audio.play('cartridge_eject'),onLand:()=>audio.play('cartridge_land'),onPump:()=>audio.play('shotgun_pump')});let missileCharge=0,missileCooldown=0;const MISSILE_DAMAGE_MULTIPLIER=1.5;
 const meleeView=createMeleeView(camera,{onTransform:()=>audio.play('transform_melee')});scene.add(camera);const armOverlay=createArmOverlay(camera,fingerView,meleeView);
 const actorPool=createActorBatchPool(scene);
 const emberFields=createEmberFields(scene);
@@ -188,15 +188,15 @@ function updateSalvoMissile(b,dt){
  if(sample.phase==='waiting')return;if(oldPhase==='waiting')audio.play('missile_ignite');
  let hit=null;if(!b.locked&&(sample.phase==='drop'||sample.phase==='impact')){const delta=sample.position.clone().sub(previous),distance=delta.length();if(distance>0)hit=traceProjectile(previous,delta.normalize(),distance,b)}
  b.position.copy(hit?hit.point:sample.position);b.mesh.position.copy(b.position);b.mesh.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),sample.direction);b.marker.material.opacity=.2+Math.sin(b.age*9)*.08;
- if(hit||sample.phase==='impact'){if(b.locked&&enemies.includes(b.locked)){const target=b.locked,dir=target.g.position.clone().sub(player.position).setY(0).normalize();damageEnemy(target,8,dir,false,'missile')}explodeMissile(b.position);disposeObject(b.mesh);disposeObject(b.marker);const at=projectiles.indexOf(b);if(at>=0)projectiles.splice(at,1);return}
+ if(hit||sample.phase==='impact'){if(b.locked&&enemies.includes(b.locked)){const target=b.locked,dir=target.g.position.clone().sub(player.position).setY(0).normalize();damageEnemy(target,8*MISSILE_DAMAGE_MULTIPLIER,dir,false,'missile')}explodeMissile(b.position);disposeObject(b.mesh);disposeObject(b.marker);const at=projectiles.indexOf(b);if(at>=0)projectiles.splice(at,1);return}
  b.smoke-=dt;if(b.smoke<=0){burst(b.position.clone(),'e3d7bf',2);b.smoke=.075}
 }
 
 function explodeMissile(point){
  burst(point,'ffbf65',45);audio.play('missile_boom');shake=reducedMotion?0:.035;const fireball=new T.Mesh(new T.SphereGeometry(.8,14,10),new T.MeshBasicMaterial({color:'#ffb55f',transparent:true,opacity:.8,depthWrite:false}));fireball.position.copy(point).add(new T.Vector3(0,.8,0));fireball.userData.ownMaterial=true;scene.add(fireball);effects.push({m:fireball,life:.4,maxLife:.4,expanding:true});const shock=ring(point,'#ffe2a1',1);shock.userData.ownMaterial=true;effects.push({m:shock,life:.42,maxLife:.42,expanding:true});
  blastLight.position.copy(point);blastFlashLeft=.16;blastLight.intensity=25;
- for(const p of [...props.items]){const distance=p.g.position.distanceTo(point);if(distance<5)props.damage(p,6-distance*.5)}
- for(const e of [...enemies]){const center=e.g.position.clone().add(new T.Vector3(0,1,0)),distance=center.distanceTo(point);if(distance>5)continue;const direction=center.clone().sub(point).normalize(),cover=new T.Raycaster(point.clone().addScaledVector(direction,.08),direction,0,Math.max(0,distance-.4));if(cover.intersectObjects(worldBlockers).length)continue;damageEnemy(e,distance<1?8:4-distance*.25,direction,false,'missile')}
+ for(const p of [...props.items]){const distance=p.g.position.distanceTo(point);if(distance<5)props.damage(p,(6-distance*.5)*MISSILE_DAMAGE_MULTIPLIER)}
+ for(const e of [...enemies]){const center=e.g.position.clone().add(new T.Vector3(0,1,0)),distance=center.distanceTo(point);if(distance>5)continue;const direction=center.clone().sub(point).normalize(),cover=new T.Raycaster(point.clone().addScaledVector(direction,.08),direction,0,Math.max(0,distance-.4));if(cover.intersectObjects(worldBlockers).length)continue;damageEnemy(e,(distance<1?8:4-distance*.25)*MISSILE_DAMAGE_MULTIPLIER,direction,false,'missile')}
 }
 
 function performMelee(){const forward=new T.Vector3(0,0,-1).applyAxisAngle(up,yaw),origin=player.position.clone().add(new T.Vector3(0,1.1,0));if(meleeWeapon.id==='rod')audio.play('hammer_impact');
