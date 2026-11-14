@@ -1,0 +1,4 @@
+Street scenery models: City Kit (Roads), by Kenney, CC0 1.0.
+Source: https://kenney.nl/assets/city-kit-roads
+GLB exports: https://github.com/Hidencod/tge-assets/tree/main/packs/city-kit-roads
+Three.js GLTFLoader and BufferGeometryUtils r170: MIT, see vendor/THREE-LICENSE.txt.

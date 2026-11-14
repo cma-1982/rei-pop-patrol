@@ -1,6 +1,7 @@
 import {batchStaticMeshes} from './static-batch.js';
 import {makeMaze} from './maze-layout.js';
 import {createNavigator} from './navigation.js';
+import {createStreetProps} from './street-props.js';
 import * as T from './vendor/three.module.js';
 const layouts=[0,1,2].map(makeMaze);
 export const STAGES=[
@@ -9,11 +10,11 @@ export const STAGES=[
  {name:'ASAKUSA / 台東区',motif:'灰に沈む門前町の迷路',color:'#c77947',fog:'#32232a',boss:'ASH GUARDIAN',bossHp:68,speed:1.28,interval:8}
 ].map((stage,i)=>({...stage,radio:[layouts[i].survivor.x,layouts[i].survivor.z],survivors:[[layouts[i].survivor.x,layouts[i].survivor.z]],exit:[layouts[i].exit.x,layouts[i].exit.z]}));
 export function createStageScenery(scene,obstacles=[],blockers=[]){
- const root=new T.Group();scene.add(root);let layout;const collisionObstacles=[],collisionMeshes=[],flames=[];
+ const root=new T.Group();scene.add(root);const streetProps=createStreetProps(scene);let layout;const collisionObstacles=[],collisionMeshes=[],flames=[];
  function mesh(w,h,d,color,x,y,z,basic=false){const m=new T.Mesh(new T.BoxGeometry(w,h,d),basic?new T.MeshBasicMaterial({color}):new T.MeshStandardMaterial({color,roughness:.94}));m.position.set(x,y,z);root.add(m);return m}
  function sign(text,x,y,z,vertical,color){if(typeof document==='undefined')return;const canvas=document.createElement('canvas');canvas.width=512;canvas.height=192;const c=canvas.getContext('2d');if(!c)return;c.fillStyle='#192633';c.fillRect(0,0,512,192);c.strokeStyle=color;c.lineWidth=8;c.strokeRect(8,8,496,176);c.fillStyle=color;c.font='bold 58px sans-serif';c.textAlign='center';c.fillText(text,256,120);const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;const m=new T.Mesh(new T.PlaneGeometry(3.4,1.2),new T.MeshBasicMaterial({map:texture,side:T.DoubleSide}));m.position.set(x,y,z);if(vertical)m.rotation.y=Math.PI/2;root.add(m)}
  function solid(w,h,d,color,x,z){const m=mesh(w,h,d,color,x,h/2,z),o={x,z,w,d};obstacles.push(o);collisionObstacles.push(o);blockers.push(m);collisionMeshes.push(m)}
- function clear(){for(const o of collisionObstacles){const i=obstacles.indexOf(o);if(i>=0)obstacles.splice(i,1)}for(const o of collisionMeshes){const i=blockers.indexOf(o);if(i>=0)blockers.splice(i,1)}collisionObstacles.length=0;collisionMeshes.length=0;for(const m of [...root.children]){root.remove(m);m.geometry?.dispose();m.material?.map?.dispose();m.material?.dispose()}flames.length=0}
+ function clear(){streetProps.clear();for(const o of collisionObstacles){const i=obstacles.indexOf(o);if(i>=0)obstacles.splice(i,1)}for(const o of collisionMeshes){const i=blockers.indexOf(o);if(i>=0)blockers.splice(i,1)}collisionObstacles.length=0;collisionMeshes.length=0;for(const m of [...root.children]){root.remove(m);m.geometry?.dispose();m.material?.map?.dispose();m.material?.dispose()}flames.length=0}
  function set(index){clear();
   // Validate every section with the parked vehicle, barricade and wrecks before building.
   function usable(m){const wrecks=[];for(let i=0;i<3;i++){const c=m.cell((i*2+index)%5,2+i*4);wrecks.push({x:c.x+3,z:c.z+3,w:1.8,d:2.8})}const first=m.gates[0],parked={x:first.x,z:first.gatePoint.z-10,w:6.1,d:2.35},arrival={x:first.x,z:first.z,w:first.w,d:first.d},base=[...m.walls,...wrecks,{x:3,z:5,w:6,d:1.3}],limits={minX:-35,maxX:35,minZ:-203,maxZ:23};for(let i=0;i<3;i++){const obs=base.concat(i===0?m.gates:[arrival,parked,...m.gates.slice(i)]);if(i===0)obs.push({x:first.x,z:first.z+3.6,w:6.1,d:2.35});const nav=createNavigator(obs,300,1,.58,limits),start=i===0?m.start:i===1?{x:first.gatePoint.x,z:first.gatePoint.z-6.5}:m.gates[i-1].gatePoint,g=m.gates[i].gatePoint;if(!nav.findPath(start,g).length||!nav.findPath(g,m.items[i]).length)return false}return true}
@@ -30,14 +31,14 @@ export function createStageScenery(scene,obstacles=[],blockers=[]){
    }
   }
   // Damaged street furniture is kept against building faces, clear of the route.
-  for(const [i,o] of layout.walls.entries()){if(i%7!==0)continue;const horizontal=o.w>o.d,side=i%2?1:-1,x=o.x+(horizontal?0:side*(o.w/2+.35)),z=o.z+(horizontal?side*(o.d/2+.35):0);const machine=mesh(horizontal?1.15:.55,2,horizontal?.55:1.15,'#57636a',x,1,z);machine.rotation.y=0;mesh(horizontal?.85:.08,1.05,horizontal?.08:.85,'#222f38',x+(horizontal?0:side*.30),1.2,z+(horizontal?side*.30:0));const pole=mesh(.12,1.6,.12,'#697578',x+(horizontal?1.3:side*.25),.8,z+(horizontal?side*.25:1.3));pole.rotation.z=.35;const plate=mesh(.7,.38,.08,'#8a6f5c',pole.position.x+.25,1.52,pole.position.z);plate.rotation.z=.45}
+  for(const [i,o] of layout.walls.entries()){if(i%7!==0)continue;const horizontal=o.w>o.d,side=i%2?1:-1,x=o.x+(horizontal?0:side*(o.w/2+.35)),z=o.z+(horizontal?side*(o.d/2+.35):0);const machine=mesh(horizontal?1.15:.55,2,horizontal?.55:1.15,'#57636a',x,1,z);machine.rotation.y=0;mesh(horizontal?.85:.08,1.05,horizontal?.08:.85,'#222f38',x+(horizontal?0:side*.30),1.2,z+(horizontal?side*.30:0));}
   // Some key locations are inside damaged buildings, entered from the maze.
   for(const p of layout.items){mesh(13.8,.24,13.8,'#303942',p.x,4.5,p.z);for(const dx of [-3,3])mesh(1.4,.08,.35,'#eac78c',p.x+dx,4.32,p.z,true)}
   // Opening cover keeps the first wave hidden, without dividing the maze.
   solid(6,2.6,1.3,'#4c5059',3,5);mesh(6,.15,1.5,'#a18767',3,2.65,5);
   for(let i=0;i<14;i++){const c=layout.cell((i*3+index)%5,(i*5+index)%12);mesh(1.2,.08,2.8,'#7d7771',c.x,.06,c.z);mesh(.25,.03,1.3,'#b1a38b',c.x,.08,c.z)}
   for(let i=0;i<3;i++){const c=layout.cell((i*2+index)%5,2+i*4),x=c.x+3,z=c.z+3;solid(1.8,.75,2.8,'#38343a',x,z);mesh(1.5,.65,1.35,'#292d36',x,1,z-.25);for(const dx of [-.8,.8])for(const dz of [-.8,.8])mesh(.25,.55,.55,'#151b22',x+dx,.3,z+dz);for(let j=0;j<3;j++){const flame=new T.Mesh(new T.ConeGeometry(.25+j*.07,1+j*.2,7),new T.MeshBasicMaterial({color:j%2?'#ffbc54':'#ec6535'}));flame.position.set(x+(j-1)*.35,1.2,z+.7);root.add(flame);flames.push(flame)}for(let j=0;j<3;j++){const smoke=new T.Mesh(new T.SphereGeometry(.55+j*.18,8,6),new T.MeshStandardMaterial({color:'#3c3941',transparent:true,opacity:.3,depthWrite:false}));smoke.position.set(x,2+j*.7,z+.7);root.add(smoke)}}
-  batchStaticMeshes(root,{exclude:flames});
+  batchStaticMeshes(root,{exclude:flames});streetProps.set(layout,index);
  }
  function update(t){for(let i=0;i<flames.length;i++)flames[i].scale.y=.8+Math.sin(t*11+i)*.22}
  return{set,update,get layout(){return layout}};
