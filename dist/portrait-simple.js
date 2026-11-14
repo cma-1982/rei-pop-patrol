@@ -20,7 +20,8 @@ export function createPortrait(canvas,label){
   else if(active==='melee'){sheet=activeWeapon==='kick'?kickSheet:activeWeapon==='rod'?rodSheet:meleeSheet;row=activeWeapon==='kick'||activeWeapon==='rod'?0:({chainsaw:0,drill:1,hammer:2,circular:3}[activeWeapon]??2);col=Math.min(3,Math.floor((clock-started)/(MELEE_DURATION/4)))}
   else if(active==='hurt'){row=3;col=Math.min(3,Math.floor((clock-started)/.16))}
   else if(active==='heal'){sheet=healSheet;col=Math.min(3,Math.floor((clock-started)/(duration.heal/4)))}
-  else if(['reload','heal','rescue','missile','lost','won'].includes(active)){sheet=extra;const frame={reload:5,heal:8,rescue:10,missile:9,lost:11,won:10}[active];col=frame%4;row=Math.floor(frame/4)}
+  else if(active==='rescue'||active==='won'||active==='missile'){sheet=bust;row=1;col=active==='missile'?1:0}
+  else if(['reload','heal','lost'].includes(active)){sheet=extra;const frame={reload:5,heal:8,rescue:10,missile:9,lost:11,won:10}[active];col=frame%4;row=Math.floor(frame/4)}
   else{const cycle=Math.floor(clock*(active==='walk'?10:4))%16;col=cycle<12?0:cycle-12}
   if(!sheet?.complete||!sheet.naturalWidth){c.clearRect(0,0,128,128);return}
   const w=sheet.naturalWidth/4,h=sheet.naturalHeight/(sheet===extra?3:sheet===kickSheet||sheet===rodSheet||sheet===healSheet?1:4);c.clearRect(0,0,128,128);

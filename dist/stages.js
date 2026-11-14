@@ -1,5 +1,6 @@
 import {batchStaticMeshes} from './static-batch.js';
 import {makeMaze} from './maze-layout.js';
+import {createNavigator} from './navigation.js';
 import * as T from './vendor/three.module.js';
 const layouts=[0,1,2].map(makeMaze);
 export const STAGES=[
@@ -13,7 +14,11 @@ export function createStageScenery(scene,obstacles=[],blockers=[]){
  function sign(text,x,y,z,vertical,color){if(typeof document==='undefined')return;const canvas=document.createElement('canvas');canvas.width=512;canvas.height=192;const c=canvas.getContext('2d');if(!c)return;c.fillStyle='#192633';c.fillRect(0,0,512,192);c.strokeStyle=color;c.lineWidth=8;c.strokeRect(8,8,496,176);c.fillStyle=color;c.font='bold 58px sans-serif';c.textAlign='center';c.fillText(text,256,120);const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;const m=new T.Mesh(new T.PlaneGeometry(3.4,1.2),new T.MeshBasicMaterial({map:texture,side:T.DoubleSide}));m.position.set(x,y,z);if(vertical)m.rotation.y=Math.PI/2;root.add(m)}
  function solid(w,h,d,color,x,z){const m=mesh(w,h,d,color,x,h/2,z),o={x,z,w,d};obstacles.push(o);collisionObstacles.push(o);blockers.push(m);collisionMeshes.push(m)}
  function clear(){for(const o of collisionObstacles){const i=obstacles.indexOf(o);if(i>=0)obstacles.splice(i,1)}for(const o of collisionMeshes){const i=blockers.indexOf(o);if(i>=0)blockers.splice(i,1)}collisionObstacles.length=0;collisionMeshes.length=0;for(const m of [...root.children]){root.remove(m);m.geometry?.dispose();m.material?.map?.dispose();m.material?.dispose()}flames.length=0}
- function set(index){clear();layout=makeMaze(index,Math.floor(Math.random()*4294967295));const cfg=STAGES[index];cfg.radio=[layout.survivor.x,layout.survivor.z];cfg.survivors=[[layout.survivor.x,layout.survivor.z]];cfg.exit=[layout.exit.x,layout.exit.z];scene.background.set(cfg.fog);scene.fog.color.set(cfg.fog);
+ function set(index){clear();
+  // Validate every section with the parked vehicle, barricade and wrecks before building.
+  function usable(m){const wrecks=[];for(let i=0;i<3;i++){const c=m.cell((i*2+index)%5,2+i*4);wrecks.push({x:c.x+3,z:c.z+3,w:1.8,d:2.8})}const first=m.gates[0],parked={x:first.x,z:first.gatePoint.z-10,w:6.1,d:2.35},arrival={x:first.x,z:first.z,w:first.w,d:first.d},base=[...m.walls,...wrecks,{x:3,z:5,w:6,d:1.3}],limits={minX:-35,maxX:35,minZ:-203,maxZ:23};for(let i=0;i<3;i++){const obs=base.concat(i===0?m.gates:[arrival,parked,...m.gates.slice(i)]);if(i===0)obs.push({x:first.x,z:first.z+3.6,w:6.1,d:2.35});const nav=createNavigator(obs,300,1,.58,limits),start=i===0?m.start:i===1?{x:first.gatePoint.x,z:first.gatePoint.z-6.5}:m.gates[i-1].gatePoint,g=m.gates[i].gatePoint;if(!nav.findPath(start,g).length||!nav.findPath(g,m.items[i]).length)return false}return true}
+  for(let tries=0;tries<24;tries++){layout=makeMaze(index,Math.floor(Math.random()*4294967295));if(usable(layout))break}
+  if(!usable(layout)){layout=makeMaze(index,Math.floor(Math.random()*4294967295));for(const wall of layout.walls){if(wall.w>wall.d)wall.d=Math.min(wall.d,6.4);else wall.w=Math.min(wall.w,6.4)}}const cfg=STAGES[index];cfg.radio=[layout.survivor.x,layout.survivor.z];cfg.survivors=[[layout.survivor.x,layout.survivor.z]];cfg.exit=[layout.exit.x,layout.exit.z];scene.background.set(cfg.fog);scene.fog.color.set(cfg.fog);
   mesh(72,.2,216,'#435966',0,-.12,-95);mesh(70,.025,214,'#344a54',0,.005,-95);
   const names=index===0?['ARCADE','RECORDS','NIGHT MART','SHIBUYA']:index===1?['WEST EXIT','CINEMA','HOTEL','TOWER 02']:['ASAKUSA','TEA','RAMEN','MARKET'];
   for(const [i,o] of layout.walls.entries()){
