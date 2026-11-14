@@ -28,7 +28,7 @@ export function createPortrait(canvas,label){
   const w=sheet.naturalWidth/4,h=sheet.naturalHeight/(sheet===extra?3:sheet===kickSheet||sheet===rodSheet||sheet===healSheet||sheet===jumpSheet?1:4);c.clearRect(0,0,128,128);
   // A small body sway follows movement without interrupting the current action.
   const moving=v.moving&&!(v.jump>.03),phase=clock*(v.running?13:8),dx=moving?Math.round(Math.sin(phase)*(v.running?3:1.5)):0,dy=moving?Math.round(Math.abs(Math.sin(phase))*(v.running?4:2)):0;
-  if(sheet===jumpSheet)c.drawImage(sheet,col*w,0,w,h,10,-12,108,144);
+  if(sheet===jumpSheet)c.drawImage(sheet,col*w,0,w,h,7.2,[-6,-4,-4,-3.5][col],108,144);
   else if(sheet===rodSheet||sheet===healSheet)c.drawImage(sheet,col*w,row*h,w,h,dx,-21.3+dy,128,170.6);
   else if(sheet===kickSheet)c.drawImage(sheet,col*w,row*h,w,h,dx,dy,128,170.6);
   else if(sheet!==extra)c.drawImage(sheet,col*w,row*h,w,h,dx,dy,128,128);
