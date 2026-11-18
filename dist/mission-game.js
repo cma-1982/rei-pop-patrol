@@ -108,13 +108,30 @@ function spawnEnemy(x,z,type='walker'){
 function hiddenFromPlayer(p,extra=null){const from=player.position.clone().add(new T.Vector3(0,1.6+groundY,0));return [.7,1.65].every(y=>{const v=p.clone().add(new T.Vector3(0,y,0)).sub(from),len=v.length(),ray=new T.Raycaster(from,v.normalize(),0,Math.max(0,len-.25));return ray.intersectObjects(extra?[...worldBlockers,extra]:worldBlockers,true).length>0})}
 // Each entrance is temporary and owns its scenery; ending or killing the
 // actor removes every piece and blocker without changing the permanent maze.
-function startEnemyEntry(e,kind){e.entryKind=kind;if(kind==='crawl'){e.initialCrawler=true;e.speed*=.55;e.crawl=1;e.g.rotation.x=-1.28;e.g.userData.head.rotation.x=1.28;e.g.position.y=.18;return}const root=new T.Group();scene.add(root);const origin=e.g.position.clone(),towards=player.position.clone().sub(origin).setY(0).normalize();if(towards.lengthSq()<.01)towards.set(0,0,1);let panel=null,lid=null;
+function startEnemyEntry(e,kind,hole=null){
+ e.entryKind=kind;
+ if(kind==='manhole'){
+  hole.occupied=true;
+  const origin=hole.origin;
+  e.g.position.copy(origin).setY(-2.1);
+  e.g.visible=false;
+  const cleanup=()=>{hole.occupied=false;e.g.userData.cleanupEntry=null};
+  e.g.userData.cleanupEntry=cleanup;
+  e.entry={kind,hole,time:0,duration:1.8,origin,cleanup};
+  return;
+ }
+ if(kind==='crawl'){e.initialCrawler=true;e.speed*=.55;e.crawl=1;e.g.rotation.x=-1.28;e.g.userData.head.rotation.x=1.28;e.g.position.y=.18;return}const root=new T.Group();scene.add(root);const origin=e.g.position.clone(),towards=player.position.clone().sub(origin).setY(0).normalize();if(towards.lengthSq()<.01)towards.set(0,0,1);let panel=null;
  if(kind==='wall'){root.position.copy(origin).addScaledVector(towards,.7);root.rotation.y=Math.atan2(towards.x,towards.z);panel=box(root,2.2,2.45,.25,'#625e61',0,1.22,0);for(let row=0;row<3;row++)for(let col=0;col<3;col++)box(root,.62,.07,.03,'#aaa18e',-.7+col*.7,.48+row*.65,.14);worldBlockers.push(panel);e.g.visible=false}
- if(kind==='manhole'){root.position.copy(origin);const rim=cyl(root,.75,.75,.1,'#809193',0,.035,0);lid=cyl(root,.61,.61,.12,'#444f58',0,.12,0);for(let k=-1;k<=1;k++)box(root,.9,.03,.04,'#9ba59b',0,.19,k*.18);e.g.position.y=-2.1}
  if(kind==='roof')e.g.position.y=5;
- let cleaned=false;const removeRoot=()=>{if(cleaned)return;cleaned=true;if(panel){const i=worldBlockers.indexOf(panel);if(i>=0)worldBlockers.splice(i,1);panel=null}root.removeFromParent();root.traverse(m=>{if(m.geometry)m.geometry.dispose()});e.g.userData.cleanupEntry=null};e.g.userData.cleanupEntry=removeRoot;e.entry={kind,time:0,duration:kind==='wall'?1.05:kind==='manhole'?1.8:1.15,root,lid,origin,towards,broken:false,cleanup:removeRoot};
+ let cleaned=false;const removeRoot=()=>{if(cleaned)return;cleaned=true;if(panel){const i=worldBlockers.indexOf(panel);if(i>=0)worldBlockers.splice(i,1);panel=null}root.removeFromParent();root.traverse(m=>{if(m.geometry)m.geometry.dispose()});e.g.userData.cleanupEntry=null};e.g.userData.cleanupEntry=removeRoot;e.entry={kind,time:0,duration:kind==='wall'?1.05:1.15,root,origin,towards,broken:false,cleanup:removeRoot};
 }
-function updateEnemyEntry(e,dt){const p=e.entry;if(!p)return false;if(p.delay>0){p.delay=Math.max(0,p.delay-dt);return true}p.time+=dt;const u=Math.min(1,p.time/p.duration);if(p.kind==='wall'){if(!p.broken&&p.time>=.42){p.broken=true;p.cleanup();e.g.visible=true;playEnemySound('wood_break',p.origin);burst(p.origin.clone().add(new T.Vector3(0,1,0)),'b5aa98',28)}if(p.broken){e.g.position.copy(p.origin).addScaledVector(p.towards,Math.min(.6,(p.time-.42)*1.2));nav.resolve(e.g.position,.46)}}else if(p.kind==='manhole'){e.g.position.y=-2.1*(1-u);if(p.lid){p.lid.position.x=u*.95;p.lid.rotation.z=u*.7}if(p.time-dt<=0)playEnemySound('metal_hit',p.origin)}else{e.g.position.y=5*(1-u)*(1-u);e.g.userData.arms.forEach((arm,i)=>arm.rotation.x=1.4+Math.sin(u*8+i)*.25)}if(u<1)return true;e.g.position.y=0;e.g.visible=true;p.cleanup();e.entry=null;e.cooldown=.6;if(p.kind==='roof'){playEnemySound('metal_hit',p.origin);burst(e.g.position.clone().add(new T.Vector3(0,.2,0)),'9c9b93',12)}return false}
+function updateEnemyEntry(e,dt){const p=e.entry;if(!p)return false;if(p.delay>0){p.delay=Math.max(0,p.delay-dt);return true}p.time+=dt;const u=Math.min(1,p.time/p.duration);if(p.kind==='wall'){if(!p.broken&&p.time>=.42){p.broken=true;p.cleanup();e.g.visible=true;playEnemySound('wood_break',p.origin);burst(p.origin.clone().add(new T.Vector3(0,1,0)),'b5aa98',28)}if(p.broken){e.g.position.copy(p.origin).addScaledVector(p.towards,Math.min(.6,(p.time-.42)*1.2));nav.resolve(e.g.position,.46)}}else if(p.kind==='manhole'){const {hole}=p;
+  if(!hole.used){hole.used=true;playEnemySound('metal_hit',p.origin)}
+  const opening=T.MathUtils.smoothstep(u,0,.42);
+  hole.lid.position.set(p.origin.x+opening*.96,.10+Math.sin(opening*Math.PI)*.24,p.origin.z);
+  hole.lid.rotation.z=Math.sin(opening*Math.PI)*.68;
+  e.g.visible=u>=.36;
+  e.g.position.y=-2.1*(1-T.MathUtils.smoothstep(u,.36,1))}else{e.g.position.y=5*(1-u)*(1-u);e.g.userData.arms.forEach((arm,i)=>arm.rotation.x=1.4+Math.sin(u*8+i)*.25)}if(u<1)return true;e.g.position.y=0;e.g.visible=true;p.cleanup();e.entry=null;e.cooldown=.6;if(p.kind==='roof'){playEnemySound('metal_hit',p.origin);burst(e.g.position.clone().add(new T.Vector3(0,.2,0)),'9c9b93',12)}return false}
 function spawnGroup(count, roster=STREET_WAVES[Math.floor(entrySerial/5)%STREET_WAVES.length]){
  scene.updateMatrixWorld(true);const points=[];for(const dz of [-30,-22,-16,-10,10,16,22,30])for(const dx of [-30,-24,-18,-12,-6,0,6,12,18,24,30]){const p=new T.Vector3(player.position.x+dx,0,Math.max(-198,Math.min(17,player.position.z+dz)));nav.resolve(p,.55);const distance=p.distanceTo(player.position);if(distance<9||enemies.some(e=>e.g.position.distanceTo(p)<1.4))continue;const hidden=hiddenFromPlayer(p);if(hidden||(distance>12&&distance<25&&nav.lineClear(p,player.position,0)))points.push({p,hidden})}
  let spawned=0;while(spawned<count&&points.length&&enemies.length<28+stageIndex*4){
@@ -123,7 +140,19 @@ function spawnGroup(count, roster=STREET_WAVES[Math.floor(entrySerial/5)%STREET_
   const preferred=points.filter(({p})=>type==='spitter'?p.distanceTo(player.position)>=15:type==='heavy'||type==='charger'?p.distanceTo(player.position)<15:true);
   const pool=preferred.length?preferred:points;
   const slot=pool[Math.floor(Math.random()*pool.length)];
-  const {p,hidden}=slot;points.splice(points.indexOf(slot),1);if(enemies.some(e=>e.g.position.distanceTo(p)<1.4)||!nav.findPath(p,player.position).length)continue;let kind=['wall','manhole','roof','crawl','normal'][entrySerial++%5];if(!hidden&&(kind==='normal'||kind==='crawl'))kind='manhole';if(kind==='roof'&&!obstacles.some(o=>{const dx=Math.max(0,Math.abs(p.x-o.x)-o.w/2),dz=Math.max(0,Math.abs(p.z-o.z)-o.d/2);return o.w>3&&o.d>3&&Math.hypot(dx,dz)<3.2}))kind='manhole';const e=spawnEnemy(p.x,p.z,type);if(kind!=='normal'){startEnemyEntry(e,kind);if(e.entry)e.entry.delay=.3+spawned*.4}spawned++}
+  const {p,hidden}=slot;points.splice(points.indexOf(slot),1);if(enemies.some(e=>e.g.position.distanceTo(p)<1.4)||!nav.findPath(p,player.position).length)continue;let kind=['wall','manhole','roof','crawl','normal'][entrySerial++%5];if(!hidden&&(kind==='normal'||kind==='crawl'))kind='manhole';if(kind==='roof'&&!obstacles.some(o=>{const dx=Math.max(0,Math.abs(p.x-o.x)-o.w/2),dz=Math.max(0,Math.abs(p.z-o.z)-o.d/2);return o.w>3&&o.d>3&&Math.hypot(dx,dz)<3.2}))kind='manhole';let spawn=p,hole=null;
+  if(kind==='manhole'){
+   hole=[...scenery.manholes].sort((a,b)=>a.origin.distanceToSquared(p)-b.origin.distanceToSquared(p)).find(h=>{
+    const distance=h.origin.distanceTo(player.position);
+    return !h.occupied&&!h.used&&distance>=9&&distance<=34
+     &&!enemies.some(e=>e.g.position.distanceToSquared(h.origin)<2.25)
+     &&nav.resolve(h.origin.clone(),.55).distanceToSquared(h.origin)<.015
+     &&nav.findPath(h.origin,player.position).length;
+   });
+   if(hole)spawn=hole.origin;
+   else kind=hidden?'normal':'wall';
+  }
+  const e=spawnEnemy(spawn.x,spawn.z,type);if(kind!=='normal'){startEnemyEntry(e,kind,hole);if(e.entry)e.entry.delay=.3+spawned*.4}spawned++}
 }
 function spawnSurvivors(){const first=STAGES[stageIndex].survivors[0],locations=[new T.Vector3(first[0],0,first[1]),scenery.layout.cell((stageIndex+2)%5,5),scenery.layout.cell((stageIndex+4)%5,9)];for(let i=0;i<locations.length;i++){const g=body(i===1?'#e8c7a8':'#ffe2bd',i===1?'#88a8af':i===2?'#c7909a':'#e4c393',true);g.position.copy(locations[i]).setY(0);nav.resolve(g.position,.4);const marker=ring(g.position,'#b7f7dc',1.15),s={g,hp:100,rescued:false,evacuated:false,failed:false,started:false,leaveIn:0,path:[],repath:0,marker,name:'生存者'+(i+1),hurt:0,phase:i,fleeTimer:0,fleeGoal:null,origin:g.position.clone()};survivors.push(s);actorPool.add(g);for(const [dx,dz] of [[-2.3,-1.9],[2.3,-1.9],[0,2.4]]){const pos=nav.resolve(g.position.clone().add(new T.Vector3(dx,0,dz)),.5),e=spawnEnemy(pos.x,pos.z,'walker');e.ambush=true;e.encounterAttacker=true;e.encounterSurvivor=s;e.damage=6;e.cooldown=1.4}}}
 function dropWeapon(point,guaranteed=false,dropHeight=0){const id=rollGun()||(guaranteed?['rifle','shotgun','heavy'][Math.floor(Math.random()*3)]:null);if(!id)return;const spec=GUNS[id],g=new T.Group();const model=new T.Group();model.position.y=.85;g.add(model);box(model,.42,.25,.7,'#778595',0,0,0);box(model,.38,.08,.45,'#e7a05a',0,.15,.08);box(model,.14,.28,.15,'#495868',0,-.23,.22);function barrel(x,y,z,length,r){const m=new T.Mesh(new T.CylinderGeometry(r,r,length,10),new T.MeshStandardMaterial({color:'#596b7d'}));m.rotation.x=Math.PI/2;m.position.set(x,y,z);m.userData.ownMaterial=true;model.add(m)}if(id==='rifle'){for(let i=0;i<3;i++){const a=i*Math.PI*2/3;barrel(Math.cos(a)*.11,Math.sin(a)*.11,-.52,.65,.045)}box(model,.4,.06,.1,spec.color,0,0,-.5)}else if(id==='shotgun'){barrel(0,0,-.58,.8,.09);box(model,.27,.18,.32,'#7e5c46',0,-.04,-.43);box(model,.32,.05,.1,spec.color,0,.09,-.7)}else{barrel(0,0,-.8,1.25,.075);box(model,.25,.22,.18,'#3c4755',0,0,-1.43);box(model,.15,.14,.35,'#3a4655',.17,.18,-.15);box(model,.11,.06,.2,spec.color,.17,.24,-.15)}const halo=new T.Mesh(new T.RingGeometry(.5,.65,24),new T.MeshBasicMaterial({color:spec.color,transparent:true,opacity:.7,depthWrite:false,side:T.DoubleSide}));halo.rotation.x=-Math.PI/2;halo.position.y=.04;halo.userData.ownMaterial=true;g.add(halo);g.position.copy(point).setY(dropHeight);scene.add(g);gunDrops.push({g,id,life:60,fallVelocity:0});notify(spec.label+'が出現。近づくと装備します。');return id}
@@ -214,14 +243,20 @@ function explodeMissile(point){
 function performMelee(){const forward=new T.Vector3(0,0,-1).applyAxisAngle(up,yaw),origin=player.position.clone().add(new T.Vector3(0,1.1,0));if(meleeWeapon.id==='rod')audio.play('hammer_impact');
  const kick=meleeWeapon.id==='kick';
  const kickDamage=meleeWeapon.dash?18:9;
- let aimedHit=null;
- if(kick){
-  const kickOrigin=player.position.clone().setY(groundY+1.1);
-  const kickDirection=forward.clone().multiplyScalar(Math.cos(pitch)).setY(-Math.sin(pitch));
-  aimedHit=traceProjectile(kickOrigin,kickDirection,4.2,{owner:'player'});
- }
- for(const e of [...enemies]){const d=e.g.position.clone().sub(player.position);d.y=0;const distance=d.length();if(distance>4.2)continue;d.normalize();if(distance>.2&&d.dot(forward)<0)continue;const sight=new T.Raycaster(origin,d,0,Math.max(0,distance-.4));const headKick=aimedHit?.enemy===e&&aimedHit.head;
-  if(headKick)damageEnemy(e,kickDamage*2,d,true,'melee',aimedHit.point);
+ const kickHeight=groundY+1.1;
+ for(const e of [...enemies]){const d=e.g.position.clone().sub(player.position);d.y=0;const distance=d.length();if(distance>4.2)continue;d.normalize();if(distance>.2&&d.dot(forward)<0)continue;const sight=new T.Raycaster(origin,d,0,Math.max(0,distance-.4));let headImpact=null;
+  if(kick&&e.g.visible&&e.g.userData.head?.visible){
+   e.g.updateWorldMatrix(true,false);
+   const head=e.g.localToWorld(new T.Vector3(0,1.84,0));
+   const scale=e.g.getWorldScale(new T.Vector3());
+   if(Math.abs(head.y-kickHeight)<.46*scale.y){
+    const start=player.position.clone().setY(kickHeight);
+    const delta=head.clone().sub(start);
+    // The kick sweeps in front of Rei; the head only needs to cross that height.
+    if(delta.length()<=4.5&&!new T.Raycaster(start,delta.clone().normalize(),0,Math.max(0,delta.length()-.25)).intersectObjects(worldBlockers).length)headImpact=head;
+   }
+  }
+  if(headImpact)damageEnemy(e,kickDamage*2,d,true,'melee',headImpact);
   else if(!sight.intersectObjects(worldBlockers).length)damageEnemy(e,kick?kickDamage:6,d,false,'melee',null,Object.keys(e.limbs).find(key=>!e.limbs[key].broken))}
  for(const p of [...props.items]){const d=p.g.position.clone().sub(player.position);d.y=0;const distance=d.length();if(distance>4.2||distance>.2&&d.normalize().dot(forward)<0)continue;const center=p.g.position.clone().add(new T.Vector3(0,p.h*.6,0)),v=center.clone().sub(origin),r=new T.Raycaster(origin,v.clone().normalize(),0,v.length()+.1),hit=r.intersectObjects(worldBlockers)[0];if(hit?.object.userData.destructible===p)props.damage(p,meleeWeapon.id==='kick'&&meleeWeapon.dash?12:6)}
 }
