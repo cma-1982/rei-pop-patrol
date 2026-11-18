@@ -38,8 +38,8 @@ const fs=require('fs'),path=require('path'),vm=require('vm'),assert=require('ass
  {global.Image=class{constructor(){this.complete=true;this.naturalWidth=400;this.naturalHeight=100}};const portrait=createPortrait(el('portrait-fire-test'),el('portrait-fire-label')),v={t:0,mode:'playing',airborne:false,thrust:0,shot:.3};portrait.update(v);assert.equal(portrait.animation,'shot');v.t=.1;v.airborne=true;v.thrust=.2;portrait.update(v);assert.equal(portrait.animation,'shot','existing action is not interrupted');v.t=.25;v.thrust=0;v.shot=0;portrait.update(v);v.t=.4;portrait.update(v);assert.equal(portrait.animation,'jump','ignition is queued until the action ends');v.t=.5;portrait.update(v);assert.equal(portrait.frame,2,'queued jump still displays blue jets');v.t=.58;portrait.update(v);assert.equal(portrait.frame,3,'blue jets have enough time to be visible');delete global.Image;}
  // Missile portrait raises both arms and cycles between launch frames.
  {global.Image=class{constructor(){this.complete=true;this.naturalWidth=400;this.naturalHeight=100}};const p=createPortrait(el('portrait-missile-test'),el('portrait-missile-label')),v={t:0,mode:'playing',event:'missile'};p.update(v);assert.equal(p.animation,'missile');assert.equal(p.frame,0);v.t=.2;p.update(v);assert.equal(p.frame,1);v.t=.4;p.update(v);assert.equal(p.frame,2);v.t=.52;p.update(v);assert.equal(p.frame,3);delete global.Image;}
- // Both locked impacts and nearby explosions receive the same 1.5x damage.
- {t.begin();t.clear();t.setView(0,18);const target=t.spawnEnemy(0,12,'heavy');target.hp=10000;context.hitValues=[];vm.runInContext("globalThis.realDamage=damageEnemy;globalThis.realExplosion=explodeMissile;damageEnemy=(e,n)=>hitValues.push(n);explodeMissile=()=>{};missileCharge=100",context);t.launchMissile();vm.runInContext('updateProjectiles(3)',context);assert.equal(context.hitValues.length,5);assert(context.hitValues.every(n=>n===12),'locked missile damage is 8 times 1.5');vm.runInContext('explodeMissile=realExplosion;hitValues.length=0',context);t.explodeMissile(target.g.position.clone().add(new real.Vector3(0,1,0)));assert.equal(context.hitValues[0],12,'close explosion damage is 8 times 1.5');vm.runInContext('damageEnemy=realDamage',context);}
+ // Direct hits and nearby explosions use the same boosted missile multiplier.
+ {t.begin();t.clear();t.setView(0,18);const target=t.spawnEnemy(0,12,'heavy');target.hp=10000;context.hitValues=[];vm.runInContext("globalThis.realDamage=damageEnemy;globalThis.realExplosion=explodeMissile;damageEnemy=(e,n)=>hitValues.push(n);explodeMissile=()=>{};missileCharge=100",context);t.launchMissile();vm.runInContext('updateProjectiles(3)',context);assert.equal(context.hitValues.length,5);assert(context.hitValues.every(n=>Math.abs(n-19.2)<1e-9),'locked missile damage is 8 times 2.4');vm.runInContext('explodeMissile=realExplosion;hitValues.length=0',context);t.explodeMissile(target.g.position.clone().add(new real.Vector3(0,1,0)));assert(Math.abs(context.hitValues[0]-19.2)<1e-9,'close explosion damage is 8 times 2.4');vm.runInContext('damageEnemy=realDamage',context);}
  // Picking up a key triggers one mixed wave, with a break before ordinary reinforcements.
  {t.begin();t.clear();vm.runInContext("stage='extract';waveTimer=.01;for(const s of survivors)s.started=true",context);const checkpoint=vm.runInContext('exploration.checkpoints[0]',context);t.player.position.copy(checkpoint.itemPoint);t.step(.04);assert(checkpoint.collected);const types=Array.from(t.get().enemies,e=>e.type).sort();assert.deepEqual(types,['flanker','heavy','spitter','walker']);assert(vm.runInContext('waveTimer>9',context));}
  // A single crate supports a landing; a second crate blocks the same height.
@@ -60,6 +60,16 @@ const fs=require('fs'),path=require('path'),vm=require('vm'),assert=require('ass
  // Breaking boss limbs changes its attack options.
  {t.clear();t.startBoss();const boss=t.get().enemies.find(e=>e.boss);t.player.position.set(0,0,18);boss.g.position.set(0,0,14);boss.limbs.arm0.broken=true;boss.attackCycle=1;boss.cooldown=0;t.updateBoss(boss,.04);assert.equal(boss.attackKind,'charge','boss substitutes a charge after losing an arm');boss.limbs.leg0.broken=boss.limbs.leg1.broken=true;boss.windupLeft=0;boss.cooldown=0;boss.attackCycle=1;t.updateBoss(boss,.04);assert.equal(boss.attackKind,'volley','boss cannot charge without legs');t.updateBoss(boss,1.1);assert.equal(t.get().projectiles.length,3,'first volley fires');t.updateBoss(boss,.41);assert.equal(t.get().projectiles.length,7,'second volley follows during the recovery');}
  t.begin();
+ // A surviving kick target recovers only after the push and two seconds without acting.
+ {t.begin();t.clear();const boss=t.spawnEnemy(0,18,'heavy');boss.boss=true;boss.hp=200;boss.windupLeft=1;boss.followUpVolley=.3;
+  t.damageEnemy(boss,9,new real.Vector3(0,0,-1),false,'kick');
+  assert.equal(boss.windupLeft,0);assert.equal(boss.followUpVolley,0);assert.equal(boss.impulse.z,-11);
+  for(let i=0;i<70&&boss.impulse;i++)vm.runInContext('updateEnemies(.04)',context);
+  assert(!boss.impulse&&boss.g.position.z<16,'boss is pushed noticeably before stopping');
+  const rest=boss.g.position.clone();for(let i=0;i<25;i++)vm.runInContext('updateEnemies(.04)',context);
+  assert(boss.kickStunLeft>.8);assert(boss.g.position.equals(rest));
+  t.damageEnemy(boss,1,new real.Vector3(0,0,-1));for(let i=0;i<27;i++)vm.runInContext('updateEnemies(.04)',context);
+  assert.equal(boss.kickStunLeft,0,'stagger expires after roughly two seconds and cannot be cleared early by other hits');}
  // A boss knocked back during a windup keeps its warning under the moving boss.
  {t.clear();t.startBoss();const boss=t.get().enemies.find(e=>e.boss);boss.g.position.set(0,0,14);boss.warning.position.set(0,.06,14);boss.warning.visible=true;boss.attackKind='volley';boss.locked=t.player.position.clone();boss.windupLeft=1;t.damageEnemy(boss,2,new real.Vector3(1,0,0),false,'melee');t.step(.04);assert(boss.g.position.x>0,'melee launches boss');assert(Math.abs(boss.warning.position.x-boss.g.position.x)<1e-7&&Math.abs(boss.warning.position.z-boss.g.position.z)<1e-7,'warning follows airborne boss');assert(boss.warning.visible&&boss.windupLeft>0,'windup remains visible until recovery');}
  t.begin();
@@ -157,6 +167,7 @@ for(const id of ['arm','rifle','shotgun','heavy']){t.begin();t.clear();vm.runInC
  }
  console.log('PASS: forward street collision/navigation; reduced HP and mixed waves; head/body damage; strong melee knockback; random finite weapon drops/equip/reload/empty; all 3 stage rescue/defense/evacuation/boss/advance; boss volley/slam/charge; loss/retry/pause');
 })().catch(e=>{console.error(e);process.exit(1)});
+
 
 
 
