@@ -156,7 +156,7 @@ for(const id of ['arm','rifle','shotgun','heavy']){t.begin();t.clear();vm.runInC
   assert.equal(boss.hp,maxHp-18,'dodging creates an opening for a full-strength hit');
  }
  // If the player runs towards the warning, the boss still spawns at a safe distance.
- t.begin();t.clear();t.player.position.set(0,0,-78);vm.runInContext("stage='clear'",context);t.step(.04);const oldWarning=vm.runInContext('bossApproach.clone()',context);t.player.position.copy(oldWarning);t.step(.04);assert(vm.runInContext('bossApproach.distanceTo(player.position)>=7',context),'warning moves if player approaches');tick(2.6);const avoidingBoss=t.get().enemies.find(e=>e.boss);assert(avoidingBoss&&avoidingBoss.g.position.distanceTo(t.player.position)>=7,'boss avoids spawning on the player');
+ t.begin();t.clear();t.player.position.copy(t.exitPoint);vm.runInContext("exploration.unlockForRetry();stage='clear'",context);t.step(.04);const oldWarning=vm.runInContext('bossApproach.clone()',context);t.player.position.copy(oldWarning);t.step(.04);assert(vm.runInContext('bossApproach.distanceTo(player.position)>=7',context),'warning moves if player approaches');tick(2.6);const avoidingBoss=t.get().enemies.find(e=>e.boss);assert(avoidingBoss&&avoidingBoss.g.position.distanceTo(t.player.position)>=7,'boss avoids spawning on the player');
  // A boss defeated during a missile salvo cannot leave frozen projectiles in the cinematic.
  t.begin();t.clear();t.startBoss();vm.runInContext('missileCharge=100',context);t.launchMissile();assert.equal(t.get().projectiles.length,5);const finalBoss=t.get().enemies.find(e=>e.boss);t.damageEnemy(finalBoss,1000,new real.Vector3(0,0,-1),false,'missile');assert.equal(t.get().state,'boss_defeat');assert(t.get().projectiles.every(b=>!b.mesh.visible&&!b.marker.visible),'remaining missiles are hidden immediately');t.step(.04);assert.equal(t.get().projectiles.length,0,'missile meshes and markers are cleaned safely');
  // A real homing impact that defeats the boss ends the salvo without a second hit.
@@ -207,6 +207,66 @@ for(const id of ['arm','rifle','shotgun','heavy']){t.begin();t.clear();vm.runInC
   warp(1,'vehicle');assert.equal(t.get().state,'vehicle_intro','vehicle warp runs the approach');
   warp(2,'boss');assert.equal(t.get().state,'boss_cinematic');assert(t.get().enemies.some(e=>e.boss&&e.type==='bird'));
   els.get('openTestWarp').onclick();els.get('testExit').onclick();assert.equal(t.get().state,'intro');assert(els.get('openTestWarp').hidden,'test mode is cleared on exit');
+ }
+ // Ground leaps and rooftop strikes use fixed, dodgeable landing zones.
+ for(const level of [0,1]){
+  vm.runInContext("warpToTestLocation("+level+",'boss')",context);tick(3.84);
+  const boss=t.get().enemies.find(e=>e.boss);
+  const roofs=vm.runInContext('scenery.bossRoofs',context);
+  const openLanes=[];
+  for(const roof of roofs){
+   for(const z of [roof.point.z,roof.point.z-1.5,roof.point.z+1.5]){
+    const origin=new real.Vector3(t.exitPoint.x,0,z);
+    for(const dz of [-5.2,5.2]){
+     const target=origin.clone().add(new real.Vector3(0,0,dz));
+     if(t.nav.lineClear(origin,target,.8)&&t.nav.lineClear(origin,roof.point,.65,roof.obstacle)&&t.nav.lineClear(roof.point,target,.55,roof.obstacle))openLanes.push({origin,target});
+    }
+   }
+  }
+  assert(openLanes.length,'arena offers a clear approach and rooftop landing route');
+  const {origin,target}=openLanes[0];
+  const prime=()=>{
+   boss.g.position.copy(origin);
+   t.player.position.copy(target);
+   boss.attackCycle=level===0?1:0;
+   boss.cooldown=boss.windupLeft=0;boss.debrisCooldown=99;boss.summonTimer=10;
+   vm.runInContext('hurtTimer=0;groundY=0',context);
+  };
+  prime();boss.roofCooldown=99;t.updateBoss(boss,.04);
+  assert.equal(boss.leapAttack?.phase,'windup','regular AI selects the ground leap');
+  const groundLeap=boss.leapAttack;
+  assert(boss.warning.visible&&boss.warning.position.distanceTo(target)<.1,'ground leap marks the actual target');
+  t.player.position.copy(origin);
+  const hp=t.get().hp;
+  vm.runInContext('updateEnemies(.71);updateEnemies(.4)',context);
+  assert(boss.g.position.y>1.9,'boss visibly leaves the ground through the regular world update');
+  vm.runInContext('updateEnemies(.4)',context);
+  assert.equal(t.get().hp,hp,'ground leap is dodged outside the mark');
+  assert(!boss.leapAttack&&!boss.warning.visible&&boss.recovery>0,'landing opens a recovery window');
+
+  prime();boss.roofCooldown=0;t.updateBoss(boss,.04);
+  assert.equal(boss.leapAttack?.phase,'ascending','regular AI selects the rooftop');
+  const roofLeap=boss.leapAttack;
+  vm.runInContext('updateEnemies(.93)',context);
+  assert.equal(roofLeap.phase,'perched');
+  assert(boss.g.position.distanceTo(roofLeap.roof.point)<.01,'boss touches down on the actual roof surface');
+  assert(boss.warning.visible&&boss.warning.position.distanceTo(target)<.1,'roof strike marks the player on touchdown');
+  vm.runInContext('updateEnemies(.7)',context);
+  assert.equal(roofLeap.phase,'perched','roof windup gives the player time to react');
+  vm.runInContext('updateEnemies(.05)',context);
+  assert.equal(roofLeap.phase,'strike','boss spends less than one second on the roof');
+  const beforeStrike=t.get().hp;
+  vm.runInContext('updateEnemies(.91)',context);
+  assert(t.get().hp<beforeStrike,'remaining inside the rooftop landing zone deals damage');
+  assert(!boss.leapAttack&&boss.g.position.distanceTo(target)<.01,'boss finishes on the ground');
+
+  prime();boss.roofCooldown=0;t.updateBoss(boss,.04);
+  assert.equal(boss.leapAttack?.phase,'ascending','boss can use the attack again after the cooldown');
+  t.player.position.set(target.x,0,target.z+22);
+  t.updateBoss(boss,.93);
+  assert(boss.leapAttack.target.equals(origin),'boss uses the clear takeoff position if its target leaves reach');
+  t.updateBoss(boss,.73);t.updateBoss(boss,.91);
+  assert(!boss.leapAttack&&boss.g.position.distanceTo(origin)<.01,'the fallback still returns the boss to the ground');
  }
  // Both prop attacks use the arena's actual objects and leave time to dodge.
  for(const level of [0,2]){
