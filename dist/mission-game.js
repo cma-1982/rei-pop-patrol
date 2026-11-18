@@ -60,9 +60,9 @@ let interactionTarget=null;
 let waveTimer=12,toastTimer=0,interactProgress=0,isMoving=false,isRunning=false,portraitEvent='',portraitEventTimer=0,turn=0,reducedMotion=false,hudTimer=0;
 const hitFlashMaterial=new T.MeshBasicMaterial({color:'#fff0c9'});
 const STREET_WAVES = [
- ['walker','heavy','spitter','spider','bird','flanker','walker','runner','walker'],
- ['charger','spider','spitter','bird','flanker','walker','runner','walker'],
- ['heavy','bird','spitter','spider','runner','charger','walker','runner']
+ ['walker','heavy','spitter','district-creature','walker','flanker','walker','runner','walker'],
+ ['charger','district-creature','spitter','runner','flanker','walker','runner','walker'],
+ ['heavy','district-creature','spitter','walker','runner','charger','walker','runner']
 ];
 const KEY_COUNTERATTACK = ['heavy','spitter','flanker','walker'];
 const ENEMY_TYPES={spider:{hp:1.35,speed:2.7,damage:8,windup:.62,label:'SPIDER'},bird:{hp:1.25,speed:2.8,damage:8,windup:.73,label:'RAPTOR'},walker:{hp:2,speed:1.2,damage:12,windup:.85,color:'#b3ce91',shirt:'#c9a1c4',label:'WALKER'},runner:{hp:1.5,speed:2.35,damage:9,windup:.65,color:'#9bd2bd',shirt:'#eca26c',label:'RUNNER'},heavy:{hp:5,speed:.9,damage:20,windup:1.1,color:'#b4a2d5',shirt:'#7893ae',label:'HEAVY'},flanker:{hp:2,speed:1.95,damage:10,windup:.7,color:'#cfb2db',shirt:'#ad739e',label:'FLANKER'},spitter:{hp:2,speed:1.35,damage:8,windup:1.05,color:'#bee098',shirt:'#83a663',label:'SPITTER'},charger:{hp:3,speed:1.35,damage:17,windup:.95,color:'#d7ae94',shirt:'#ca7968',label:'CHARGER'}};
@@ -139,7 +139,8 @@ function updateEnemyEntry(e,dt){const p=e.entry;if(!p)return false;if(p.delay>0)
 function spawnGroup(count, roster=STREET_WAVES[Math.floor(entrySerial/5)%STREET_WAVES.length]){
  scene.updateMatrixWorld(true);const points=[];for(const dz of [-30,-22,-16,-10,10,16,22,30])for(const dx of [-30,-24,-18,-12,-6,0,6,12,18,24,30]){const p=new T.Vector3(player.position.x+dx,0,Math.max(-198,Math.min(17,player.position.z+dz)));nav.resolve(p,.55);const distance=p.distanceTo(player.position);if(distance<9||enemies.some(e=>e.g.position.distanceTo(p)<1.4))continue;const hidden=hiddenFromPlayer(p);if(hidden||(distance>12&&distance<25&&nav.lineClear(p,player.position,0)))points.push({p,hidden})}
  let spawned=0;while(spawned<count&&points.length&&enemies.length<28+stageIndex*4){
-  const type=roster[spawned%roster.length];
+  const slotType=roster[spawned%roster.length];
+  const type=slotType==='district-creature'?(STAGES[stageIndex].bossType||'runner'):slotType;
   // Put blocking enemies closer and give ranged enemies room behind them.
   const preferred=points.filter(({p})=>type==='spitter'?p.distanceTo(player.position)>=15:type==='heavy'||type==='charger'?p.distanceTo(player.position)<15:true);
   const pool=preferred.length?preferred:points;
