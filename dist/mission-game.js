@@ -207,9 +207,30 @@ function updateGrab(dt){grabImmunity=Math.max(0,grabImmunity-dt);if(!grabbedBy)r
 function throwFragment(root,dir,large=false,extraPush=0){const fragments=effects.filter(e=>e.fragment);if(fragments.length>=80){const old=fragments[0];disposeObject(old.m);effects.splice(effects.indexOf(old),1)}const m=cloneFragment(root);scene.add(m);m.updateMatrixWorld(true);const floorOffset=Math.max(.08,m.position.y-new T.Box3().setFromObject(m).min.y+.03);const v=dir.clone().multiplyScalar((large?6:4)+extraPush).add(new T.Vector3((Math.random()-.5)*4,3+Math.random()*3,(Math.random()-.5)*4));effects.push({m,fragment:true,floorOffset,v,life:2.5,maxLife:2.5,spin:new T.Vector3(Math.random()*6-3,Math.random()*6-3,Math.random()*6-3)});return m;}
 function severPart(e,part,amount,dir){if(!part)return;for(const entry of e.flashMeshes||[])entry.m.material=entry.material;if(damageLimb(e,part,amount,root=>throwFragment(root,dir))){playEnemySound('metal_hit',e.g.position);flashText(PART_LABELS[part]+' BREAK');if(grabbedBy===e)releaseGrab(false);if(part.startsWith('arm')&&!e.boss){e.windupLeft=0;e.warning.visible=false;e.cooldown=1}if(part.startsWith('leg')){e.path=[];e.repath=0}if(e.boss&&part.startsWith('arm')&&e.attackKind==='slam'){e.windupLeft=0;e.warning.visible=false;e.cooldown=1}return true}return false}
 function shatterEnemy(e,dir,extraPush=0){actorPool.remove(e.g);let first=null;for(const child of [...e.g.children]){if(!child.visible)continue;const part=throwFragment(child,dir,true,extraPush);if(!first)first=part}if(first)for(const popup of damagePopups)if(popup.life>0&&popup.follow===e.g){const point=popup.follow.position.clone().add(popup.offset);popup.follow=first;popup.offset=point.sub(first.position)}disposeObject(e.g);}
+const BOSS_MELEE_WINDOW=2.4,BOSS_COUNTER_WINDUP=.95,BOSS_COUNTER_RADIUS=4.65;
+function guardBossMelee(e){
+ const repeated=e.meleeRepeatLeft>0||e.meleeCounter>0;
+ e.meleeRepeatLeft=BOSS_MELEE_WINDOW;
+ if(!repeated)return false;
+ if(!(e.meleeCounter>0)&&!(e.counterRest>0)){
+  cancelBossPropAttack(e);
+  e.windupLeft=0;e.dashLeft=0;e.followUpVolley=0;e.creatureMove=null;
+  e.impulse=null;e.recovery=0;e.meleeCounter=BOSS_COUNTER_WINDUP;
+  e.g.rotation.z=0;
+  e.telegraph?.update(e,elapsed);
+  showBossCounterRing(e);
+  playEnemySound('warning',e.g.position);
+  notify('ボスが近接を防いだ。予告円の外へ。',3);
+ }
+ playEnemySound('metal_hit',e.g.position);
+ flashText('GUARDED');
+ updateHUD();
+ return true;
+}
 function damageEnemy(e,amount,dir,head=false,source='normal',impact=null,part=null){
  if(!enemies.includes(e))return;
  const kick=source==='kick',meleeHit=kick||source==='melee';
+ if(meleeHit&&e.boss&&guardBossMelee(e))return;
  showDamagePopup(amount,impact||e.g.position.clone().add(new T.Vector3(0,head?1.9:1.2,0)),head,meleeHit?e.g:null);const broken=part?severPart(e,part,amount,dir):false;const previousHp=e.hp;e.hp-=amount;
  if(e.boss&&stage==='boss'&&source!=='missile'){
   // A quarter of the boss's maximum HP fills the gauge with regular combat damage.
@@ -307,7 +328,9 @@ function moveEntity(e,target,speed,dt,stop=1){
 function punchWarningRadius(e){return (1.3+.9*T.MathUtils.clamp(e.crawl||0,0,1))*e.g.scale.x+.66*(e.boss?1.5:1)+.3}
 function enemyTarget(e){const s=e.encounterSurvivor;if(e.encounterAttacker&&encounterState==='active'&&s===activeSurvivor&&!s.evacuated)return{position:s.g.position,kind:'survivor',s};return{position:player.position,kind:'player'}}
 function updateEnemies(dt){
- for(const e of enemies){if(state!=='playing')break;if(e.entry&&updateEnemyEntry(e,dt))continue;e.staggerResistance=Math.max(0,(e.staggerResistance||0)-dt);if(e.ambush){const target=e.encounterSurvivor?.g.position;if(target)e.g.rotation.y=Math.atan2(-(target.x-e.g.position.x),-(target.z-e.g.position.z));e.g.userData.arms.forEach((a,i)=>a.rotation.x=1.05+Math.sin(elapsed*3+i*Math.PI+e.phase)*.12);continue}e.flashTime=Math.max(0,(e.flashTime||0)-dt);for(const entry of e.flashMeshes||[])entry.m.material=e.flashTime>0?hitFlashMaterial:entry.material;if(updateKnockback(e,dt,nav)){if(e.creatureMove){e.creatureMove=null;e.warning.visible=false;e.cooldown=.75}if(e.warning.visible){e.warning.position.set(e.g.position.x,.06,e.g.position.z);e.telegraph?.update(e,elapsed)}if(e.g.userData.head)e.g.userData.head.rotation.x=-e.g.rotation.x;continue}
+ for(const e of enemies){if(state!=='playing')break;if(e.entry&&updateEnemyEntry(e,dt))continue;
+  if(e.boss){e.meleeRepeatLeft=Math.max(0,(e.meleeRepeatLeft||0)-dt);e.counterRest=Math.max(0,(e.counterRest||0)-dt)}
+  e.staggerResistance=Math.max(0,(e.staggerResistance||0)-dt);if(e.ambush){const target=e.encounterSurvivor?.g.position;if(target)e.g.rotation.y=Math.atan2(-(target.x-e.g.position.x),-(target.z-e.g.position.z));e.g.userData.arms.forEach((a,i)=>a.rotation.x=1.05+Math.sin(elapsed*3+i*Math.PI+e.phase)*.12);continue}e.flashTime=Math.max(0,(e.flashTime||0)-dt);for(const entry of e.flashMeshes||[])entry.m.material=e.flashTime>0?hitFlashMaterial:entry.material;if(updateKnockback(e,dt,nav)){if(e.creatureMove){e.creatureMove=null;e.warning.visible=false;e.cooldown=.75}if(e.warning.visible){e.warning.position.set(e.g.position.x,.06,e.g.position.z);e.telegraph?.update(e,elapsed)}if(e.g.userData.head)e.g.userData.head.rotation.x=-e.g.rotation.x;continue}
   if(e.creature){if(e.boss)updateBoss(e,dt);else updateCreature(e,dt);continue}const crawling=!!(e.initialCrawler||e.limbs?.leg0?.broken||e.limbs?.leg1?.broken);e.crawl=T.MathUtils.lerp(e.crawl||0,crawling?1:0,1-Math.exp(-10*dt));e.g.rotation.x=-1.28*e.crawl;e.g.position.y=.18*e.crawl;if(e.g.userData.head)e.g.userData.head.rotation.x=-e.g.rotation.x;if(e.grabbing)continue;if(e.boss){updateBoss(e,dt);continue}e.cooldown=Math.max(0,e.cooldown-dt);e.stun=Math.max(0,e.stun-dt);e.warning.position.set(e.g.position.x,.05,e.g.position.z);e.chargeTelegraph?.update(e,elapsed);if(e.stun>0){const flinch=Math.sin(Math.PI*(1-Math.min(1,e.stun/.28)));e.g.rotation.z=Math.sin(elapsed*25)*.06;e.g.userData.arms.forEach((arm,i)=>{arm.rotation.x=(e.crawl>.5?2.5:1.05)+flinch*(i?-.18:.18);arm.position.y=1.42;arm.position.z=0});continue}e.g.rotation.z=0;
  if(e.chargeLeft>0){e.chargeLeft=Math.max(0,e.chargeLeft-dt);const before=e.g.position.clone();e.g.position.addScaledVector(e.chargeDir,7.5*legSpeed(e)*dt);nav.resolve(e.g.position,.5);if(e.g.position.distanceTo(before)<dt*3)e.chargeLeft=0;const target=enemyTarget(e);if(!e.chargeHit&&chargeContact(before,e.g.position,target.position,1.6,nav)){e.chargeHit=true;if(target.kind==='player')hurtPlayer(e.damage,'突進を受けました。予告後は横へ回避できます。',e.g.position);else hurtSurvivor(target.s,e.damage)}e.g.rotation.y=Math.atan2(-e.chargeDir.x,-e.chargeDir.z);continue}
  if(e.windupLeft>0&&e.attackMode==='punch'){e.warning.scale.setScalar(punchWarningRadius(e)/1.12);const t=e.attackTarget,center=t?.position.clone().add(new T.Vector3(0,(e.crawl>.5?.45:1.2)+(t.kind==='player'?groundY:0),0));e.warning.visible=true;if(updateZombiePunch(e,dt,center,()=>{if(!t||!nav.lineClear(e.g.position,t.position,0))return;if(t.kind==='player')hurtPlayer(e.damage,'ゾンビの拳が命中。振り出す前に距離を取ってください。',e.g.position);else hurtSurvivor(t.s,e.damage)})){e.warning.visible=false;e.cooldown=1.3}continue}
@@ -596,8 +619,50 @@ function updateFlyingDebris(dt){
   if(state!=='playing')break;
  }
 }
+function showBossCounterRing(e){
+ const {warning}=e;
+ warning.position.copy(e.g.position).setY(.07);
+ warning.scale.setScalar(BOSS_COUNTER_RADIUS/1.12);
+ warning.material.color.set('#ffc66d');
+ warning.material.opacity=.76+Math.sin(elapsed*24)*.18;
+ warning.visible=true;
+}
+function updateBossMeleeCounter(e,dt){
+ e.meleeCounter=Math.max(0,e.meleeCounter-dt);
+ const progress=1-e.meleeCounter/BOSS_COUNTER_WINDUP;
+ const pose=Math.sin(progress*Math.PI*.5);
+ if(e.creature){
+  poseCreature(e,elapsed,false,.25+pose*.75);
+  e.g.rotation.x=e.type==='bird'?.12-pose*.58:-pose*.4;
+ }else{
+  e.g.rotation.x=-pose*.25;
+  e.g.userData.arms.forEach((arm,i)=>{arm.rotation.x=1.15+pose*1.05;arm.rotation.z=(i?1:-1)*pose*.32});
+  e.visual?.update(elapsed,e.hp<e.maxHp*.5);
+ }
+ showBossCounterRing(e);
+ if(e.meleeCounter>0)return;
+ e.warning.visible=false;
+ e.warning.material.color.set('#ffad6d');
+ e.g.rotation.x=0;
+ if(!e.creature)e.g.userData.arms.forEach(arm=>{arm.rotation.x=1.05;arm.rotation.z=0});
+ e.counterRest=e.cooldown=e.recovery=1.15;
+ const {x,z}=e.g.position;
+ const center=new T.Vector3(x,.85,z);
+ playEnemySound('hammer_impact',center);
+ for(let i=0;i<8;i++){
+  const angle=i*Math.PI/4;
+  burst(center.clone().add(new T.Vector3(Math.cos(angle)*2.2,0,Math.sin(angle)*2.2)),'ffbf77',4);
+ }
+ const inReach=Math.hypot(player.position.x-x,player.position.z-z)<BOSS_COUNTER_RADIUS;
+ if(inReach&&nav.lineClear(e.g.position,player.position,0)){
+  hurtPlayer(e.damage,'ボスの反撃が命中。連打せず、予告円の外へ。',e.g.position);
+ }else{
+  e.meleeRepeatLeft=0;
+ }
+}
 function updateBoss(e,dt){
  e.debrisCooldown=Math.max(0,(e.debrisCooldown||0)-dt);
+ if(e.meleeCounter>0){updateBossMeleeCounter(e,dt);return}
  if(e.propAttack){updateBossPropAttack(e,dt);return}
  if(e.cooldown<=dt&&e.windupLeft<=0&&!e.creatureMove&&!(e.dashLeft>0)&&startBossDebrisAttack(e))return;
  if(e.creature){updateCreature(e,dt);return}
@@ -645,7 +710,7 @@ function updateHUD(){
  $('mapToggle').hidden=!exploration.enabled||!['playing','paused'].includes(state);if($('mapToggle').hidden)$('mapPanel').hidden=true;$('mapToggle').ariaExpanded=String(!$('mapPanel').hidden);$('mapTitle').textContent=STAGES[stageIndex].name.split(' / ')[0]+' / MAP';const mapX=x=>(x+35)/70*100,mapY=z=>(23-z)/226*100,layout=scenery.layout,street=document.querySelector?.('.map-street');if(street&&street.dataset.stage!==String(layout.variant)){const rects=layout.walls.map(o=>'<rect x="'+(o.x-o.w/2+35)+'" y="'+(23-o.z-o.d/2)+'" width="'+o.w+'" height="'+o.d+'"/>').join('');const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 70 226" preserveAspectRatio="none"><rect width="70" height="226" fill="#344b58"/><g fill="#a7b3ad">'+rects+'</g></svg>';street.style.backgroundImage='url("data:image/svg+xml,'+encodeURIComponent(svg)+'")';street.style.backgroundSize='100% 100%';street.dataset.stage=String(layout.variant)}$('mapPlayer').style.left=mapX(player.position.x)+'%';$('mapPlayer').style.top=mapY(player.position.z)+'%';$('mapPlayer').style.transform=`translate(-50%,-50%) rotate(${-yaw}rad)`;for(let i=0;i<20;i++)$('mapWall'+i).style.display='none';for(let i=0;i<3;i++){const c=exploration.checkpoints[i],gate=layout.gates[i],marker=$('mapGate'+i);marker.dataset.open=c?.open?'yes':'no';if(c)marker.style.setProperty?.('--gate-color',c.item.color);marker.style.left=mapX(gate.x-gate.w/2)+'%';marker.style.width=gate.w/70*100+'%';marker.style.top=mapY(gate.z)+'%';$('mapRoom'+i).style.display='none';$('mapShortcut'+i).style.display='none';for(let j=0;j<3;j++)$('mapInner'+i+'_'+j).style.display='none'}const current=exploration.checkpoints.find(c=>!c.open);$('mapFuse').hidden=!current||!current.seen||current.collected;if(current){$('mapFuse').style.color=current.item.color;$('mapFuse').style.top=mapY(current.itemPoint.z)+'%';$('mapFuse').style.left=mapX(current.itemPoint.x)+'%'}const opened=exploration.checkpoints.filter(c=>c.open).length;$('mapInfo').innerHTML=`▲ 現在地　鍵とゲートは同じ色<br>開放 ${opened}/3 · ◆ 目的アイテム / M：閉じる`;
  const survivor=survivors.filter(s=>s.g.visible&&!s.failed).sort((a,b)=>a.g.position.distanceTo(player.position)-b.g.position.distanceTo(player.position))[0],bubble=$('survivorBubble');bubble.hidden=true;if(survivor&&state==='playing'&&survivor.g.visible&&!survivor.failed){bubble.textContent=survivor.rescued?'THANK YOU!':'HELP!';bubble.dataset.state=survivor.rescued?'thanks':'help';const pos=survivor.g.position.clone().add(new T.Vector3(0,2.55,0)).project(camera);if(pos.z>-1&&pos.z<1&&Math.abs(pos.x)<.95&&Math.abs(pos.y)<.95&&player.position.distanceTo(survivor.g.position)<30&&nav.lineClear(player.position,survivor.g.position)){bubble.hidden=false;bubble.style.left=((pos.x+1)*50)+'%';bubble.style.top=((1-pos.y)*50)+'%'}}
  
- $('grabPrompt').hidden=!grabbedBy||state!=='playing';$('stageName').textContent=`STAGE ${stageIndex+1} · ${STAGES[stageIndex].name}`;const boss=enemies.find(e=>e.boss);$('bossHUD').hidden=!boss||state!=='playing';if(boss){$('bossName').textContent=STAGES[stageIndex].boss;$('bossAction').textContent=boss.propAttack?(boss.propAttack.phase==='approach'?'GRABBING':boss.propAttack.phase==='descending'?'DESCENDING':boss.type==='bird'?'DROP / 円の外へ':'THROW / 横へ回避'):boss.creatureMove?(boss.attackKind==='dive'?'DIVING':'POUNCING'):boss.dashLeft>0?'CHARGE':boss.windupLeft>0?({slam:'SLAM / 円の外へ',punch:'PUNCH / 拳から離れる',volley:'VOLLEY / 横へ回避',charge:'CHARGE / 進路の外へ',embers:'EMBER FALL / 光る円の外へ',pounce:'POUNCE / 円の外へ',dive:'DIVE / 円の外へ',venom:'VENOM / 横へ回避',summon:'SUMMON / 増援に警戒'}[boss.attackKind]+' · '+boss.windupLeft.toFixed(1)+'s'):boss.recovery?'RECOVERING / 攻撃の機会':'APPROACHING';$('bossParts').textContent=(boss.type==='bird'?'WINGS':boss.type==='spider'?'FORELEGS':'ARMS')+' '+usableArms(boss).length+'/2 · '+(boss.type==='spider'?'REAR LEGS':'LEGS')+' '+[0,1].filter(i=>!boss.limbs['leg'+i].broken).length+'/2';$('bossHealth').style.width=Math.max(0,boss.hp/boss.maxHp*100)+'%'}
+ $('grabPrompt').hidden=!grabbedBy||state!=='playing';$('stageName').textContent=`STAGE ${stageIndex+1} · ${STAGES[stageIndex].name}`;const boss=enemies.find(e=>e.boss);$('bossHUD').hidden=!boss||state!=='playing';if(boss){$('bossName').textContent=STAGES[stageIndex].boss;$('bossAction').textContent=boss.meleeCounter>0?'COUNTER / 円の外へ · '+boss.meleeCounter.toFixed(1)+'s':boss.propAttack?(boss.propAttack.phase==='approach'?'GRABBING':boss.propAttack.phase==='descending'?'DESCENDING':boss.type==='bird'?'DROP / 円の外へ':'THROW / 横へ回避'):boss.creatureMove?(boss.attackKind==='dive'?'DIVING':'POUNCING'):boss.dashLeft>0?'CHARGE':boss.windupLeft>0?({slam:'SLAM / 円の外へ',punch:'PUNCH / 拳から離れる',volley:'VOLLEY / 横へ回避',charge:'CHARGE / 進路の外へ',embers:'EMBER FALL / 光る円の外へ',pounce:'POUNCE / 円の外へ',dive:'DIVE / 円の外へ',venom:'VENOM / 横へ回避',summon:'SUMMON / 増援に警戒'}[boss.attackKind]+' · '+boss.windupLeft.toFixed(1)+'s'):boss.recovery?(boss.counterRest>0&&boss.meleeRepeatLeft>0?'GUARDED / 射撃の機会':'RECOVERING / 攻撃の機会'):'APPROACHING';$('bossParts').textContent=(boss.type==='bird'?'WINGS':boss.type==='spider'?'FORELEGS':'ARMS')+' '+usableArms(boss).length+'/2 · '+(boss.type==='spider'?'REAR LEGS':'LEGS')+' '+[0,1].filter(i=>!boss.limbs['leg'+i].broken).length+'/2';$('bossHealth').style.width=Math.max(0,boss.hp/boss.maxHp*100)+'%'}
  const directions=getThreatDirections(enemies,player.position,yaw);$('threatHUD').hidden=state!=='playing';
  for(let i=0;i<8;i++){const threat=directions[i],el=$('threat'+i);el.hidden=!threat;if(!threat)continue;const angle=i*Math.PI/4;el.style.left=(innerWidth/2+Math.sin(angle)*Math.min(innerWidth*.32,300))+'px';el.style.top=(innerHeight/2-Math.cos(angle)*Math.min(innerHeight*.29,210))+'px';el.dataset.urgent=threat.urgent?'yes':'no';$('threatArrow'+i).style.transform='rotate('+(i*45)+'deg)';$('threatText'+i).textContent=threat.label+' '+Math.ceil(threat.distance)+'m'+(threat.count>1?' ×'+threat.count:'');}
 
@@ -658,7 +723,7 @@ function updateHUD(){
  $('wave').textContent=stage==='boss'||stage==='boss_defeat'?'04 / BOSS':stage==='clear'||stage==='boss_intro'?'03 / ボス接近':stage==='rescue'?'02 / 救助':'01 / 進行';$('remaining').textContent=stage==='boss_defeat'?'大型反応 停止':stage==='boss'?'大型反応 '+Math.ceil(boss?.hp||0)+' HP':stage==='clear'?'残敵 '+enemies.length:stage==='boss_intro'?'大型反応接近':stage==='rescue'?'救助 残り '+Math.ceil(encounterTime)+'秒':'敵反応 '+enemies.filter(e=>!e.ambush).length;
  $('survivorList').textContent=encounterState==='active'?'生存者が襲撃中 · 残り '+Math.ceil(encounterTime)+'秒':encounterState==='saved'?rescued+'人 救助成功':encounterState==='failed'?'救助失敗':'生存者の反応を探知';
  $('status').textContent=grabbedBy?'GRABBED · E / MELEE':hp<30?'LOW POWER':hurtTimer>0?'DAMAGE DETECTED':'ALL SYSTEMS READY';$('meleeReady').textContent=meleeTimer>0?`MELEE ${meleeTimer.toFixed(1)}s`:'MELEE READY';$('avatarHealth').textContent=`HP ${Math.ceil(hp)}`;$('avatarRescue').textContent=`RESCUED ${rescued}`;
- const nearest=enemies.reduce((a,e)=>e.ambush?a:Math.min(a,e.g.position.distanceTo(player.position)),99),warning=enemies.some(e=>!e.ambush&&e.windupLeft>0&&e.g.position.distanceTo(player.position)<4);
+ const nearest=enemies.reduce((a,e)=>e.ambush?a:Math.min(a,e.g.position.distanceTo(player.position)),99),warning=enemies.some(e=>!e.ambush&&((e.windupLeft>0&&e.g.position.distanceTo(player.position)<4)||(e.meleeCounter>0&&Math.hypot(e.g.position.x-player.position.x,e.g.position.z-player.position.z)<BOSS_COUNTER_RADIUS)));
  let speech=grabbedBy?'GRABBED':state==='intro'?'READY':state==='paused'?'STANDBY':state==='boss_defeat'?'TARGET DOWN':state==='won'?'MISSION COMPLETE':state==='lost'?'REPAIR REQUIRED':hurtTimer>0?'DAMAGE DETECTED':portraitEventTimer>0&&portraitEvent==='rescue'?'RESCUE COMPLETE':portraitEventTimer>0&&portraitEvent==='heal'?'REPAIRED':portraitEventTimer>0&&portraitEvent==='headshot'?'HEADSHOT':portraitEventTimer>0&&portraitEvent==='missile'?'MISSILES AWAY':missileCharge===100?'MISSILE READY':meleeAnim>0?'MELEE ATTACK':reloadTimer>0?'RELOADING':warning?'INCOMING ATTACK':hp<30?'LOW POWER':nearest<5?'ENEMY NEARBY':'ALL SYSTEMS READY';
  $('missileGauge').style.width=missileCharge+'%';$('missileLabel').textContent=missileCharge===100?'MISSILE READY':'MISSILE '+Math.floor(missileCharge)+'%';$('missileFire').disabled=missileCharge<100||state!=='playing';$('missileFire').dataset.ready=missileCharge===100?'yes':'no';$('reiSpeech').textContent=speech;$('accuracy').textContent=getSpread()>.012?'SPREAD HIGH':getSpread()>.005?'SPREAD MED':'AIM STEADY';$('crosshair').style.transform=`translate(-50%,-50%) scale(${1+getSpread()*42+shotTimer*2})`;
  portrait.update({t:elapsed,mode:state,moving:isMoving,running:isRunning,jump:groundY,airborne:jumpAirborne,thrust:thrusterTimer,shot:shotTimer,melee:meleeAnim,reload:reloadTimer,hurt:hurtTimer,hp,weapon:meleeWeapon?.id,interact:interactProgress,event:portraitEventTimer>0?portraitEvent:'',danger:warning,near:nearest<5,turn,rescued,stage,missileCharge,firing:mouseDown&&reloadTimer<=0&&meleeAnim<=0&&(equipped.id!=='rifle'||rotarySpeed>=1)});

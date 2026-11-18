@@ -16,6 +16,13 @@ function bar(parent,a,b,width,color,depth=width){
  const mesh=shape(parent,new T.BoxGeometry(width,delta.length(),depth),color,center.x,center.y,center.z);
  mesh.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),delta.normalize());
 }
+function taper(parent,a,b,width,depth,color){
+ const delta=new T.Vector3(...b).sub(new T.Vector3(...a));
+ const center=new T.Vector3(...a).addScaledVector(delta,.5);
+ const mesh=shape(parent,new T.ConeGeometry(width,delta.length(),4),color,center.x,center.y,center.z);
+ mesh.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),delta.normalize());
+ mesh.scale.z=depth/width;
+}
 function joint(parent,x,y,z,name){
  const group=new T.Group();
  group.name=name;group.position.set(x,y,z);parent.add(group);
@@ -28,10 +35,8 @@ export function createCreature(type,boss){
  g.name=type;g.rotation.order='YXZ';
  const arms=[],legs=[];
  const head=joint(g,0,spider?.51:1.24,spider?-.55:-.49,type+'-head');
- const color=spider?(boss?'#54314e':'#4c385a'):(boss?'#442938':'#415570');
- const bright=spider?(boss?'#cc66a4':'#ac76b5'):(boss?'#e07959':'#89b5bb');
- const eye=spider?'#ff85d0':'#ffbb57';
  if(spider){
+  const color=boss?'#54314e':'#4c385a',bright=boss?'#cc66a4':'#ac76b5',eye='#ff85d0';
   shell(g,[.53,.43,.68],color,0,.56,.32);
   shell(g,[.34,.3,.4],bright,0,.68,.48);
   shell(g,[.34,.26,.36],color,0,.5,-.3);
@@ -50,22 +55,37 @@ export function createCreature(type,boss){
    }
   }
  }else{
+  const color=boss?'#332837':'#283143',feather=boss?'#60434e':'#495971',bone=boss?'#af8981':'#9997a4';
   shell(g,[.42,.48,.58],color,0,.84,.08);
-  shell(g,[.29,.34,.39],bright,0,.84,-.26);
-  shell(head,[.265,.29,.29],color,0,0,0);
-  shell(head,[.15,.09,.19],'#d09560',0,-.07,-.29);
-  bar(head,[0,.15,.01],[0,.37,.22],.17,bright);
+  shell(g,[.29,.34,.26],feather,0,.84,-.28);
+  shell(head,[.255,.26,.28],color,0,0,0);
+  shell(head,[.126,.085,.16],bone,0,-.068,-.27);
+  taper(head,[0,-.06,-.31],[0,-.22,-.49],.112,.074,bone);
+  taper(head,[0,.1,.13],[0,.32,.38],.16,.11,feather);
   for(const side of [-1,1]){
-   shell(head,[.057,.054,.052],eye,side*.21,.032,-.17,true);
+   shell(head,[.092,.066,.091],'#0b0b14',side*.158,.028,-.19);
+   shell(head,[.032,.020,.051],boss?'#ff392f':'#ff5648',side*.205,.023,-.237,true);
+   bar(head,[side*.207,.092,-.118],[side*.067,.041,-.252],.051,feather,.07);
+   for(let i=0;i<3;i++){
+    taper(g,[side*(.15+i*.063),1.15-i*.05,-.31],[side*(.34+i*.048),.85-i*.066,-.14],.079,.100,feather);
+   }
    const wing=joint(g,side*.26,.98,.06,'bird-wing-'+side);
    arms.push(wing);
-   bar(wing,[0,0,0],[side*.83,.11,.14],.25,color,.36);
-   for(let i=0;i<5;i++)bar(wing,[side*(.22+i*.145),0,.04],[side*(.66+i*.167),-.07,.54-i*.051],.2,i%2?color:bright,.13);
+   bar(wing,[0,0,0],[side*.91,.10,.14],.22,color,.35);
+   taper(wing,[side*.64,.09,.11],[side*1.44,.08,.02],.17,.095,feather);
+   for(let i=0;i<6;i++){
+    const gap=i===2||i===4;
+    taper(wing,[side*(.16+i*.137),.035,.12],[side*(.47+i*.18),-.11,.64-i*.07-(gap?.17:0)],.142,.061,gap?color:feather);
+   }
    const talons=joint(g,side*.2,.59,.02,'bird-talon-'+side);
    legs.push(talons);
-   bar(talons,[0,0,0],[0,-.4,-.12],.10,'#a87d5f');
-   for(const offset of [-.07,0,.07])bar(talons,[0,-.4,-.11],[offset,-.43,-.34],.045,'#e0b280');
-   bar(g,[side*.13,.79,.44],[side*.24,.59,1.0],.18,bright,.13);
+   bar(talons,[0,0,0],[0,-.4,-.12],.10,feather);
+   for(const offset of [-.08,0,.08]){
+    const tip=[offset,-.40,-.27];
+    bar(talons,[0,-.4,-.11],tip,.049,bone);
+    taper(talons,tip,[offset,-.51,-.35],.036,.033,bone);
+   }
+   taper(g,[side*.13,.79,.44],[side*.25,.58,1.03],.126,.075,feather);
   }
  }
  const bodyBounds=spider
