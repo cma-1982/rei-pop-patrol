@@ -12,10 +12,26 @@ export function createDestructibles(scene,obstacles,colliders,onDamage=()=>{},on
  if(kind==='crate'){for(let k=0;k<4;k++){const m=box(.18+k*.05,.05,.025,k%2?'#6d543e':'#8a6d4f',-.35+k*.23,.28+k*.2,.576);m.rotation.z=(k%2?1:-1)*.2}}else{for(let k=0;k<4;k++)box(.08,.1+k*.04,.025,k%2?'#445e5d':'#69574b',-.2+k*.13,.25+k*.14,.35)}
  p.obstacle={x,z,w:p.w,d:p.d,minY:y,maxY:y+p.h,destructible:p};obstacles.push(p.obstacle);items.push(p);g.updateMatrixWorld(true);return p;
  }
- function remove(p){const i=items.indexOf(p);if(i<0)return;for(const above of items){if(above.support===p){above.support=null;above.y=0;above.g.position.y=0;above.obstacle.minY=0;above.obstacle.maxY=above.h;above.g.updateMatrixWorld(true)}}items.splice(i,1);const oi=obstacles.indexOf(p.obstacle);if(oi>=0)obstacles.splice(oi,1);for(const m of p.meshes){const ci=colliders.indexOf(m);if(ci>=0)colliders.splice(ci,1);m.geometry.dispose()}for(const m of p.materials)m.dispose();scene.remove(p.g)}
+ function take(p){
+  const i=items.indexOf(p);if(i<0)return false;
+  for(const above of items)if(above.support===p){
+   above.support=null;above.y=0;above.g.position.y=0;
+   above.obstacle.minY=0;above.obstacle.maxY=above.h;above.g.updateMatrixWorld(true);
+  }
+  items.splice(i,1);
+  const oi=obstacles.indexOf(p.obstacle);if(oi>=0)obstacles.splice(oi,1);
+  for(const m of p.meshes){const ci=colliders.indexOf(m);if(ci>=0)colliders.splice(ci,1)}
+  return true;
+ }
+ function discard(p){
+  for(const m of p.meshes)m.geometry.dispose();
+  for(const m of p.materials)m.dispose();
+  p.g.removeFromParent();
+ }
+ function remove(p){if(take(p))discard(p)}
  function damage(p,amount){if(!items.includes(p))return false;p.hp-=amount;p.flash=.16;onDamage(p);if(p.hp<=0){const point=p.g.position.clone().add(new T.Vector3(0,p.h/2,0));remove(p);onBreak(p,point);return true}p.g.scale.y=.96;p.g.rotation.z=.035;return false}
  function update(dt){for(const p of items){p.flash=Math.max(0,p.flash-dt);for(const material of p.materials){material.emissive.setHex(0xffbc73);material.emissiveIntensity=p.flash/.16*.55}p.g.scale.y=T.MathUtils.lerp(p.g.scale.y,1,Math.min(1,dt*20));p.g.rotation.z*=Math.exp(-18*dt)}}
  function relocate(p,x,z){if(!items.includes(p))return;p.x=x;p.z=z;p.obstacle.x=x;p.obstacle.z=z;p.g.position.set(x,0,z);p.g.updateMatrixWorld(true)}
  function reset(){for(const p of [...items])remove(p);for(const [kind,x,z] of PROP_LAYOUT)spawn(kind,x,z)}
- reset();return{items,damage,update,reset,spawn,relocate};
+ reset();return{items,damage,update,reset,spawn,relocate,take,discard};
 }

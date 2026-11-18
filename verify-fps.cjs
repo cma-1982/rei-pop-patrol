@@ -168,6 +168,25 @@ for(const id of ['arm','rifle','shotgun','heavy']){t.begin();t.clear();vm.runInC
   warp(2,'boss');assert.equal(t.get().state,'boss_cinematic');assert(t.get().enemies.some(e=>e.boss&&e.type==='bird'));
   els.get('openTestWarp').onclick();els.get('testExit').onclick();assert.equal(t.get().state,'intro');assert(els.get('openTestWarp').hidden,'test mode is cleared on exit');
  }
+ // Both prop attacks use the arena's actual objects and leave time to dodge.
+ for(const level of [0,2]){
+  vm.runInContext("warpToTestLocation("+level+",'boss')",context);tick(3.84);
+  const boss=t.get().enemies.find(e=>e.boss);boss.cooldown=0;
+  t.updateBoss(boss,.04);assert(boss.propAttack,'boss starts a prop attack in its arena');
+  for(let i=0;i<70&&boss.propAttack?.phase==='approach';i++)t.updateBoss(boss,.04);
+  const attack=boss.propAttack;assert.equal(attack?.phase,'windup','prop gets picked up');assert(attack.marker.parent,'danger marker is visible');
+  const item=attack.candidate,base=item.g.position.clone();
+  if(item.origin==='scenery'&&item.item.obstacle)assert(!context.obstacles.includes(item.item.obstacle),'picked-up object no longer blocks movement');
+  assert.equal(item.g.parent,context.scene,'the actual object is carried');
+  t.player.position.x+=5;for(let i=0;i<42;i++)t.updateBoss(boss,.04);
+  const projectile=vm.runInContext('flyingDebris[0]',context);assert(projectile&&projectile.candidate===item,'the carried object is released');
+  if(level===2){assert(projectile.from.y>4,'bird releases from overhead');assert(Math.hypot(projectile.from.x-projectile.to.x,projectile.from.z-projectile.to.z)<.4,'bird drops nearly straight down');}
+  else assert(projectile.from.distanceTo(base)>.3,'humanoid lifts the item before throwing it');
+  const hp=t.get().hp;vm.runInContext('updateFlyingDebris(1)',context);assert.equal(t.get().hp,hp,'moving out of the marked area avoids it');assert(!item.g.parent&&!projectile.marker.parent,'impact cleans up both prop and warning');
+ }
+ // A tossed minion leaves the active enemy list when grabbed.
+ {t.begin();t.clear();const minion=t.spawnEnemy(1,16,'walker');context.grabTest={item:minion,g:minion.g,origin:'enemy'};
+  assert(vm.runInContext('takeDebris(grabTest)',context));assert(!t.get().enemies.includes(minion));assert(minion.g.parent);vm.runInContext('discardDebris(grabTest)',context);assert(!minion.g.parent);}
  console.log('PASS: forward street collision/navigation; reduced HP and mixed waves; head/body damage; strong melee knockback; random finite weapon drops/equip/reload/empty; all 3 stage rescue/defense/evacuation/boss/advance; boss volley/slam/charge; loss/retry/pause');
 })().catch(e=>{console.error(e);process.exit(1)});
 

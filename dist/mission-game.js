@@ -98,7 +98,7 @@ function notify(text,duration=2.5){$('toast').textContent=text;$('toast').style.
 function eventPortrait(kind){portraitEvent=kind;portraitEventTimer=1.3}
 function disposeObject(g){g.userData.cleanupEntry?.();actorPool.remove(g);for(const entry of g.userData.flashMeshes||[])entry.m.material=entry.material;scene.remove(g);g.traverse(m=>{if(m.geometry)m.geometry.dispose();if(m.userData.ownMaterial)m.material.dispose()})}
 function clearBossDefeat(){if(bossDefeat){disposeObject(bossDefeat.actor.g);bossDefeat=null}}
-function clearEffects(){for(const e of effects)disposeObject(e.m);effects=[]}
+function clearEffects(){clearBossDebris();for(const e of effects)disposeObject(e.m);effects=[]}
 function burst(pos,color,count=10){let excess=effects.filter(e=>e.v&&!e.fragment).length+count-280;for(let i=0;excess>0&&i<effects.length;){if(effects[i].v&&!effects[i].fragment){disposeObject(effects[i].m);effects.splice(i,1);excess--}else i++}for(let i=0;i<count;i++){const m=box(scene,.075,.075,.075,i%3?'#'+color: '#fff1ac',pos.x,pos.y,pos.z);m.castShadow=false;m.receiveShadow=false;effects.push({m,life:.4+Math.random()*.4,maxLife:.8,v:new T.Vector3((Math.random()-.5)*4,Math.random()*3+1,(Math.random()-.5)*4)})}}
 function flashText(text,head=false){$('hit').textContent=head?'✦':'×';$('hit').style.color=head?'#ffe19a':'#b8ffdf';$('hit').style.display='block';$('damageNumber').textContent=text;$('damageNumber').style.opacity=1;hitTimer=.28}
 function setCamera(){
@@ -175,13 +175,13 @@ function grantWeapon(id){const spec=GUNS[id];if(equipped.id===id){reserve+=spec.
 function showRescueReward(message){$('rewardText').textContent=message;$('rewardNotice').hidden=false;rewardNoticeLeft=4.5;notify('救助のお礼：'+message,4.5)}
 function updateGunDrops(dt){for(let i=gunDrops.length-1;i>=0;i--){const d=gunDrops[i];d.life-=dt;d.g.rotation.y+=dt;if(d.g.position.y>0){d.fallVelocity=(d.fallVelocity||0)+9.8*dt;d.g.position.y=Math.max(0,d.g.position.y-d.fallVelocity*dt)}if(d.g.position.y===0&&d.g.position.distanceTo(player.position)<1.3){notify(grantWeapon(d.id));d.life=0}if(d.life<=0){disposeObject(d.g);gunDrops.splice(i,1)}}}
 function spawnPickups(){for(let i=0;i<6;i++){const p=scenery.layout.cell((i*3+stageIndex)%5,(i*5+stageIndex)%12),g=createRepairItem(REPAIR_ITEMS[0]);scene.add(g);g.position.set(p.x,0,p.z);nav.resolve(g.position,.35);pickups.push(g)}}
-function returnToTitle(){testMode=false;warpResume=false;$('testWarp').hidden=true;$('travelScreen').hidden=true;$('pause').hidden=true;vehicle.stop();$('vehicleScreen').hidden=true;$('vehicleCinematic').hidden=true;bossSupply.reset();bossCinematic=null;$('bossCinematic').hidden=true;rewardNoticeLeft=0;$('rewardNotice').hidden=true;clearBossDefeat();clearDamagePopups();staggerTime=0;staggerVelocity.set(0,0,0);releaseGrab(false);for(const e of enemies){disposeObject(e.g);disposeObject(e.warning)}for(const s of survivors){disposeObject(s.g);disposeObject(s.marker)}for(const p of pickups)disposeObject(p);for(const d of gunDrops)disposeObject(d.g);for(const b of projectiles){disposeObject(b.mesh);if(b.marker)disposeObject(b.marker)}clearEffects();enemies=[];survivors=[];pickups=[];gunDrops=[];projectiles=[];bossCheckpoint=null;bossSpawned=false;stageIndex=0;stage='advance';activeSurvivor=null;encounterState='waiting';encounterTime=0;rescued=0;kills=0;headshots=0;equipped=GUNS.arm;ammo=18;reserve=Infinity;hp=100;fingerView.reset();meleeView.reset();scenery.set(0);exploration.reset(0,scenery.layout);$('mapPanel').hidden=true;player.position.set(0,0,21);yaw=0;pitch=0;groundY=0;jumpAirborne=false;vertical=0;setCamera();state='intro';$('end').hidden=true;$('intro').hidden=false;$('crosshair').style.display='none';updateHUD()}
+function returnToTitle(){testMode=false;warpResume=false;$('testWarp').hidden=true;$('travelScreen').hidden=true;$('pause').hidden=true;vehicle.stop();$('vehicleScreen').hidden=true;$('vehicleCinematic').hidden=true;bossSupply.reset();bossCinematic=null;$('bossCinematic').hidden=true;rewardNoticeLeft=0;$('rewardNotice').hidden=true;clearBossDefeat();clearDamagePopups();staggerTime=0;staggerVelocity.set(0,0,0);releaseGrab(false);for(const e of enemies){cancelBossPropAttack(e);disposeObject(e.g);disposeObject(e.warning)}for(const s of survivors){disposeObject(s.g);disposeObject(s.marker)}for(const p of pickups)disposeObject(p);for(const d of gunDrops)disposeObject(d.g);for(const b of projectiles){disposeObject(b.mesh);if(b.marker)disposeObject(b.marker)}clearEffects();enemies=[];survivors=[];pickups=[];gunDrops=[];projectiles=[];bossCheckpoint=null;bossSpawned=false;stageIndex=0;stage='advance';activeSurvivor=null;encounterState='waiting';encounterTime=0;rescued=0;kills=0;headshots=0;equipped=GUNS.arm;ammo=18;reserve=Infinity;hp=100;fingerView.reset();meleeView.reset();scenery.set(0);exploration.reset(0,scenery.layout);$('mapPanel').hidden=true;player.position.set(0,0,21);yaw=0;pitch=0;groundY=0;jumpAirborne=false;vertical=0;setCamera();state='intro';$('end').hidden=true;$('intro').hidden=false;$('crosshair').style.display='none';updateHUD()}
 function startTravel(){if(state!=='won')return;if(stageIndex>=STAGES.length-1){returnToTitle();return}state='travel';travelTime=0;mouseDown=false;keys={};$('end').hidden=true;$('travelScreen').hidden=false;$('travelTitle').textContent='STAGE '+(stageIndex+2)+' · '+STAGES[stageIndex+1].name;travel.update(0);document.exitPointerLock?.();}
 function begin(advance=false,{lockView=true,initialWave=true}={}){
  if(advance===true&&stageIndex>=STAGES.length-1)return;bossSupply.reset();bossCinematic=null;$('bossCinematic').hidden=true;rewardNoticeLeft=0;$('rewardNotice').hidden=true;clearBossDefeat();bossApproach=null;releaseGrab(false);grabImmunity=0;emberFields.reset();blastFlashLeft=0;blastLight.intensity=0;bossCheckpoint=null;$('restartStage').hidden=true;radioRing.visible=false;exitRing.visible=false;
  if(advance===true)stageIndex++;bossSpawned=false;scenery.set(stageIndex);exploration.reset(stageIndex,scenery.layout);$('mapPanel').hidden=true;const cfg=STAGES[stageIndex];radio.set(cfg.radio[0],0,cfg.radio[1]);exitPoint.set(cfg.exit[0],0,cfg.exit[1]);radioRing.position.copy(radio).setY(.04);exitRing.position.copy(exitPoint).setY(.04);antenna.position.set(cfg.radio[0],0,cfg.radio[1]-12);exitLight.position.copy(exitPoint).setY(3);
 
- for(const e of enemies){disposeObject(e.g);disposeObject(e.warning)}for(const s of survivors){disposeObject(s.g);disposeObject(s.marker)}for(const p of pickups)disposeObject(p);clearEffects();for(const b of projectiles){disposeObject(b.mesh);if(b.marker)disposeObject(b.marker)}projectiles=[];pendingMelee=null;pendingPrimary=false;bloom=0;missileCharge=0;missileCooldown=0;fingerView.reset();props.reset();for(let i=3;i<props.items.length;i++){const p=scenery.layout.cell((i*2+stageIndex)%5,Math.min(11,(i-3)*2));props.relocate(props.items[i],p.x+1.9,p.z-1.9)}for(let i=0;i<9;i++){const p=scenery.layout.cell((i*2+stageIndex+1)%5,1+i);props.spawn(i%2?'bin':'crate',p.x-1.9,p.z+1.9)}const blockade=scenery.layout.passages.find(p=>p.row>=5&&p.row<=7&&scenery.layout.items.every(q=>Math.hypot(q.x-p.x,q.z-p.z)>10));if(blockade){for(let i=0;i<8;i++){const across=(i-3.5)*1.1,x=blockade.x+(blockade.axis==='z'?across:0),z=blockade.z+(blockade.axis==='x'?across:0),base=props.spawn('crate',x,z);base.blockade=true;const top=props.spawn('crate',x,z,base.h);top.blockade=true;top.support=base}}
+ for(const e of enemies){cancelBossPropAttack(e);disposeObject(e.g);disposeObject(e.warning)}for(const s of survivors){disposeObject(s.g);disposeObject(s.marker)}for(const p of pickups)disposeObject(p);clearEffects();for(const b of projectiles){disposeObject(b.mesh);if(b.marker)disposeObject(b.marker)}projectiles=[];pendingMelee=null;pendingPrimary=false;bloom=0;missileCharge=0;missileCooldown=0;fingerView.reset();props.reset();for(let i=3;i<props.items.length;i++){const p=scenery.layout.cell((i*2+stageIndex)%5,Math.min(11,(i-3)*2));props.relocate(props.items[i],p.x+1.9,p.z-1.9)}for(let i=0;i<9;i++){const p=scenery.layout.cell((i*2+stageIndex+1)%5,1+i);props.spawn(i%2?'bin':'crate',p.x-1.9,p.z+1.9)}const blockade=scenery.layout.passages.find(p=>p.row>=5&&p.row<=7&&scenery.layout.items.every(q=>Math.hypot(q.x-p.x,q.z-p.z)>10));if(blockade){for(let i=0;i<8;i++){const across=(i-3.5)*1.1,x=blockade.x+(blockade.axis==='z'?across:0),z=blockade.z+(blockade.axis==='x'?across:0),base=props.spawn('crate',x,z);base.blockade=true;const top=props.spawn('crate',x,z,base.h);top.blockade=true;top.support=base}}
  for(const d of gunDrops)disposeObject(d.g);gunDrops=[];equipped=GUNS.arm;reserve=Infinity;fingerView.setWeapon?.(equipped.id);enemies=[];survivors=[];pickups=[];keys={};hp=100;ammo=18;kills=0;headshots=0;rescued=0;missionTime=0;hold=0;extractHold=0;interactProgress=0;interactionTarget=null;
  clearDamagePopups();staggerTime=0;staggerVelocity.set(0,0,0);footstepTimer=0;thrusterTimer=0;jumpAirborne=false;rotarySpeed=0;shotTimer=0;reloadTimer=0;meleeTimer=0;meleeAnim=0;hurtTimer=0;hitStop=0;groundY=0;vertical=0;recoil=0;shake=0;hitTimer=0;portraitEventTimer=0;waveTimer=18;mouseDown=false;dragLook=false;yaw=0;pitch=0;
  meleeView.reset();meleeWeapon=null;vehicle.stop();vehicleDone=false;missileReadyLeft=0;$('vehicleScreen').hidden=true;$('vehicleCinematic').hidden=true;$('missileReadyFX').hidden=true;state='playing';stage='advance';activeSurvivor=null;encounterState='waiting';encounterTime=0;routeTimer=0;routeStage='';routeWaypoint=null;entrySerial=0;player.position.set(0,0,21);$('intro').hidden=true;$('pause').hidden=true;$('end').hidden=true;$('crosshair').style.display='block';$('interactPrompt').hidden=true;
@@ -190,7 +190,7 @@ function begin(advance=false,{lockView=true,initialWave=true}={}){
 }
 function lock(){if(pointerFallback)return;try{const p=renderer.domElement.requestPointerLock?.();if(!p&& !renderer.domElement.requestPointerLock){pointerFallback=true;return}p?.catch(()=>{pointerFallback=true;notify('左ドラッグで視点操作 / Eで近接',4)})}catch{pointerFallback=true}}
 function pause(){if(state!=='playing'&&state!=='boss_defeat'&&state!=='boss_cinematic'&&state!=='vehicle'&&state!=='vehicle_intro'&&state!=='vehicle_outro')return;pausedFrom=state;if(state==='vehicle'){vehicle.release();$('vehicleScreen').hidden=true;}if(state==='vehicle_intro'||state==='vehicle_outro')$('vehicleCinematic').hidden=true;state='paused';audio.setRotarySpeed?.(0);music.update(state,stage);pendingPrimary=false;mouseDown=false;dragLook=false;keys={};$('pause').hidden=false;$('crosshair').style.display='none';document.exitPointerLock?.();updateHUD()}
-function finish(win,reason=''){bossSupply.reset();
+function finish(win,reason=''){bossSupply.reset();clearBossDebris();
  clearDamagePopups();staggerTime=0;staggerVelocity.set(0,0,0);releaseGrab(false);emberFields.reset();blastFlashLeft=0;blastLight.intensity=0;
  vehicle.stop();$('vehicleScreen').hidden=true;$('vehicleCinematic').hidden=true;fingerView.reset();pendingMelee=null;pendingPrimary=false;for(const b of projectiles){disposeObject(b.mesh);if(b.marker)disposeObject(b.marker)}projectiles=[];meleeView.reset();state=win?'won':'lost';mouseDown=false;dragLook=false;keys={};$('end').hidden=false;$('pause').hidden=true;$('crosshair').style.display='none';$('interactPrompt').hidden=true;
  $('endtag').textContent=win?'HUMANITY RESCUE / COMPLETE':'MISSION / FAILED';$('endtitle').textContent=win?'作戦を完了しました。':'もう一度、救いに行きます。';
@@ -220,12 +220,13 @@ function damageEnemy(e,amount,dir,head=false,source='normal',impact=null,part=nu
  if(head){headshots++;eventPortrait('headshot')}
  if(meleeHit)applyKnockback(e,dir,source);
  if(kick&&e.hp>0){
+  cancelBossPropAttack(e);
   e.windupLeft=0;e.followUpVolley=0;e.creatureMove=null;e.spitDirection=null;
   e.warning.visible=false;
  }
  if(e.boss){e.stun=0;e.g.rotation.z=0}if(e.hp<=0){if(grabbedBy===e)releaseGrab(false);for(const entry of e.flashMeshes||[])entry.m.material=entry.material;burst(e.g.position.clone().add(new T.Vector3(0,1,0)),'b5d9cc',16);if(head&&e.g.userData.head)e.g.userData.head.visible=false;if(e.boss)startBossDefeat(e);else if(meleeHit)shatterEnemy(e,dir,kick?6:0);else if(head)effects.push({m:e.g,life:1.6,collapse:true,startRot:e.g.rotation.x});else if(e.impulse)effects.push({m:e.g,actor:e,life:1.3});else disposeObject(e.g);disposeObject(e.warning);enemies.splice(enemies.indexOf(e),1);kills++;chargeMissile(source);playEnemySound('kill',e.g.position);$('damageNumber').textContent=(head?'HEADSHOT · ':'')+'ELIMINATED';$('hit').style.color='#ffcb83'}updateHUD();
 }
-function startBossDefeat(actor){bossSupply.reset();
+function startBossDefeat(actor){bossSupply.reset();clearBossDebris();
  releaseGrab(false);bossDefeat={actor,time:0,pulses:0,clearProjectiles:true};for(const b of projectiles){b.mesh.visible=false;if(b.marker)b.marker.visible=false}stage='boss_defeat';state='boss_defeat';mouseDown=false;pendingPrimary=false;pendingMelee=null;meleeView.reset();meleeAnim=0;keys={};staggerTime=0;emberFields.reset();actor.impulse=null;actor.g.rotation.x=0;actor.g.rotation.z=0;notify('大型反応を停止。',3);audio.play('metal_break');
 }
 function updateBossDefeat(dt){if(!bossDefeat)return;const d=bossDefeat;d.time+=dt;const fall=T.MathUtils.smoothstep(d.time,.35,1.85);if(d.actor.creature)d.actor.g.position.y=(1-fall)*(d.actor.type==='bird'?.75:0);d.actor.g.rotation.x=-fall*1.25;d.actor.g.rotation.z=(1-fall)*Math.sin(d.time*17)*.12;const at=d.actor.g.position.clone().add(new T.Vector3(0,Math.max(.45,1.9-fall),0));while(d.pulses<3&&d.time>=[2.2,2.95,3.7][d.pulses]){burst(at.clone().add(new T.Vector3((d.pulses-1)*.45,0,0)),'ffd08c',24);audio.play('missile_boom');shake=reducedMotion?0:.035;d.pulses++}if(d.pulses===3&&d.time>=4.45){burst(at,'ffbd73',45);audio.play('missile_boom');blastFlashLeft=.16;shake=reducedMotion?0:.06;d.pulses=4}if(d.time>=5.3){clearBossDefeat();finish(true)}}
@@ -330,7 +331,7 @@ function rescueTarget(){return null}
 function updateSurvivors(dt){$('interactPrompt').hidden=true;for(const s of survivors){if(s.evacuated){if(s.rescued){s.g.userData.arms.forEach((a,i)=>a.rotation.x=i===0?1.7+Math.sin(elapsed*5)*.35:.3);s.leaveIn-=dt;if(s.leaveIn<=0)s.g.visible=false}continue}s.hurt=Math.max(0,s.hurt-dt);if(s===activeSurvivor&&encounterState==='active'){const threats=enemies.filter(e=>e.encounterAttacker&&e.encounterSurvivor===s&&!e.ambush).sort((a,b)=>a.g.position.distanceTo(s.g.position)-b.g.position.distanceTo(s.g.position));s.fleeTimer-=dt;if(threats.length&&s.fleeTimer<=0){const away=s.g.position.clone().sub(threats[0].g.position).setY(0);if(away.lengthSq()<.01)away.set(1,0,0);away.normalize();const side=new T.Vector3(-away.z,0,away.x),goal=s.g.position.clone().addScaledVector(away,4).addScaledVector(side,Math.sin(elapsed+s.phase)*1.4);if(goal.distanceTo(s.origin)>8)goal.lerp(s.origin,.5);s.fleeGoal=nav.resolve(goal,.46);s.fleeTimer=.8}s.phase+=dt;if(s.fleeGoal&&moveEntity(s,s.fleeGoal,1.05,dt,.35)){s.g.userData.legs.forEach((leg,i)=>leg.rotation.x=Math.sin(elapsed*7+i*Math.PI)*.45);s.g.userData.arms.forEach((arm,i)=>arm.rotation.x=1+Math.sin(elapsed*7+i*Math.PI)*.3)}}s.marker.position.set(s.g.position.x,.05,s.g.position.z);s.marker.material.opacity=s===activeSurvivor?.95:.55;s.g.rotation.z=s.hurt>0?Math.sin(elapsed*35)*.08:0}}
 function resolveEncounter(success){const s=activeSurvivor;if(encounterState!=='active'||!s)return;const saved=success&&s.hp>0;encounterState=saved?'saved':'failed';s.evacuated=true;s.marker.visible=false;if(saved){rescued++;s.rescued=true;s.leaveIn=5;s.g.visible=true;burst(s.g.position.clone().add(new T.Vector3(0,1,0)),'9ff1d6',12)}else{s.failed=true;s.g.rotation.x=-1.35;s.g.position.y=.2}for(const e of enemies)if(e.encounterSurvivor===s){e.ambush=false;e.encounterAttacker=false}activeSurvivor=null;stage='extract';if(saved){eventPortrait('rescue');audio.play('ready');if(hp<85){const before=hp;hp=Math.min(100,hp+25);eventPortrait('heal');showRescueReward('HP +'+(hp-before)+' / '+Math.ceil(hp)+'%')}else{const id=rollGun()||['rifle','shotgun','heavy'][Math.floor(Math.random()*3)];showRescueReward(grantWeapon(id))}}else notify('救助は間に合いませんでした。作戦を続行します。',5)}
 function chooseBossApproach(){const z=T.MathUtils.clamp(player.position.z+(player.position.z<exitPoint.z+8?9:-10),-199,17);return nav.resolve(new T.Vector3(exitPoint.x,0,z),.55)}
-function startBoss(cinematic=false){if(bossSpawned)return;releaseGrab(false);bossCheckpoint={stageIndex,kills,headshots,missionTime,gun:equipped.id,ammo,reserve,missileCharge,rescued,encounterState};bossSpawned=true;stage='boss';radioRing.visible=false;exitRing.visible=false;beacons.visible=false;exitLight.intensity=3;for(const e of [...enemies]){disposeObject(e.g);disposeObject(e.warning)}enemies=[];if(!bossApproach||bossApproach.distanceTo(player.position)<7)bossApproach=chooseBossApproach();const e=spawnEnemy(bossApproach.x,bossApproach.z,STAGES[stageIndex].bossType||'heavy',true);e.boss=true;actorPool.remove(e.g);e.hp=e.maxHp=STAGES[stageIndex].bossHp*12;initLimbs(e);e.summonTimer=6;e.g.scale.setScalar(e.type==='spider'?2.15:e.type==='bird'?2.05:1.5);e.g.rotation.y=Math.atan2(-(player.position.x-e.g.position.x),-(player.position.z-e.g.position.z));e.damage=29+stageIndex*7;e.cooldown=2;e.windupLeft=0;e.speed=2.05+stageIndex*.27;e.windup=.9;e.warning.scale.setScalar(4.6/1.12);e.telegraph=createBossTelegraph(e.warning);if(!e.creature)e.visual=createBossStyle(e.g,stageIndex);if(!e.creature)for(const side of [-1,1]){const plate=box(e.g,.28,.4,.5,STAGES[stageIndex].color,side*.48,1.5,0);e.g.userData.arms[side<0?0:1].attach(plate);}audio.play('missile_boom');if(cinematic)startBossCinematic(e);else notify('大型反応。'+STAGES[stageIndex].boss+'を撃破してください。',5);}
+function startBoss(cinematic=false){if(bossSpawned)return;releaseGrab(false);bossCheckpoint={stageIndex,kills,headshots,missionTime,gun:equipped.id,ammo,reserve,missileCharge,rescued,encounterState};bossSpawned=true;stage='boss';radioRing.visible=false;exitRing.visible=false;beacons.visible=false;exitLight.intensity=3;for(const e of [...enemies]){disposeObject(e.g);disposeObject(e.warning)}enemies=[];if(!bossApproach||bossApproach.distanceTo(player.position)<7)bossApproach=chooseBossApproach();const e=spawnEnemy(bossApproach.x,bossApproach.z,STAGES[stageIndex].bossType||'heavy',true);e.boss=true;actorPool.remove(e.g);e.hp=e.maxHp=STAGES[stageIndex].bossHp*12;initLimbs(e);e.summonTimer=6;e.g.scale.setScalar(e.type==='spider'?2.15:e.type==='bird'?2.05:1.5);e.g.rotation.y=Math.atan2(-(player.position.x-e.g.position.x),-(player.position.z-e.g.position.z));e.damage=29+stageIndex*7;e.cooldown=2;e.windupLeft=0;e.speed=2.05+stageIndex*.27;e.windup=.9;e.warning.scale.setScalar(4.6/1.12);e.telegraph=createBossTelegraph(e.warning);if(!e.creature)e.visual=createBossStyle(e.g,stageIndex);if(!e.creature)for(const side of [-1,1]){const plate=box(e.g,.28,.4,.5,STAGES[stageIndex].color,side*.48,1.5,0);e.g.userData.arms[side<0?0:1].attach(plate);}prepareBossArsenal(e);audio.play('missile_boom');if(cinematic)startBossCinematic(e);else notify('大型反応。'+STAGES[stageIndex].boss+'を撃破してください。',5);}
 // Choose an unobstructed point in the same corridor as the boss.
 function startBossCinematic(boss){let chosen=null;for(const distance of [8,7,6,5,4]){for(let i=0;i<16;i++){const a=i*Math.PI/8,candidate=boss.g.position.clone().add(new T.Vector3(Math.sin(a)*distance,0,Math.cos(a)*distance));const raw=candidate.clone();nav.resolve(candidate,.55);if(candidate.distanceTo(raw)>.2||!nav.lineClear(candidate,boss.g.position,.3))continue;chosen=candidate;break}if(chosen)break}if(chosen)player.position.copy(chosen);else{const route=nav.findPath(boss.g.position,player.position);if(route.length){const p=route[0];player.position.set(p.x,0,p.z);nav.resolve(player.position,.55)}}groundY=0;vertical=0;jumpAirborne=false;staggerTime=0;staggerVelocity.set(0,0,0);isMoving=false;isRunning=false;mouseDown=false;dragLook=false;keys={};pendingPrimary=false;pendingMelee=null;meleeAnim=0;recoil=0;shake=0;fingerView.reset();meleeView.reset();for(const b of projectiles){disposeObject(b.mesh);if(b.marker)disposeObject(b.marker)}projectiles=[];const d=boss.g.position.clone().sub(player.position);yaw=Math.atan2(-d.x,-d.z);pitch=0;boss.g.rotation.y=Math.atan2(d.x,d.z);bossCinematic={boss,time:0,roared:false};state='boss_cinematic';$('bossCinematic').hidden=false;$('bossCinematicName').textContent=STAGES[stageIndex].boss;$('crosshair').style.display='none';$('mapPanel').hidden=true;setCamera()}
 function updateBossCinematic(dt){const c=bossCinematic;if(!c)return;c.time+=dt;const e=c.boss,t=c.time,raise=Math.min(1,t/1.15),roar=Math.max(0,1-Math.abs(t-2)/1.1);if(e.creature){poseCreature(e,elapsed,false,raise);e.g.rotation.x-=.15*roar}else{e.g.rotation.x=-.08*roar;e.g.rotation.z=Math.sin(t*5)*.035*roar;e.g.userData.arms.forEach((arm,i)=>{arm.rotation.x=1.05+raise*.95+Math.sin(t*5+i)*.12*roar;arm.rotation.z=(i?1:-1)*(.2+raise*.35)});e.g.userData.head.rotation.x=-.2*roar;e.visual?.update(elapsed,false)}if(t>1.15&&!c.roared){c.roared=true;playEnemySound('zombie',e.g.position);playEnemySound('metal_hit',e.g.position);burst(e.g.position.clone().add(new T.Vector3(0,1.7,0)),'e9a577',14)}setCamera();camera.fov=72-Math.sin(Math.min(1,t/3.8)*Math.PI)*7;camera.updateProjectionMatrix();if(t>=3.8){e.g.rotation.x=0;e.g.rotation.z=0;e.g.userData.head.rotation.x=0;e.g.userData.arms.forEach(a=>{a.rotation.x=e.creature?0:1.05;a.rotation.z=0});e.cooldown=2;bossCinematic=null;state='playing';keys={};mouseDown=false;$('bossCinematic').hidden=true;$('crosshair').style.display='block';camera.fov=72;camera.updateProjectionMatrix();notify('大型反応。'+STAGES[stageIndex].boss+'を撃破してください。',5)}}
@@ -428,7 +429,176 @@ function updateCreature(e,dt){
  const moved=moveEntity(e,player.position,e.speed,dt,spider?1.1:1.65);
  poseCreature(e,elapsed,moved);
 }
+function prepareBossArsenal(e){
+ if(e.type==='spider')return;
+ const offsets=[[-3.3,2.5,'car'],[3.3,-2.3,'lamp'],[-4,-3.3,'lamp'],[4,3.2,'car'],[0,-5,'bin'],[0,5,'crate']];
+ for(const [x,z,kind] of offsets){
+  const at=e.g.position.clone().setY(0).add(new T.Vector3(x,0,z)),valid=nav.resolve(at.clone(),kind==='car'?1.55:.7);
+  if(valid.distanceToSquared(at)>.09||Math.hypot(at.x-player.position.x,at.z-player.position.z)<2)continue;
+  if(kind==='car'||kind==='lamp')scenery.addStreetDecoration(kind,at.x,at.z);
+  else props.spawn(kind,at.x,at.z);
+ }
+}
+function graspableNear(e){
+ const range=8.5,origin=e.g.position;
+ const propsInReach=props.items.filter(p=>p.y===0&&!p.blockade).map(p=>({item:p,g:p.g,kind:p.kind,h:p.h,origin:'prop'}));
+ const sceneryInReach=scenery.nearbyDecorations(origin,range).map(p=>({item:p,g:p.g,kind:p.kind,h:p.h,origin:'scenery'}));
+ const enemiesInReach=enemies.filter(a=>a!==e&&!a.boss&&!a.ambush&&!a.entry&&!a.grabbing&&a.hp>0)
+  .map(a=>({item:a,g:a.g,h:a.creature?1.2:2.1,kind:'enemy',origin:'enemy'}));
+ const candidates=[...propsInReach,...sceneryInReach,...enemiesInReach].filter(c=>{
+  const delta=c.g.position.clone().sub(origin).setY(0),distance=delta.length();
+  if(distance<.25||distance>range)return false;
+  const reach=c.kind==='car'?2.05:1.55;
+  const approach=c.g.position.clone().addScaledVector(delta.normalize(),-reach).setY(0);
+  c.approach=nav.resolve(approach,.62);
+  return nav.lineClear(origin,c.approach,0);
+ });
+ const wantsEnemy=(e.debrisThrows||0)%3===1;
+ candidates.sort((a,b)=>{
+  const rank=c=>(c.origin==='enemy'&&wantsEnemy?-4:0)+(c.kind==='car'?-2:0)+c.approach.distanceTo(origin);
+  return rank(a)-rank(b);
+ });
+ return candidates[0];
+}
+function takeDebris(candidate){
+ const {item,g,origin}=candidate;
+ if(origin==='prop')return props.take(item);
+ if(origin==='scenery')return scenery.takeDecoration(item);
+ const index=enemies.indexOf(item);
+ if(index<0)return false;
+ enemies.splice(index,1);actorPool.remove(g);disposeObject(item.warning);
+ return true;
+}
+function discardDebris(candidate){
+ if(candidate.origin==='prop')props.discard(candidate.item);
+ else if(candidate.origin==='scenery')scenery.discardDecoration(candidate.item);
+ else disposeObject(candidate.g);
+}
+const flyingDebris=[];
+function cancelBossPropAttack(e){
+ const a=e.propAttack;
+ if(!a)return;
+ if(a.marker)disposeObject(a.marker);
+ if(a.guide)disposeObject(a.guide);
+ if(a.phase==='windup')discardDebris(a.candidate);
+ e.propAttack=null;
+}
+function clearBossDebris(){
+ for(const e of enemies)cancelBossPropAttack(e);
+ for(const item of flyingDebris){disposeObject(item.marker);discardDebris(item.candidate)}
+ flyingDebris.length=0;
+}
+function startBossDebrisAttack(e){
+ const arms=usableArms(e);
+ if(e.type==='spider'||!arms.length||e.debrisCooldown>0)return false;
+ const distance=Math.hypot(e.g.position.x-player.position.x,e.g.position.z-player.position.z);
+ if(stage!=='boss'||distance<5||distance>18)return false;
+ const candidate=graspableNear(e);
+ if(!candidate)return false;
+ e.propAttack={candidate,grip:arms[0],phase:'approach',time:0};
+ e.debrisCooldown=6.5;e.attackKind=e.type==='bird'?'drop-prop':'throw-prop';
+ e.warning.visible=false;e.followUpVolley=0;
+ return true;
+}
+function updateBossPropAttack(e,dt){
+ const a=e.propAttack,g=e.g,bird=e.type==='bird';
+ a.time+=dt;
+ if(!usableArms(e).includes(a.grip)&&a.phase!=='descending'){
+  cancelBossPropAttack(e);e.cooldown=.7;return;
+ }
+ if(a.phase==='approach'){
+  if(a.candidate.origin==='enemy'){
+   const target=a.candidate.item;
+   if(!enemies.includes(target)||target.grabbing){cancelBossPropAttack(e);e.cooldown=.5;return}
+   const away=g.position.clone().sub(target.g.position).setY(0).normalize();
+   a.candidate.approach.copy(target.g.position).setY(0).addScaledVector(away,Math.min(1.3,g.position.distanceTo(target.g.position)));
+   nav.resolve(a.candidate.approach,.62);
+  }
+  const offset=a.candidate.approach.clone().sub(g.position).setY(0);
+  const distance=offset.length();
+  if(distance>.55&&a.time<2.8){
+   g.rotation.y=Math.atan2(-offset.x,-offset.z);
+   g.position.add(offset.setLength(Math.min(e.speed*1.4*dt,distance)));
+   nav.resolve(g.position,.62);
+   if(bird)poseCreature(e,elapsed,true);
+   else g.userData.legs.forEach((p,i)=>p.rotation.x=Math.sin(elapsed*9+i*Math.PI)*.38);
+   return;
+  }
+  if(distance>.65||!takeDebris(a.candidate)){cancelBossPropAttack(e);e.cooldown=.5;return}
+  a.phase='windup';a.time=0;a.start=g.position.clone();a.itemStart=a.candidate.g.position.clone();
+  a.target=player.position.clone().setY(0);a.radius=a.candidate.kind==='car'?2.6:2;
+  a.marker=ring(a.target,'#ff995d',a.radius);a.marker.position.y=.085;a.marker.userData.ownMaterial=true;
+  if(!bird){
+   const geometry=new T.BufferGeometry().setFromPoints([g.position.clone().setY(.08),a.target.clone().setY(.08)]);
+   a.guide=new T.Line(geometry,new T.LineBasicMaterial({color:'#ff9b61',transparent:true,opacity:.6}));
+   a.guide.userData.ownMaterial=true;scene.add(a.guide);
+  }
+  playEnemySound('warning',g.position);
+  playEnemySound('metal_hit',a.itemStart);
+ }
+ if(a.phase==='descending'){
+  const t=Math.min(1,a.time/.7);
+  poseCreature(e,elapsed,true);g.position.y=T.MathUtils.lerp(a.descendY,.83,t);
+  if(t>=1){e.propAttack=null;e.cooldown=e.recovery=.85}
+  return;
+ }
+ const t=Math.min(1,a.time/(bird?1.55:1.1));
+ const offset=a.target.clone().sub(g.position).setY(0);
+ if(offset.lengthSq()>.05)g.rotation.y=Math.atan2(-offset.x,-offset.z);
+ let grip;
+ if(bird){
+  poseCreature(e,elapsed,true);
+  const flight=T.MathUtils.smoothstep(t,.14,.96);
+  g.position.lerpVectors(a.start,a.target,flight);
+  g.position.y=T.MathUtils.lerp(a.start.y,6.5+Math.min(1,a.candidate.h*.2),flight);
+  grip=g.localToWorld(new T.Vector3(0,.26,-.05));
+ }else{
+  const arm=g.userData.arms[a.grip];
+  arm.rotation.x=T.MathUtils.lerp(1.05,2.55,T.MathUtils.smoothstep(t,0,.8));
+  grip=arm.userData.fist.getWorldPosition(new T.Vector3());
+ }
+ const item=a.candidate.g;
+ grip.y-=a.candidate.h*.52;
+ item.position.lerpVectors(a.itemStart,grip,T.MathUtils.smoothstep(t,0,.36));
+ item.rotation.x=(bird?.3:-.4)*t;
+ a.marker.material.opacity=.64+.24*Math.sin(elapsed*15);
+ if(t<1)return;
+ if(a.guide){disposeObject(a.guide);a.guide=null}
+ // Keep the marker with the thrown object until the impact.
+ flyingDebris.push({candidate:a.candidate,from:item.position.clone(),to:a.target,marker:a.marker,radius:a.radius,bird,age:0,duration:bird?.78:.72,damage:e.damage*(a.candidate.kind==='car'?1.28:1.05)});
+ a.marker=null;e.debrisThrows=(e.debrisThrows||0)+1;
+ playEnemySound('transform_melee',item.position);
+ if(bird){a.phase='descending';a.time=0;a.descendY=g.position.y}
+ else{e.propAttack=null;e.cooldown=e.recovery=1.15}
+}
+function updateFlyingDebris(dt){
+ for(let i=flyingDebris.length-1;i>=0;i--){
+  const d=flyingDebris[i],g=d.candidate.g,half=d.candidate.h*.5;
+  d.age+=dt;
+  const u=Math.min(1,d.age/d.duration);
+  const before=g.position.clone().add(new T.Vector3(0,half,0));
+  g.position.lerpVectors(d.from,d.to,u);
+  g.position.y=d.bird?d.from.y*(1-u*u):g.position.y+Math.sin(Math.PI*u)*2.2;
+  g.rotation.x+=dt*(d.bird?2.7:7.5);g.rotation.z+=dt*2;
+  const center=g.position.clone().add(new T.Vector3(0,half,0)),delta=center.clone().sub(before),length=delta.length();
+  const wall=new T.Raycaster(before,delta.normalize(),0,length).intersectObjects(worldBlockers)[0];
+  const playerCenter=player.position.clone().add(new T.Vector3(0,groundY+.95,0));
+  const hitDirect=!wall&&new T.Line3(before,center).closestPointToPoint(playerCenter,true,new T.Vector3()).distanceTo(playerCenter)<(d.radius>2?.95:.72);
+  if(!wall&&!hitDirect&&u<1)continue;
+  const point=wall?.point||g.position;
+  flyingDebris.splice(i,1);disposeObject(d.marker);discardDebris(d.candidate);
+  burst(point,d.candidate.kind==='enemy'?'a4bcb4':'c7ae91',22);
+  playEnemySound(d.candidate.kind==='crate'?'wood_break':'hammer_impact',point);
+  shake=reducedMotion?0:Math.max(shake,.042);
+  const nearby=!wall&&groundY<1.15&&Math.hypot(point.x-player.position.x,point.z-player.position.z)<d.radius&&nav.lineClear(point,player.position,0);
+  if(hitDirect||nearby)hurtPlayer(d.damage,d.bird?'落下物が命中。':'投げられた物が命中。',point);
+  if(state!=='playing')break;
+ }
+}
 function updateBoss(e,dt){
+ e.debrisCooldown=Math.max(0,(e.debrisCooldown||0)-dt);
+ if(e.propAttack){updateBossPropAttack(e,dt);return}
+ if(e.cooldown<=dt&&e.windupLeft<=0&&!e.creatureMove&&!(e.dashLeft>0)&&startBossDebrisAttack(e))return;
  if(e.creature){updateCreature(e,dt);return}
  if(e.followUpVolley>0){
   e.followUpVolley=Math.max(0,e.followUpVolley-dt);
@@ -474,7 +644,7 @@ function updateHUD(){
  $('mapToggle').hidden=!exploration.enabled||!['playing','paused'].includes(state);if($('mapToggle').hidden)$('mapPanel').hidden=true;$('mapToggle').ariaExpanded=String(!$('mapPanel').hidden);$('mapTitle').textContent=STAGES[stageIndex].name.split(' / ')[0]+' / MAP';const mapX=x=>(x+35)/70*100,mapY=z=>(23-z)/226*100,layout=scenery.layout,street=document.querySelector?.('.map-street');if(street&&street.dataset.stage!==String(layout.variant)){const rects=layout.walls.map(o=>'<rect x="'+(o.x-o.w/2+35)+'" y="'+(23-o.z-o.d/2)+'" width="'+o.w+'" height="'+o.d+'"/>').join('');const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 70 226" preserveAspectRatio="none"><rect width="70" height="226" fill="#344b58"/><g fill="#a7b3ad">'+rects+'</g></svg>';street.style.backgroundImage='url("data:image/svg+xml,'+encodeURIComponent(svg)+'")';street.style.backgroundSize='100% 100%';street.dataset.stage=String(layout.variant)}$('mapPlayer').style.left=mapX(player.position.x)+'%';$('mapPlayer').style.top=mapY(player.position.z)+'%';$('mapPlayer').style.transform=`translate(-50%,-50%) rotate(${-yaw}rad)`;for(let i=0;i<20;i++)$('mapWall'+i).style.display='none';for(let i=0;i<3;i++){const c=exploration.checkpoints[i],gate=layout.gates[i],marker=$('mapGate'+i);marker.dataset.open=c?.open?'yes':'no';if(c)marker.style.setProperty?.('--gate-color',c.item.color);marker.style.left=mapX(gate.x-gate.w/2)+'%';marker.style.width=gate.w/70*100+'%';marker.style.top=mapY(gate.z)+'%';$('mapRoom'+i).style.display='none';$('mapShortcut'+i).style.display='none';for(let j=0;j<3;j++)$('mapInner'+i+'_'+j).style.display='none'}const current=exploration.checkpoints.find(c=>!c.open);$('mapFuse').hidden=!current||!current.seen||current.collected;if(current){$('mapFuse').style.color=current.item.color;$('mapFuse').style.top=mapY(current.itemPoint.z)+'%';$('mapFuse').style.left=mapX(current.itemPoint.x)+'%'}const opened=exploration.checkpoints.filter(c=>c.open).length;$('mapInfo').innerHTML=`▲ 現在地　鍵とゲートは同じ色<br>開放 ${opened}/3 · ◆ 目的アイテム / M：閉じる`;
  const survivor=survivors.filter(s=>s.g.visible&&!s.failed).sort((a,b)=>a.g.position.distanceTo(player.position)-b.g.position.distanceTo(player.position))[0],bubble=$('survivorBubble');bubble.hidden=true;if(survivor&&state==='playing'&&survivor.g.visible&&!survivor.failed){bubble.textContent=survivor.rescued?'THANK YOU!':'HELP!';bubble.dataset.state=survivor.rescued?'thanks':'help';const pos=survivor.g.position.clone().add(new T.Vector3(0,2.55,0)).project(camera);if(pos.z>-1&&pos.z<1&&Math.abs(pos.x)<.95&&Math.abs(pos.y)<.95&&player.position.distanceTo(survivor.g.position)<30&&nav.lineClear(player.position,survivor.g.position)){bubble.hidden=false;bubble.style.left=((pos.x+1)*50)+'%';bubble.style.top=((1-pos.y)*50)+'%'}}
  
- $('grabPrompt').hidden=!grabbedBy||state!=='playing';$('stageName').textContent=`STAGE ${stageIndex+1} · ${STAGES[stageIndex].name}`;const boss=enemies.find(e=>e.boss);$('bossHUD').hidden=!boss||state!=='playing';if(boss){$('bossName').textContent=STAGES[stageIndex].boss;$('bossAction').textContent=boss.creatureMove?(boss.attackKind==='dive'?'DIVING':'POUNCING'):boss.dashLeft>0?'CHARGE':boss.windupLeft>0?({slam:'SLAM / 円の外へ',punch:'PUNCH / 拳から離れる',volley:'VOLLEY / 横へ回避',charge:'CHARGE / 進路の外へ',embers:'EMBER FALL / 光る円の外へ',pounce:'POUNCE / 円の外へ',dive:'DIVE / 円の外へ',venom:'VENOM / 横へ回避',summon:'SUMMON / 増援に警戒'}[boss.attackKind]+' · '+boss.windupLeft.toFixed(1)+'s'):boss.recovery?'RECOVERING / 攻撃の機会':'APPROACHING';$('bossParts').textContent=(boss.type==='bird'?'WINGS':boss.type==='spider'?'FORELEGS':'ARMS')+' '+usableArms(boss).length+'/2 · '+(boss.type==='spider'?'REAR LEGS':'LEGS')+' '+[0,1].filter(i=>!boss.limbs['leg'+i].broken).length+'/2';$('bossHealth').style.width=Math.max(0,boss.hp/boss.maxHp*100)+'%'}
+ $('grabPrompt').hidden=!grabbedBy||state!=='playing';$('stageName').textContent=`STAGE ${stageIndex+1} · ${STAGES[stageIndex].name}`;const boss=enemies.find(e=>e.boss);$('bossHUD').hidden=!boss||state!=='playing';if(boss){$('bossName').textContent=STAGES[stageIndex].boss;$('bossAction').textContent=boss.propAttack?(boss.propAttack.phase==='approach'?'GRABBING':boss.propAttack.phase==='descending'?'DESCENDING':boss.type==='bird'?'DROP / 円の外へ':'THROW / 横へ回避'):boss.creatureMove?(boss.attackKind==='dive'?'DIVING':'POUNCING'):boss.dashLeft>0?'CHARGE':boss.windupLeft>0?({slam:'SLAM / 円の外へ',punch:'PUNCH / 拳から離れる',volley:'VOLLEY / 横へ回避',charge:'CHARGE / 進路の外へ',embers:'EMBER FALL / 光る円の外へ',pounce:'POUNCE / 円の外へ',dive:'DIVE / 円の外へ',venom:'VENOM / 横へ回避',summon:'SUMMON / 増援に警戒'}[boss.attackKind]+' · '+boss.windupLeft.toFixed(1)+'s'):boss.recovery?'RECOVERING / 攻撃の機会':'APPROACHING';$('bossParts').textContent=(boss.type==='bird'?'WINGS':boss.type==='spider'?'FORELEGS':'ARMS')+' '+usableArms(boss).length+'/2 · '+(boss.type==='spider'?'REAR LEGS':'LEGS')+' '+[0,1].filter(i=>!boss.limbs['leg'+i].broken).length+'/2';$('bossHealth').style.width=Math.max(0,boss.hp/boss.maxHp*100)+'%'}
  const directions=getThreatDirections(enemies,player.position,yaw);$('threatHUD').hidden=state!=='playing';
  for(let i=0;i<8;i++){const threat=directions[i],el=$('threat'+i);el.hidden=!threat;if(!threat)continue;const angle=i*Math.PI/4;el.style.left=(innerWidth/2+Math.sin(angle)*Math.min(innerWidth*.32,300))+'px';el.style.top=(innerHeight/2-Math.cos(angle)*Math.min(innerHeight*.29,210))+'px';el.dataset.urgent=threat.urgent?'yes':'no';$('threatArrow'+i).style.transform='rotate('+(i*45)+'deg)';$('threatText'+i).textContent=threat.label+' '+Math.ceil(threat.distance)+'m'+(threat.count>1?' ×'+threat.count:'');}
 
@@ -507,7 +677,7 @@ function step(dt){
  if(reloadTimer>0){reloadTimer=Math.max(0,reloadTimer-dt);if(!reloadTimer){const load=Math.min(equipped.mag-ammo,reserve);ammo+=load;if(Number.isFinite(reserve))reserve-=load;audio.play('ready')}}
  const staggered=staggerTime>0;staggerTime=Math.max(0,staggerTime-dt);const moveStart=player.position.clone(),move=new T.Vector3((keys.KeyD?1:0)-(keys.KeyA?1:0),0,(keys.KeyS?1:0)-(keys.KeyW?1:0));if(staggered)move.set(0,0,0);isMoving=move.lengthSq()>0;isRunning=isMoving&&!!keys.ShiftLeft&&interactProgress===0;move.normalize().applyAxisAngle(up,yaw);player.position.addScaledVector(move,dt*(isRunning?6.7:4.5)*(grabbedBy?.08:1));if(staggered){player.position.addScaledVector(staggerVelocity,dt);staggerVelocity.multiplyScalar(Math.exp(-5*dt))}nav.resolve(player.position,.4,groundY);resolveEnemyContact(player.position,enemies,moveStart,nav,groundY);if(isMoving&&!staggered&&player.position.distanceTo(moveStart)<.001){isMoving=false;isRunning=false;}
  const previousGroundY=groundY;vertical-=dt*13;let nextHeight=Math.max(0,groundY+vertical*dt),floor=0;if(vertical<=0)for(const p of props.items){const top=p.y+p.h;if(previousGroundY>=top-.03&&nextHeight<=top&&Math.abs(player.position.x-p.x)<p.w/2&&Math.abs(player.position.z-p.z)<p.d/2)floor=Math.max(floor,top)}groundY=Math.max(nextHeight,floor);if(groundY===floor){vertical=0;jumpAirborne=false}if(previousGroundY>groundY&&vertical===0){audio.play('landing');footstepTimer=.2}if(isMoving&&groundY===0&&player.position.distanceTo(moveStart)>.001){footstepTimer-=dt;if(footstepTimer<=0){audio.play(isRunning?'footstep_run':'footstep');footstepTimer=isRunning?.3:.46}}else footstepTimer=Math.min(footstepTimer,.12);setCamera();if(mouseDown)shoot();
- const worldDt=hitStop>0?dt*.2:dt;hitStop=Math.max(0,hitStop-dt);updateSurvivors(worldDt);updateEnemies(worldDt);resolveEnemyContact(player.position,enemies,moveStart,nav,groundY);setCamera();if(state==='playing')emberFields.update(worldDt,player.position,groundY,point=>{if(nav.lineClear(point,player.position,0))hurtPlayer(6,'炎に接触。円から出るかジャンプしてください。',point)});if(state==='playing')updateProjectiles(dt);props.update(dt);if(state==='playing'){const event=exploration.update(player.position,stage,worldDt);if(event){routeTimer=0;if(event.type==='locked'){audio.play('warning');notify((event.step===1?'救助車両。':'封鎖ゲート '+event.step+'/3。')+'街の中で'+event.name+'を探してください。Mで地図。',5)}else if(event.type==='item'){audio.play('ready');notify(event.name+'を入手。'+(event.step===1?'救助車両':'ゲート')+'へ戻ってください。',5);if(stage==='extract'){spawnGroup(KEY_COUNTERATTACK.length,KEY_COUNTERATTACK);waveTimer=Math.max(waveTimer,10)}}else{audio.play('metal_break');notify(event.step===1?'救助車両に乗車します。':'ゲート '+event.step+'/3 を開放。先へ進んでください。',4);if(event.step===1)startVehicleEvent()}}if(state==='playing')updateMission(worldDt)}
+ const worldDt=hitStop>0?dt*.2:dt;hitStop=Math.max(0,hitStop-dt);updateSurvivors(worldDt);updateEnemies(worldDt);resolveEnemyContact(player.position,enemies,moveStart,nav,groundY);setCamera();if(state==='playing')emberFields.update(worldDt,player.position,groundY,point=>{if(nav.lineClear(point,player.position,0))hurtPlayer(6,'炎に接触。円から出るかジャンプしてください。',point)});if(state==='playing')updateProjectiles(dt);if(state==='playing')updateFlyingDebris(worldDt);props.update(dt);if(state==='playing'){const event=exploration.update(player.position,stage,worldDt);if(event){routeTimer=0;if(event.type==='locked'){audio.play('warning');notify((event.step===1?'救助車両。':'封鎖ゲート '+event.step+'/3。')+'街の中で'+event.name+'を探してください。Mで地図。',5)}else if(event.type==='item'){audio.play('ready');notify(event.name+'を入手。'+(event.step===1?'救助車両':'ゲート')+'へ戻ってください。',5);if(stage==='extract'){spawnGroup(KEY_COUNTERATTACK.length,KEY_COUNTERATTACK);waveTimer=Math.max(waveTimer,10)}}else{audio.play('metal_break');notify(event.step===1?'救助車両に乗車します。':'ゲート '+event.step+'/3 を開放。先へ進んでください。',4);if(event.step===1)startVehicleEvent()}}if(state==='playing')updateMission(worldDt)}
  for(let i=pickups.length-1;i>=0;i--){const p=pickups[i];p.rotation.y=elapsed*.7;p.userData.model.position.y=.8+Math.sin(elapsed*2+i)*.1;if(state==='playing'&&hp<100&&p.position.distanceTo(player.position)<1.3){hp=Math.min(100,hp+35);disposeObject(p);pickups.splice(i,1);eventPortrait('heal');audio.play('ready');notify(`${p.userData.label}を回収。HPを回復しました。`)}}
  }else{isMoving=false;isRunning=false;}
  if(bossDefeat?.clearProjectiles){for(const b of projectiles){disposeObject(b.mesh);if(b.marker)disposeObject(b.marker)}projectiles=[];bossDefeat.clearProjectiles=false}
