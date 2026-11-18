@@ -60,16 +60,19 @@ const fs=require('fs'),path=require('path'),vm=require('vm'),assert=require('ass
  // Breaking boss limbs changes its attack options.
  {t.clear();t.startBoss();const boss=t.get().enemies.find(e=>e.boss);t.player.position.set(0,0,18);boss.g.position.set(0,0,14);boss.limbs.arm0.broken=true;boss.attackCycle=1;boss.cooldown=0;t.updateBoss(boss,.04);assert.equal(boss.attackKind,'charge','boss substitutes a charge after losing an arm');boss.limbs.leg0.broken=boss.limbs.leg1.broken=true;boss.windupLeft=0;boss.cooldown=0;boss.attackCycle=1;t.updateBoss(boss,.04);assert.equal(boss.attackKind,'volley','boss cannot charge without legs');t.updateBoss(boss,1.1);assert.equal(t.get().projectiles.length,3,'first volley fires');t.updateBoss(boss,.41);assert.equal(t.get().projectiles.length,7,'second volley follows during the recovery');}
  t.begin();
- // A surviving kick target recovers only after the push and two seconds without acting.
+ // Boss damage charges missiles without requiring summoned enemies to be killed.
+ {t.begin();t.clear();t.startBoss();const boss=t.get().enemies.find(e=>e.boss),dir=new real.Vector3(0,0,-1);
+  t.damageEnemy(boss,boss.maxHp*.1,dir);assert(Math.abs(t.get().missileCharge-40)<1e-8);
+  t.damageEnemy(boss,boss.maxHp*.1,dir,false,'missile');assert(Math.abs(t.get().missileCharge-40)<1e-8,'missiles do not refill themselves');
+  t.damageEnemy(boss,boss.maxHp*.15,dir,false,'kick');assert.equal(t.get().missileCharge,100);
+  assert.equal(els.get('missileReadyFX').hidden,false,'damage charge uses the normal readiness indicator');}
+ // A surviving boss resumes attacking once the kick knockback finishes.
  {t.begin();t.clear();const boss=t.spawnEnemy(0,18,'heavy');boss.boss=true;boss.hp=200;boss.windupLeft=1;boss.followUpVolley=.3;
   t.damageEnemy(boss,9,new real.Vector3(0,0,-1),false,'kick');
   assert.equal(boss.windupLeft,0);assert.equal(boss.followUpVolley,0);assert.equal(boss.impulse.z,-11);
   for(let i=0;i<70&&boss.impulse;i++)vm.runInContext('updateEnemies(.04)',context);
   assert(!boss.impulse&&boss.g.position.z<16,'boss is pushed noticeably before stopping');
-  const rest=boss.g.position.clone();for(let i=0;i<25;i++)vm.runInContext('updateEnemies(.04)',context);
-  assert(boss.kickStunLeft>.8);assert(boss.g.position.equals(rest));
-  t.damageEnemy(boss,1,new real.Vector3(0,0,-1));for(let i=0;i<27;i++)vm.runInContext('updateEnemies(.04)',context);
-  assert.equal(boss.kickStunLeft,0,'stagger expires after roughly two seconds and cannot be cleared early by other hits');}
+  boss.cooldown=0;vm.runInContext('updateEnemies(.04)',context);assert(boss.windupLeft>0,'boss can attack immediately after knockback');}
  // A boss knocked back during a windup keeps its warning under the moving boss.
  {t.clear();t.startBoss();const boss=t.get().enemies.find(e=>e.boss);boss.g.position.set(0,0,14);boss.warning.position.set(0,.06,14);boss.warning.visible=true;boss.attackKind='volley';boss.locked=t.player.position.clone();boss.windupLeft=1;t.damageEnemy(boss,2,new real.Vector3(1,0,0),false,'melee');t.step(.04);assert(boss.g.position.x>0,'melee launches boss');assert(Math.abs(boss.warning.position.x-boss.g.position.x)<1e-7&&Math.abs(boss.warning.position.z-boss.g.position.z)<1e-7,'warning follows airborne boss');assert(boss.warning.visible&&boss.windupLeft>0,'windup remains visible until recovery');}
  t.begin();
