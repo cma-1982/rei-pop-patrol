@@ -27,8 +27,13 @@ export function createExploration(scene,obstacles,blockers){
   return null
  }
  function goal(){const c=checkpoints.find(x=>!x.open);if(!c)return null;const step=checkpoints.indexOf(c)+1;if(c.collected||!c.seen)return{pos:c.boardPoint,title:c.collected?c.item.name+(step===1?'を車両に使う':'をゲートに使う'):(step===1?'救助車両を確認':`封鎖ゲート ${step}/3 を確認`),tag:step===1?'VEHICLE':'GATE',index:'!'};return{pos:c.itemPoint,title:`街の中で${c.item.name}を探す`,tag:'ITEM',index:'◇'}}
- function unlockForRetry(){for(const c of checkpoints){c.seen=c.collected=c.open=true;remove(c.pickup);remove(c.gate);c.gateLabel.hide()}}
+ function collectCheckpoint(c){c.seen=c.collected=true;remove(c.pickup)}
+ function openCompletedCheckpoints(count){
+  for(const c of checkpoints.slice(0,count)){collectCheckpoint(c);c.open=true;remove(c.gate);c.gateLabel.hide()}
+  if(count>0&&vehicleEntry)remove(vehicleEntry);
+ }
+ function unlockForRetry(){openCompletedCheckpoints(checkpoints.length)}
  function parkVehicle(){const c=checkpoints[0];if(vehicle&&c){vehicle.position.set(c.gatePoint.x,0,c.gatePoint.z-10);vehicle.visible=true;if(vehicleEntry&&!vehicleEntry.obstacle){vehicleEntry.obstacle={x:vehicle.position.x,z:vehicle.position.z,w:6.1,d:2.35};obstacles.push(vehicleEntry.obstacle)}}}
  function sealArrival(){const c=checkpoints[0];if(!c||arrivalWall)return;const g=c.gate.mesh.geometry.parameters;arrivalWall=mesh(g.width,3.2,Math.max(.8,g.depth),'#777773',c.gate.mesh.position.x,1.6,c.gate.mesh.position.z,true);arrivalWall.mesh.name='arrival-wall';for(let i=0;i<7;i++){const crack=new T.Mesh(new T.BoxGeometry(.12,1.2,.06),new T.MeshStandardMaterial({color:'#4a4b48'}));crack.position.set(-5.5+i*1.8,0,-.43);crack.rotation.z=(i%2?.18:-.22);arrivalWall.mesh.add(crack);owned.push({mesh:crack})}} 
- return{reset,update,goal,unlockForRetry,parkVehicle,sealArrival,get enabled(){return enabled},get checkpoints(){return checkpoints},get gateOpen(){return checkpoints.every(c=>c.open)},get gatePoint(){return checkpoints.find(c=>!c.open)?.gatePoint||checkpoints.at(-1)?.gatePoint},get fusePoint(){return checkpoints.find(c=>!c.open)?.itemPoint||checkpoints.at(-1)?.itemPoint}};
+ return{reset,update,goal,unlockForRetry,parkVehicle,sealArrival,collectCheckpoint,openCompletedCheckpoints,get enabled(){return enabled},get checkpoints(){return checkpoints},get gateOpen(){return checkpoints.every(c=>c.open)},get gatePoint(){return checkpoints.find(c=>!c.open)?.gatePoint||checkpoints.at(-1)?.gatePoint},get fusePoint(){return checkpoints.find(c=>!c.open)?.itemPoint||checkpoints.at(-1)?.itemPoint}};
 }

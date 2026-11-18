@@ -6,8 +6,8 @@ import * as T from './vendor/three.module.js';
 const layouts=[0,1,2].map(makeMaze);
 export const STAGES=[
  {name:'SHIBUYA / 渋谷区',motif:'崩れた繁華街の迷路',color:'#b56772',fog:'#292439',boss:'CROSSING COLOSSUS',bossHp:32,speed:1,interval:12},
- {name:'SHINJUKU / 新宿区',motif:'炎上する高層街の路地',color:'#658da6',fog:'#192b38',boss:'TOWER BREAKER',bossHp:48,speed:1.14,interval:10},
- {name:'ASAKUSA / 台東区',motif:'灰に沈む門前町の迷路',color:'#c77947',fog:'#32232a',boss:'ASH GUARDIAN',bossHp:68,speed:1.28,interval:8}
+ {name:'SHINJUKU / 新宿区',motif:'炎上する高層街の路地',color:'#658da6',fog:'#192b38',boss:'TOWER WEAVER',bossType:'spider',bossHp:48,speed:1.14,interval:10},
+ {name:'ASAKUSA / 台東区',motif:'灰に沈む門前町の迷路',color:'#c77947',fog:'#32232a',boss:'ASH RAPTOR',bossType:'bird',bossHp:68,speed:1.28,interval:8}
 ].map((stage,i)=>({...stage,radio:[layouts[i].survivor.x,layouts[i].survivor.z],survivors:[[layouts[i].survivor.x,layouts[i].survivor.z]],exit:[layouts[i].exit.x,layouts[i].exit.z]}));
 export function createStageScenery(scene,obstacles=[],blockers=[]){
  const root=new T.Group();scene.add(root);const streetProps=createStreetProps(scene);let layout;const collisionObstacles=[],collisionMeshes=[],flames=[],manholes=[];

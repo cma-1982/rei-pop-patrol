@@ -92,3 +92,5 @@ footer{right:min(420px,40vw)}
 .vehicle-cinematic{position:fixed;inset:0;z-index:95;display:grid;place-items:center;background:#0b111cef;color:#ffe6bc}.vehicle-cinematic>div{width:min(940px,94vw)}.vehicle-cinematic strong{display:block;font-size:clamp(20px,3vw,32px);letter-spacing:.12em;margin-bottom:12px}.vehicle-cinematic canvas{display:block;width:100%;aspect-ratio:16/9;image-rendering:pixelated;border:1px solid #b8a289;border-radius:8px}.vehicle-cinematic p{font-size:15px;color:#d0d9d2}
 
 .mission[hidden]{display:none}.standalone-map{position:absolute;top:120px;left:27px;z-index:5}.standalone-map[hidden]{display:none}
+
+.test-warp{z-index:150}.test-warp #testWarpGo{background:#994c33;border-color:#efa963}.test-warp :focus-visible{outline:2px solid #ffd092;outline-offset:3px}
