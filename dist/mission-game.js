@@ -296,7 +296,9 @@ function performMelee(){const forward=new T.Vector3(0,0,-1).applyAxisAngle(up,ya
  const kickHeight=groundY+1.1;
  const source=kick?'kick':'melee';
  let connected=false;
- for(const e of [...enemies]){const d=e.g.position.clone().sub(player.position);d.y=0;const distance=d.length();if(distance>4.2)continue;d.normalize();if(distance>.2&&d.dot(forward)<0)continue;const sight=new T.Raycaster(origin,d,0,Math.max(0,distance-.4));let headImpact=null;
+ for(const e of [...enemies]){const d=e.g.position.clone().sub(player.position);d.y=0;const distance=d.length();if(distance>4.2)continue;
+  if(e.boss&&e.type==='bird'&&e.propAttack&&kickHeight<e.g.position.y-.25)continue;
+  d.normalize();if(distance>.2&&d.dot(forward)<0)continue;const sight=new T.Raycaster(origin,d,0,Math.max(0,distance-.4));let headImpact=null;
   if(kick&&e.g.visible&&e.g.userData.head?.visible){
    e.g.updateWorldMatrix(true,false);
    const head=enemyHeadCenter(e.g,new T.Vector3());
@@ -498,12 +500,14 @@ function discardDebris(candidate){
  else disposeObject(candidate.g);
 }
 const flyingDebris=[];
+const BIRD_DROP_FALL_TIME=.78,BIRD_DROP_DEPARTURE_TIME=BIRD_DROP_FALL_TIME+.55,BIRD_DROP_DESCENT_TIME=1.05;
 function cancelBossPropAttack(e){
  const a=e.propAttack;
  if(!a)return;
  if(a.marker)disposeObject(a.marker);
  if(a.guide)disposeObject(a.guide);
  if(a.phase==='windup')discardDebris(a.candidate);
+ if(e.type==='bird')e.g.rotation.z=0;
  e.propAttack=null;
 }
 function clearBossDebris(){
@@ -524,10 +528,44 @@ function startBossDebrisAttack(e){
  e.warning.visible=false;e.followUpVolley=0;
  return true;
 }
+function findBirdDropLanding(origin,target,radius){
+ const bearing=Math.atan2(origin.x-target.x,origin.z-target.z);
+ let fallback=null;
+ for(const distance of [radius+3.6,radius+2.1]){
+  for(const offset of [1,-1,2,-2,0,3,-3,4]){
+   const angle=bearing+offset*Math.PI/4;
+   const point=target.clone().add(new T.Vector3(Math.sin(angle)*distance,0,Math.cos(angle)*distance));
+   const clearPoint=nav.resolve(point.clone(),.85);
+   if(clearPoint.distanceToSquared(point)>=.04)continue;
+   if(nav.lineClear(target,point,0))return point;
+   fallback??=point;
+  }
+ }
+ return fallback;
+}
+function updateBirdDropExit(e,a){
+ const g=e.g;
+ if(a.phase==='departing'){
+  const t=Math.min(1,a.time/BIRD_DROP_DEPARTURE_TIME);
+  const glide=T.MathUtils.smoothstep(t,0,1);
+  poseCreature(e,elapsed,true);
+  g.position.lerpVectors(a.departure,a.landing,glide);
+  g.position.y=a.departure.y+.65*glide;
+  g.rotation.y=a.departureYaw+a.turn*T.MathUtils.smoothstep(t,0,.55);
+  g.rotation.z=-a.turn*.15*Math.sin(Math.PI*t);
+  if(t===1){a.phase='descending';a.time=0;g.rotation.z=0}
+  return;
+ }
+ const t=Math.min(1,a.time/BIRD_DROP_DESCENT_TIME);
+ poseCreature(e,elapsed,true);
+ g.position.y=T.MathUtils.lerp(a.departure.y+.65,.83,T.MathUtils.smoothstep(t,0,1));
+ if(t===1){e.propAttack=null;e.cooldown=e.recovery=.85}
+}
 function updateBossPropAttack(e,dt){
  const a=e.propAttack,g=e.g,bird=e.type==='bird';
  a.time+=dt;
- if(!usableArms(e).includes(a.grip)&&a.phase!=='descending'){
+ if(a.phase==='departing'||a.phase==='descending'){updateBirdDropExit(e,a);return}
+ if(!usableArms(e).includes(a.grip)){
   cancelBossPropAttack(e);e.cooldown=.7;return;
  }
  if(a.phase==='approach'){
@@ -548,9 +586,11 @@ function updateBossPropAttack(e,dt){
    else g.userData.legs.forEach((p,i)=>p.rotation.x=Math.sin(elapsed*9+i*Math.PI)*.38);
    return;
   }
-  if(distance>.65||!takeDebris(a.candidate)){cancelBossPropAttack(e);e.cooldown=.5;return}
-  a.phase='windup';a.time=0;a.start=g.position.clone();a.itemStart=a.candidate.g.position.clone();
+  if(distance>.65){cancelBossPropAttack(e);e.cooldown=.5;return}
   a.target=player.position.clone().setY(0);a.radius=a.candidate.kind==='car'?2.6:2;
+  if(bird)a.landing=findBirdDropLanding(g.position,a.target,a.radius);
+  if((bird&&!a.landing)||!takeDebris(a.candidate)){cancelBossPropAttack(e);e.cooldown=.5;return}
+  a.phase='windup';a.time=0;a.start=g.position.clone();a.itemStart=a.candidate.g.position.clone();
   a.marker=ring(a.target,'#ff995d',a.radius);a.marker.position.y=.085;a.marker.userData.ownMaterial=true;
   if(!bird){
    const geometry=new T.BufferGeometry().setFromPoints([g.position.clone().setY(.08),a.target.clone().setY(.08)]);
@@ -559,12 +599,6 @@ function updateBossPropAttack(e,dt){
   }
   playEnemySound('warning',g.position);
   playEnemySound('metal_hit',a.itemStart);
- }
- if(a.phase==='descending'){
-  const t=Math.min(1,a.time/.7);
-  poseCreature(e,elapsed,true);g.position.y=T.MathUtils.lerp(a.descendY,.83,t);
-  if(t>=1){e.propAttack=null;e.cooldown=e.recovery=.85}
-  return;
  }
  const t=Math.min(1,a.time/(bird?1.55:1.1));
  const offset=a.target.clone().sub(g.position).setY(0);
@@ -589,10 +623,14 @@ function updateBossPropAttack(e,dt){
  if(t<1)return;
  if(a.guide){disposeObject(a.guide);a.guide=null}
  // Keep the marker with the thrown object until the impact.
- flyingDebris.push({candidate:a.candidate,from:item.position.clone(),to:a.target,marker:a.marker,radius:a.radius,bird,age:0,duration:bird?.78:.72,damage:e.damage*(a.candidate.kind==='car'?1.28:1.05)});
+ flyingDebris.push({candidate:a.candidate,from:item.position.clone(),to:a.target,marker:a.marker,radius:a.radius,bird,age:0,duration:bird?BIRD_DROP_FALL_TIME:.72,damage:e.damage*(a.candidate.kind==='car'?1.28:1.05)});
  a.marker=null;e.debrisThrows=(e.debrisThrows||0)+1;
  playEnemySound('transform_melee',item.position);
- if(bird){a.phase='descending';a.time=0;a.descendY=g.position.y}
+ if(bird){
+  a.phase='departing';a.time=0;a.departure=g.position.clone();a.departureYaw=g.rotation.y;
+  const heading=Math.atan2(g.position.x-a.landing.x,g.position.z-a.landing.z),turn=heading-g.rotation.y;
+  a.turn=Math.atan2(Math.sin(turn),Math.cos(turn));
+ }
  else{e.propAttack=null;e.cooldown=e.recovery=1.15}
 }
 function updateFlyingDebris(dt){
@@ -710,7 +748,7 @@ function updateHUD(){
  $('mapToggle').hidden=!exploration.enabled||!['playing','paused'].includes(state);if($('mapToggle').hidden)$('mapPanel').hidden=true;$('mapToggle').ariaExpanded=String(!$('mapPanel').hidden);$('mapTitle').textContent=STAGES[stageIndex].name.split(' / ')[0]+' / MAP';const mapX=x=>(x+35)/70*100,mapY=z=>(23-z)/226*100,layout=scenery.layout,street=document.querySelector?.('.map-street');if(street&&street.dataset.stage!==String(layout.variant)){const rects=layout.walls.map(o=>'<rect x="'+(o.x-o.w/2+35)+'" y="'+(23-o.z-o.d/2)+'" width="'+o.w+'" height="'+o.d+'"/>').join('');const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 70 226" preserveAspectRatio="none"><rect width="70" height="226" fill="#344b58"/><g fill="#a7b3ad">'+rects+'</g></svg>';street.style.backgroundImage='url("data:image/svg+xml,'+encodeURIComponent(svg)+'")';street.style.backgroundSize='100% 100%';street.dataset.stage=String(layout.variant)}$('mapPlayer').style.left=mapX(player.position.x)+'%';$('mapPlayer').style.top=mapY(player.position.z)+'%';$('mapPlayer').style.transform=`translate(-50%,-50%) rotate(${-yaw}rad)`;for(let i=0;i<20;i++)$('mapWall'+i).style.display='none';for(let i=0;i<3;i++){const c=exploration.checkpoints[i],gate=layout.gates[i],marker=$('mapGate'+i);marker.dataset.open=c?.open?'yes':'no';if(c)marker.style.setProperty?.('--gate-color',c.item.color);marker.style.left=mapX(gate.x-gate.w/2)+'%';marker.style.width=gate.w/70*100+'%';marker.style.top=mapY(gate.z)+'%';$('mapRoom'+i).style.display='none';$('mapShortcut'+i).style.display='none';for(let j=0;j<3;j++)$('mapInner'+i+'_'+j).style.display='none'}const current=exploration.checkpoints.find(c=>!c.open);$('mapFuse').hidden=!current||!current.seen||current.collected;if(current){$('mapFuse').style.color=current.item.color;$('mapFuse').style.top=mapY(current.itemPoint.z)+'%';$('mapFuse').style.left=mapX(current.itemPoint.x)+'%'}const opened=exploration.checkpoints.filter(c=>c.open).length;$('mapInfo').innerHTML=`▲ 現在地　鍵とゲートは同じ色<br>開放 ${opened}/3 · ◆ 目的アイテム / M：閉じる`;
  const survivor=survivors.filter(s=>s.g.visible&&!s.failed).sort((a,b)=>a.g.position.distanceTo(player.position)-b.g.position.distanceTo(player.position))[0],bubble=$('survivorBubble');bubble.hidden=true;if(survivor&&state==='playing'&&survivor.g.visible&&!survivor.failed){bubble.textContent=survivor.rescued?'THANK YOU!':'HELP!';bubble.dataset.state=survivor.rescued?'thanks':'help';const pos=survivor.g.position.clone().add(new T.Vector3(0,2.55,0)).project(camera);if(pos.z>-1&&pos.z<1&&Math.abs(pos.x)<.95&&Math.abs(pos.y)<.95&&player.position.distanceTo(survivor.g.position)<30&&nav.lineClear(player.position,survivor.g.position)){bubble.hidden=false;bubble.style.left=((pos.x+1)*50)+'%';bubble.style.top=((1-pos.y)*50)+'%'}}
  
- $('grabPrompt').hidden=!grabbedBy||state!=='playing';$('stageName').textContent=`STAGE ${stageIndex+1} · ${STAGES[stageIndex].name}`;const boss=enemies.find(e=>e.boss);$('bossHUD').hidden=!boss||state!=='playing';if(boss){$('bossName').textContent=STAGES[stageIndex].boss;$('bossAction').textContent=boss.meleeCounter>0?'COUNTER / 円の外へ · '+boss.meleeCounter.toFixed(1)+'s':boss.propAttack?(boss.propAttack.phase==='approach'?'GRABBING':boss.propAttack.phase==='descending'?'DESCENDING':boss.type==='bird'?'DROP / 円の外へ':'THROW / 横へ回避'):boss.creatureMove?(boss.attackKind==='dive'?'DIVING':'POUNCING'):boss.dashLeft>0?'CHARGE':boss.windupLeft>0?({slam:'SLAM / 円の外へ',punch:'PUNCH / 拳から離れる',volley:'VOLLEY / 横へ回避',charge:'CHARGE / 進路の外へ',embers:'EMBER FALL / 光る円の外へ',pounce:'POUNCE / 円の外へ',dive:'DIVE / 円の外へ',venom:'VENOM / 横へ回避',summon:'SUMMON / 増援に警戒'}[boss.attackKind]+' · '+boss.windupLeft.toFixed(1)+'s'):boss.recovery?(boss.counterRest>0&&boss.meleeRepeatLeft>0?'GUARDED / 射撃の機会':'RECOVERING / 攻撃の機会'):'APPROACHING';$('bossParts').textContent=(boss.type==='bird'?'WINGS':boss.type==='spider'?'FORELEGS':'ARMS')+' '+usableArms(boss).length+'/2 · '+(boss.type==='spider'?'REAR LEGS':'LEGS')+' '+[0,1].filter(i=>!boss.limbs['leg'+i].broken).length+'/2';$('bossHealth').style.width=Math.max(0,boss.hp/boss.maxHp*100)+'%'}
+ $('grabPrompt').hidden=!grabbedBy||state!=='playing';$('stageName').textContent=`STAGE ${stageIndex+1} · ${STAGES[stageIndex].name}`;const boss=enemies.find(e=>e.boss);$('bossHUD').hidden=!boss||state!=='playing';if(boss){$('bossName').textContent=STAGES[stageIndex].boss;$('bossAction').textContent=boss.meleeCounter>0?'COUNTER / 円の外へ · '+boss.meleeCounter.toFixed(1)+'s':boss.propAttack?(boss.propAttack.phase==='approach'?'GRABBING':boss.propAttack.phase==='departing'?'FLYING AWAY':boss.propAttack.phase==='descending'?'DESCENDING':boss.type==='bird'?'DROP / 円の外へ':'THROW / 横へ回避'):boss.creatureMove?(boss.attackKind==='dive'?'DIVING':'POUNCING'):boss.dashLeft>0?'CHARGE':boss.windupLeft>0?({slam:'SLAM / 円の外へ',punch:'PUNCH / 拳から離れる',volley:'VOLLEY / 横へ回避',charge:'CHARGE / 進路の外へ',embers:'EMBER FALL / 光る円の外へ',pounce:'POUNCE / 円の外へ',dive:'DIVE / 円の外へ',venom:'VENOM / 横へ回避',summon:'SUMMON / 増援に警戒'}[boss.attackKind]+' · '+boss.windupLeft.toFixed(1)+'s'):boss.recovery?(boss.counterRest>0&&boss.meleeRepeatLeft>0?'GUARDED / 射撃の機会':'RECOVERING / 攻撃の機会'):'APPROACHING';$('bossParts').textContent=(boss.type==='bird'?'WINGS':boss.type==='spider'?'FORELEGS':'ARMS')+' '+usableArms(boss).length+'/2 · '+(boss.type==='spider'?'REAR LEGS':'LEGS')+' '+[0,1].filter(i=>!boss.limbs['leg'+i].broken).length+'/2';$('bossHealth').style.width=Math.max(0,boss.hp/boss.maxHp*100)+'%'}
  const directions=getThreatDirections(enemies,player.position,yaw);$('threatHUD').hidden=state!=='playing';
  for(let i=0;i<8;i++){const threat=directions[i],el=$('threat'+i);el.hidden=!threat;if(!threat)continue;const angle=i*Math.PI/4;el.style.left=(innerWidth/2+Math.sin(angle)*Math.min(innerWidth*.32,300))+'px';el.style.top=(innerHeight/2-Math.cos(angle)*Math.min(innerHeight*.29,210))+'px';el.dataset.urgent=threat.urgent?'yes':'no';$('threatArrow'+i).style.transform='rotate('+(i*45)+'deg)';$('threatText'+i).textContent=threat.label+' '+Math.ceil(threat.distance)+'m'+(threat.count>1?' ×'+threat.count:'');}
 
