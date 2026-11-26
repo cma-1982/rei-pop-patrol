@@ -27,18 +27,20 @@
 
 `node verify-fps.cjs` を中心に、変更箇所に応じて `verify-navigation`、`verify-exploration`、`verify-music`、`verify-enemy-hit`、`verify-knockback`、`verify-vehicle` を実行する。
 
-2026-11-26時点で、次の6本は変更前から失敗している（テスト側が古い）：
+2026-11-26にローカル（node v24.22.1）で `verify-*.cjs` 全26本を実行した結果、22本が通り、次の4本が失敗した（テスト側が古い）：
 
 - `verify-autoplay.cjs`、`verify-limbs.cjs`：`createVehicleCinematic is not defined`（テストのサンドボックスに未登録）
 - `verify-melee.cjs`：`frequency` イベントの検証
-- `verify-portrait.cjs`：キックの立ち絵を `rei-portrait-kick-v1` と想定（実装は v2）。その先にもジャンプ状態の検証ずれあり
-- `verify-sample-audio.cjs`：「only core game sounds preload」
-- `verify-music.cjs`：ファイルがそろった環境では未確認（クラウド側で音声を写していなかったため）
+- `verify-portrait.cjs`：キックの立ち絵を `rei-portrait-kick-v1.webp` と想定（実装は v2）。その先にもジャンプ状態の検証ずれあり
+
+以前は失敗扱いだった `verify-sample-audio.cjs` と `verify-music.cjs` は、音声ファイルがそろったローカル環境では通る。
+
+この PC の PowerShell では `git` と `node` が PATH にない。git は GitHub Desktop 同梱版（`%LOCALAPPDATA%\GitHubDesktop\app-*\resources\app\git\cmd\git.exe`）、node は Codex 同梱版（`%LOCALAPPDATA%\OpenAI\Codex\runtimes\cua_node\*\bin\node.exe`）を使う。
 
 ## 現在の状態（2026-11-26）
 
-- **v0.75.1（未コミット）**：使用中のPNG 18枚を同じ解像度のWebP（品質90、透明部分は完全一致）に変換し、参照を差し替えた。画像の合計は27.7MB→6.3MB。`server.cjs` に png・webp のMIMEを追加し、`AGENTS.md` の版表記と `verify-portrait.cjs` のファイル名を更新した。テスト結果は変更前と同じ。
-  - 最初の作業：`git status` で差分を確認し、コミットする。
+- **v0.75.1（コミット済み `ef9cce3`、未公開）**：使用中のPNG 18枚を同じ解像度のWebP（品質90、透明部分は完全一致）に変換し、参照を差し替えた。画像の合計は27.7MB→6.3MB。`server.cjs` に png・webp のMIMEを追加し、`AGENTS.md` の版表記と `verify-portrait.cjs` のファイル名を更新した。テスト結果は変更前と同じ。
+  - 次の作業：Sites へ公開し、Chrome で公開先の版が v0.75.1 になっているか確認する。
 - 元のPNGは `dist/` に残っているが未使用。公開物を軽くするため、`dist/` の外（例：`art/`）へ移す候補。
 - 変換前から未使用の素材：`rei-guns-fps-v2.png`、`rei-portrait-kick-v1.png`、`rei-rod-punch-v1.png`、`rei-rotary-rear-v1.png`、`rei-travel-vehicle-v1.png`（約7.4MB）、`audio/music-stage.ogg`、`audio/music-boss.ogg`（約4.8MB）。
 - 確認済みで不具合ではないもの：`rollGun` は判定と選択で別の乱数を引いており、3種の武器はほぼ均等に出る。
