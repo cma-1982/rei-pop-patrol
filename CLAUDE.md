@@ -21,7 +21,7 @@
 
 ## リリース手順
 
-`AGENTS.md` に従う。`dist/index.html` の `#gameVersion` の表示と `aria-label` を同時に上げる。小修正はパッチ、機能追加はマイナー。公開はオーナー向けのSites（https://rei-pop-patrol-nov08.drypretzel2.chatgpt.site/）で、これまでユーザー側の手順で反映している。公開後はChromeで公開先の版を確認する。
+`AGENTS.md` に従う。`dist/index.html` の `#gameVersion` の表示と `aria-label` を同時に上げる。小修正はパッチ、機能追加はマイナー。公開はオーナー向けのSites（https://rei-pop-patrol-nov08.drypretzel2.chatgpt.site/）で行う。Codex（OpenAI）のホスティング機能が `.openai/hosting.json`（`dist/` を公開）を読んで反映しており、公開のたびに「Update Site source」のコミットが作られる。Claude Code からはこの機能を呼べないため、公開はユーザーが Codex で行う。git のリモートはない。公開後は Claude が Chrome で公開先の版を確認する。
 
 ## テスト
 
