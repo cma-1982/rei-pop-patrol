@@ -21,7 +21,9 @@
 
 ## リリース手順
 
-`AGENTS.md` に従う。`dist/index.html` の `#gameVersion` の表示と `aria-label` を同時に上げる。小修正はパッチ、機能追加はマイナー。公開はオーナー向けのSites（https://rei-pop-patrol-nov08.drypretzel2.chatgpt.site/）で行う。Codex（OpenAI）のホスティング機能が `.openai/hosting.json`（`dist/` を公開）を読んで反映しており、公開のたびに「Update Site source」のコミットが作られる。Claude Code からはこの機能を呼べないため、公開はユーザーが Codex で行う。git のリモートはない。公開後は Claude が Chrome で公開先の版を確認する。
+`AGENTS.md` に従う。`dist/index.html` の `#gameVersion` の表示と `aria-label` を同時に上げる。小修正はパッチ、機能追加はマイナー。公開先は GitHub Pages（https://cma-1982.github.io/rei-pop-patrol/、一般公開、SNS での紹介用）。`main` に push すると `.github/workflows/pages.yml` が `dist/` だけを公開する。Claude がコミットして push し、Actions の完了後に Chrome で公開先の版を確認する。`dist/` に置いたものはすべて公開されるので、未使用の素材や原本は `art/` に置く。SNS カード用に `dist/index.html` の OGP タグと `dist/og-image.png`（1200×630）がある。
+
+以前の公開先は Codex（OpenAI）のホスティング機能によるオーナー向けの Sites（https://rei-pop-patrol-nov08.drypretzel2.chatgpt.site/、設定は `.openai/hosting.json`）。Claude Code からは操作できない。消さずに残しているが、更新はしていない。
 
 ## テスト
 
@@ -40,9 +42,7 @@
 ## 現在の状態（2026-11-26）
 
 - **v0.75.1（コミット済み `ef9cce3`、未公開）**：使用中のPNG 18枚を同じ解像度のWebP（品質90、透明部分は完全一致）に変換し、参照を差し替えた。画像の合計は27.7MB→6.3MB。`server.cjs` に png・webp のMIMEを追加し、`AGENTS.md` の版表記と `verify-portrait.cjs` のファイル名を更新した。テスト結果は変更前と同じ。
-  - 次の作業：Sites へ公開し、Chrome で公開先の版が v0.75.1 になっているか確認する。
-- 元のPNGは `dist/` に残っているが未使用。公開物を軽くするため、`dist/` の外（例：`art/`）へ移す候補。
-- 変換前から未使用の素材：`rei-guns-fps-v2.png`、`rei-portrait-kick-v1.png`、`rei-rod-punch-v1.png`、`rei-rotary-rear-v1.png`、`rei-travel-vehicle-v1.png`（約7.4MB）、`audio/music-stage.ogg`、`audio/music-boss.ogg`（約4.8MB）。
+- **v0.75.2**：GitHub Pages への移行。未使用の PNG 23枚（WebP の原本18枚と、変換前から未使用の5枚）と `music-stage.ogg`・`music-boss.ogg` を `art/` へ移し、`dist/` は 471ファイル・約25MB になった。Pages 用のワークフロー、OGP タグ、サムネイルを追加した。
 - 確認済みで不具合ではないもの：`rollGun` は判定と選択で別の乱数を引いており、3種の武器はほぼ均等に出る。
 
 ## 次の候補
