@@ -1,4 +1,4 @@
-export function createTravelScreen(canvas){canvas.width=640;canvas.height=360;const c=canvas.getContext('2d');c.imageSmoothingEnabled=false;const vehicle=typeof Image==='undefined'?null:new Image();if(vehicle)vehicle.src=new URL('./rei-travel-vehicle-worn.png',import.meta.url).href;
+export function createTravelScreen(canvas){canvas.width=640;canvas.height=360;const c=canvas.getContext('2d');c.imageSmoothingEnabled=false;const vehicle=typeof Image==='undefined'?null:new Image();if(vehicle)vehicle.src=new URL('./rei-travel-vehicle-worn.webp',import.meta.url).href;
  // Reuse the illustrated tire texture, rotating only the circular wheel interior.
  function wheel(cx,cy,t){const iw=vehicle.naturalWidth,ih=vehicle.naturalHeight,sx=cx*iw,sy=cy*ih,r=iw*.064,x=62+cx*195,y=31+cy*130,dr=195*.064;c.save();c.translate(x,y);c.beginPath();c.arc(0,0,dr,0,Math.PI*2);c.clip();c.rotate(t*7.6);c.drawImage(vehicle,sx-r,sy-r,2*r,2*r,-dr,-dr,2*dr,2*dr);c.restore()}
  const rect=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(Math.round(x),Math.round(y),w,h)};

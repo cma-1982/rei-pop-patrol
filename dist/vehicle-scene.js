@@ -18,7 +18,7 @@ export function createVehicleView(canvas,{overlay,createActor,rendererFactory,on
  const mount=new T.Group();rig.add(mount);mount.position.set(0,-.64,-1.25);cylinder(mount,.3,.42,.48,'#344753',0,-.38,-.05);box(mount,.76,.45,.85,'#334956',0,0,-.35);box(mount,.53,.27,.045,'#819199',0,.01,.095);box(mount,.43,.18,.052,'#263a48',0,.01,.12);for(let j=0;j<3;j++)box(mount,.3,.022,.06,'#e8a45e',0,-.045+j*.052,.15,true);box(mount,.65,.32,1.5,'#657b84',0,.05,-1.05);box(mount,.7,.08,.52,'#c69760',0,.24,-.55);box(mount,.34,.18,.3,'#243846',0,.34,-.52);for(const side of [-1,1]){box(mount,.13,.42,.15,'#293944',side*.3,.02,.08);box(mount,.19,.12,.28,'#a0ada9',side*.3,-.15,.13);for(let j=0;j<3;j++)box(mount,.045,.08,.16,'#253946',side*.34,.09,-.45-j*.28)}
  const barrel=cylinder(mount,.19,.21,1.5,'#384c5a',0,.1,-1.9);barrel.rotation.x=Math.PI/2;box(mount,.35,.11,.17,'#d6aa70',0,.2,-1.45);
  const flash=new T.PointLight('#ffd085',0,8,2);flash.position.set(0,.2,-2.4);mount.add(flash);const flashMesh=box(mount,.38,.38,.12,'#ffd994',0,.1,-2.5,true);flashMesh.visible=false;
- const arm=typeof Image==='undefined'?null:new Image();if(arm)arm.src=new URL('./rei-firstperson-arm-v1.png',import.meta.url).href;
+ const arm=typeof Image==='undefined'?null:new Image();if(arm)arm.src=new URL('./rei-firstperson-arm-v1.webp',import.meta.url).href;
  const hud=overlay?.getContext('2d');if(overlay){overlay.width=640;overlay.height=360}const ray=new T.Raycaster(),pointer=new T.Vector2();const pos=new T.Vector3(),sidePoint=new T.Vector3();let activeActors=[],fallen=[],travel=0,bounce=0,bumpCount=0,steer=0;
  const tracerCore=new T.CylinderGeometry(.065,.018,1,8,1,true);
  const tracerGlow=new T.CylinderGeometry(.105,.035,1,8,1,true);

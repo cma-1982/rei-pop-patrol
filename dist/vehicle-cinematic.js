@@ -1,6 +1,6 @@
 export const VEHICLE_INTRO_DURATION=3.3,VEHICLE_OUTRO_DURATION=2.6;
 export function createVehicleCinematic(canvas){
- canvas.width=640;canvas.height=360;const c=canvas.getContext('2d'),img=typeof Image==='undefined'?null:new Image();if(img)img.src=new URL('./rei-travel-vehicle-worn.png',import.meta.url).href;
+ canvas.width=640;canvas.height=360;const c=canvas.getContext('2d'),img=typeof Image==='undefined'?null:new Image();if(img)img.src=new URL('./rei-travel-vehicle-worn.webp',import.meta.url).href;
  const rect=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h)};
  function wheel(cx,cy,t,x,y){if(!img?.complete||!img.naturalWidth)return;const iw=img.naturalWidth,ih=img.naturalHeight,r=iw*.064,dr=195*.064;c.save();c.translate(x+cx*195,y+cy*130);c.beginPath();c.arc(0,0,dr,0,Math.PI*2);c.clip();c.rotate(t);c.drawImage(img,cx*iw-r,cy*ih-r,2*r,2*r,-dr,-dr,2*dr,2*dr);c.restore()}
  function vehicle(x,y,spin){if(img?.complete&&img.naturalWidth){c.imageSmoothingEnabled=false;c.drawImage(img,x,y,195,130);wheel(.301,.887,spin,x,y);wheel(.635,.887,spin,x,y)}else{rect(x+30,y+80,135,38,'#66717a');rect(x+40,y+110,24,14,'#222a34');rect(x+135,y+110,24,14,'#222a34')}}
