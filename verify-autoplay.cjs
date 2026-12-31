@@ -33,7 +33,7 @@ const fs=require('fs'),path=require('path'),vm=require('vm'),assert=require('ass
  const result=vm.runInContext(`(()=>{
  let seed=autoplaySeed;const originalRandom=Math.random;Math.random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
  try{
- stageIndex=autoplayLevel;begin();let ticks=0,previousStage='',stuck=0,lastPosition=player.position.clone(),path=[],repath=0,events=[],lastKeys='';
+ stageIndex=autoplayLevel;begin();let ticks=0,previousStage='',blocked=0,sealed=false,lastPosition=player.position.clone(),path=[],repath=0,events=[],lastKeys='';
  for(;ticks<15000&&['playing','boss_defeat','boss_cinematic','vehicle_intro','vehicle','vehicle_outro'].includes(state);ticks++){
   if(state!=='playing'){step(.04);continue}
   const dt=.04,goal=getGoal().pos.clone();if(ticks%750===0&&stage==='extract')events.push({trace:Math.round(missionTime),player:player.position.toArray(),goal:goal.toArray(),route:nav.findPath(player.position,goal)});keys={};
@@ -42,7 +42,9 @@ const fs=require('fs'),path=require('path'),vm=require('vm'),assert=require('ass
   let destination=goal.clone(),stop=stage==='advance'?3:stage==='rescue'?3.5:stage==='extract'?1:stage==='clear'?3:7;
   if(stage==='boss'&&enemy){const bz=STAGES[stageIndex].exit[1],route=[[-4,bz+5],[4,bz+5],[4,bz-1],[-4,bz-1]],pt=route[Math.floor((missionTime-32)/3)%4]||route[0];destination.set(pt[0],0,pt[1]);stop=.5}
   const followers=survivors.filter(s=>s.rescued&&!s.evacuated);if(stage==='escort'&&followers.some(s=>s.g.position.distanceTo(player.position)>6))stop=99;
-  if(player.position.distanceTo(destination)>stop){repath-=dt;if(repath<=0||!path.length){path=nav.findPath(player.position,destination);repath=.5}while(path.length&&Math.hypot(path[0].x-player.position.x,path[0].z-player.position.z)<.4)path.shift()}
+  if(player.position.distanceTo(destination)>stop){repath-=dt;if(repath<=0||!path.length){path=nav.findPath(player.position,destination);repath=.5;
+   // Crate walls are meant to be smashed: open the nearest one when no route is left.
+   blocked=path.length||stage==='boss'?0:blocked+1;if(blocked>4){blocked=0;const crate=[...props.items].sort((a,b)=>a.g.position.distanceTo(player.position)-b.g.position.distanceTo(player.position)).find(p=>p.blockade)||props.items[0];if(crate){events.push({smashed:crate.kind,blockade:!!crate.blockade,time:Math.round(missionTime)});for(const c of [...props.items])if(c===crate||crate.blockade&&c.blockade)props.damage(c,999)}else if(!sealed){sealed=true;events.push({sealed:true,time:Math.round(missionTime),player:player.position.toArray(),goal:goal.toArray()})}}}while(path.length&&Math.hypot(path[0].x-player.position.x,path[0].z-player.position.z)<.4)path.shift()}
   else path=[];
   if(enemy){enemy.g.updateWorldMatrix(true,true);const head=enemy.g.localToWorld(new T.Vector3(0,1.84,0)),d=head.clone().sub(player.position),height=head.y; yaw=Math.atan2(-d.x,-d.z);pitch=Math.atan2(1.68-height,Math.hypot(d.x,d.z));mouseDown=true;if(d.length()<2.4&&meleeTimer<=0)melee()}
   else{mouseDown=false;const d=destination.clone().sub(player.position);yaw=Math.atan2(-d.x,-d.z);pitch=0}

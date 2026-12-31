@@ -1,6 +1,6 @@
 const assert=require('assert');
 (async()=>{
- const {createCampaign,rankFor,formatTime,MAX_RESCUED}=await import('./dist/campaign.js');
+ const {createCampaign,rankFor,formatTime,shareText,MAX_RESCUED}=await import('./dist/campaign.js');
  const memory=()=>{const m=new Map();return {getItem:k=>m.has(k)?m.get(k):null,setItem:(k,v)=>m.set(k,String(v)),raw:m}};
  assert.equal(MAX_RESCUED,9);
  assert.equal(rankFor({rescued:9,retries:0}),'S');
@@ -11,6 +11,7 @@ const assert=require('assert');
  assert.equal(rankFor({rescued:9,retries:4}),'C');
  assert.equal(rankFor({rescued:4,retries:0}),'C');
  assert.equal(formatTime(65.9),'1分05秒');
+ {const totals={rescued:7,kills:120,time:605},s=shareText({rank:'A',easy:false,totals},'結末名');for(const part of ['RANK A・','救助 7/9','討伐 120','10分05秒','「結末名」','https://cma-1982.github.io/rei-pop-patrol/'])assert(s.includes(part),part);assert(!s.includes('EASY'));assert(shareText({rank:'S',easy:true,totals},'x').includes('RANK S（EASY）'))}
 
  // Totals add every district plus the time lost on failed attempts.
  const store=memory(),c=createCampaign(store);

@@ -7,6 +7,9 @@ const RANK_ORDER='SABC',STORAGE_KEY='adachi-campaign-best-v1',EASY_KEY='adachi-c
 export function rankFor({rescued,retries}){for(const r of RANKS)if(rescued>=r.rescued&&retries<=r.retries)return r.rank;return 'C'}
 export function formatTime(seconds){const s=Math.max(0,Math.floor(seconds));return `${Math.floor(s/60)}分${String(s%60).padStart(2,'0')}秒`}
 
+// Plain text for posting a finished run.
+export function shareText({rank,easy,totals},ending){return `ADACHI OF THE DEAD をクリア！\nRANK ${rank}${easy?'（EASY）':''}・救助 ${totals.rescued}/${MAX_RESCUED}・討伐 ${totals.kills}・${formatTime(totals.time)}\n結末「${ending}」\nhttps://cma-1982.github.io/rei-pop-patrol/`}
+
 function defaultStorage(){try{return globalThis.localStorage??null}catch{return null}}
 
 export function createCampaign(storage=defaultStorage()){

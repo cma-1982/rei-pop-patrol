@@ -63,6 +63,7 @@ v0.84.0（`a90c791`）まで公開済み。それより後の版が公開済み�
 - **v0.86.0（2027-01-01）**：難易度 EASY を追加した。数値は `dist/difficulty.js` の `DIFFICULTIES`。機体と車両の受けるダメージが半分になり、救助の制限時間は20秒から32秒になる。NORMALは従来と同じ。タイトル画面のほか、PAUSE画面でも進行を失わずに切り替えられる。選択は `localStorage` の `adachi-difficulty-v1` に保存する。一度でもEASYを使った回は、別のベスト記録（`adachi-campaign-best-easy-v1`）に入る。NORMALで2回倒れると、EASYの案内を出す。テストは `verify-difficulty.cjs`。
 - **v0.87.0（2027-01-01）**：効果音とBGMの音量をPAUSE画面で変えられるようにした。「揺れ」「BGM」「音」の切り替えも次回に引き継ぐ（`dist/preferences.js`、`localStorage` の `adachi-preferences-v1`。BGM音量だけは従来の `adachi-bgm-volume`）。OSで動きを減らす設定にしている人は、最初から「揺れ OFF」になる。SOUND LAB は調整用なので、ローカルサーバーか、URLに `?lab` を付けたときだけ出す。救助した人を連れて歩いていた頃の残骸（`#interactPrompt`・`rescueTarget()`・`extractHold` など）を消した。テストは `verify-preferences.cjs`。
 - **v0.88.0（2027-01-01）**：はじめて遊ぶ人向けの操作ガイドを追加した（`dist/guide.js`）。移動・射撃・近接・ダッシュ・地図を1つずつ左上に出し、実際に操作すると次へ進む。全部終えるか、100秒遊ぶと消え、次回からは出ない（`localStorage` の `adachi-guide-done-v1`）。TEST MODE、車両、一時停止の間は出さない。タッチ操作だけの端末では、タイトル画面にPCで開くよう案内する。タイトルと結果の画面では、体力・弾数・方位の表示を隠す。テストは `verify-guide.cjs`。
+- **v0.89.0（2027-01-01）**：通路をふさぐ木箱の壁に初めて近づくと、壊せることを知らせる（`hintCrateWall()`、ステージごとに1回）。PAUSE画面に「タイトルへ戻る」を足した（進行が失われるので2回押す）。全クリア画面に、ランク・救助・討伐・時間・結末を文章でコピーする「結果をコピー」を足した（`campaign.js` の `shareText()`。記録に残らない回では出さない）。`dist/favicon.svg` を追加した。`verify-autoplay.cjs` の自動操縦は、道がないときに木箱の壁を壊して進む。直す前に「進行不能」に見えた回は、すべてこの壁が原因だった。
 - 確認済みで不具合ではないもの：`rollGun` は判定と選択で別の乱数を引いており、3種の武器はほぼ均等に出る。
 
 ## 次の候補
