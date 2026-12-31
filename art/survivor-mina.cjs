@@ -134,7 +134,7 @@ function back({step=0}){
  return outline(p);
 }
 const FR=[front({}),front({bob:1,wind:1}),front({eyes:'shut'}),front({pose:'wave',eyes:'happy',mouth:'smile',step:0}),front({pose:'wave',eyes:'happy',mouth:'smile',step:1,wind:1}),front({pose:'wave',mouth:'smile',step:0}),...[0,1,2,3,4,5].map(step=>front({pose:'run',step,wind:1})),...[0,1,2,3,4,5].map(step=>side({step})),...[0,1,2,3,4,5].map(step=>back({step}))];
-module.exports={FR,W,H,rgb};
+module.exports={FR,W,H,rgb,INK,SOFT,EYE,EYES,Pic,inPoly,inEllipse,inLimb,any,both,not,lay,line,stamp,add,curl,outline,sheet,png};
 if(require.main===module){fs.writeFileSync(require('path').join(__dirname,'../dist/survivor-mina.png'),png(sheet(FR)));console.log('frames',FR.length,W,H,'colours',new Set(FR.flatMap(f=>f.p)).size-1)}
 function sheet(frames,cols=6,CW=80,CH=96){const w=CW*cols,h=CH*Math.ceil(frames.length/cols),d=Buffer.alloc(w*h*4);frames.forEach((f,i)=>{const ox=i%cols*CW+(CW-W)/2,oy=Math.floor(i/cols)*CH+2;for(let y=0;y<H;y++)for(let x=0;x<W;x++){const c=f.p[y*W+x];if(!c)continue;const [r,g,b]=rgb(c),o=((oy+y)*w+ox+x)*4;d[o]=r;d[o+1]=g;d[o+2]=b;d[o+3]=255}});return{w,h,d}}
 function png({w,h,d}){const crc=b=>{let c=~0;for(const v of b){c^=v;for(let k=0;k<8;k++)c=c>>>1^(c&1?0xedb88320:0)}return~c>>>0},chunk=(t,b)=>{const q=Buffer.concat([Buffer.from(t),b]),o=Buffer.alloc(8+b.length+4);o.writeUInt32BE(b.length);q.copy(o,4);o.writeUInt32BE(crc(q),8+b.length);return o},raw=Buffer.alloc(h*(w*4+1));for(let y=0;y<h;y++)d.copy(raw,y*(w*4+1)+1,y*w*4,(y+1)*w*4);const head=Buffer.alloc(13);head.writeUInt32BE(w);head.writeUInt32BE(h,4);head[8]=8;head[9]=6;return Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),chunk('IHDR',head),chunk('IDAT',zlib.deflateSync(raw)),chunk('IEND',Buffer.alloc(0))])}
