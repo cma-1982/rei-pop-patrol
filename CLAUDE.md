@@ -39,11 +39,7 @@ v0.84.0（`a90c791`）まで公開済み。それより後の版が公開済み�
 
 `node verify-fps.cjs` を中心に、変更箇所に応じて `verify-campaign`、`verify-checkpoint`、`verify-district-dressing`、`verify-portrait-size`、`verify-navigation`、`verify-exploration`、`verify-music`、`verify-enemy-hit`、`verify-knockback`、`verify-vehicle`、`verify-creatures`、`verify-controls`、`verify-rescue-effects` を実行する。
 
-全34本のうち、次の4本は以前から失敗している（テスト側が古い）。2026-12-31のクラウドでの実行では、これに音声ファイルが必要な2本（`verify-sample-audio`・`verify-music`）を加えた6本が失敗し、残り24本が通った。この2本はローカルでは通るはず（2026-11-26に確認）：
-
-- `verify-autoplay.cjs`、`verify-limbs.cjs`：`createVehicleCinematic is not defined`（テストのサンドボックスに未登録）
-- `verify-melee.cjs`：`frequency` イベントの検証
-- `verify-portrait.cjs`：キックの立ち絵を `rei-portrait-kick-v1.webp` と想定（実装は v2）。その先にもジャンプ状態の検証ずれあり
+2027-01-01に、古くなっていた4本（`verify-autoplay`・`verify-limbs`・`verify-melee`・`verify-portrait`）を今の実装に合わせ、ローカルでは全本が通る。クラウドでは音声ファイルが必要な `verify-sample-audio`・`verify-music`・`verify-melee` が失敗することがある。`verify-autoplay.cjs` は自動操縦で1ステージを遊ぶ。`node verify-autoplay.cjs 1 713` のように、ステージ（0〜2）と乱数の種を渡せる。操縦は単純なので、負けても不具合とは限らない。
 
 `verify-fps.cjs` などのテストは `mission-game.js` の import を取り除いて動かすので、新しいモジュールを import したら、各テストのサンドボックスにも登録する。
 
@@ -71,5 +67,4 @@ v0.84.0（`a90c791`）まで公開済み。それより後の版が公開済み�
 1. **新BGM（優先。ユーザーのログインと試聴が必要）**：探索とボス戦で使える共通テーマを、30〜40秒のマルチトラックで2候補作る。低いシンセ、短い旋律、金属打楽器の組み合わせ。Stable AudioのSessionsは無料プランで月50クレジット、マルチトラックは1回6クレジット（前回確認時）。実行時に残高と書き出し条件を確認する。原本はWAV、ゲーム用はOGG。車両用は専用曲の方向。
 2. 段階的なチュートリアルと、EASY難易度。
 3. 公開版ではSOUND LABボタンを隠す。救助を同行していた頃の残骸（`F 長押し / 救助` の表示、`rescueTarget()`、`extractHold`）を整理する。
-4. 失敗している4本のテストを今の実装に合わせる。
-5. `mission-game.js` からボス処理や救助イベントを別ファイルに分ける。
+4. `mission-game.js` からボス処理や救助イベントを別ファイルに分ける。
