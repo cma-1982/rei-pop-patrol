@@ -37,7 +37,7 @@ v0.84.0（`a90c791`）まで公開済み。それより後の版が公開済み�
 
 ## テスト
 
-`node verify-fps.cjs` を中心に、変更箇所に応じて `verify-campaign`、`verify-checkpoint`、`verify-district-dressing`、`verify-portrait-size`、`verify-navigation`、`verify-exploration`、`verify-music`、`verify-enemy-hit`、`verify-knockback`、`verify-vehicle`、`verify-creatures`、`verify-controls`、`verify-rescue-effects`、`verify-difficulty`、`verify-preferences`、`verify-guide` を実行する。
+`node verify-fps.cjs` を中心に、変更箇所に応じて `verify-campaign`、`verify-checkpoint`、`verify-district-dressing`、`verify-portrait-size`、`verify-navigation`、`verify-exploration`、`verify-music`、`verify-enemy-hit`、`verify-knockback`、`verify-vehicle`、`verify-creatures`、`verify-controls`、`verify-rescue-effects`、`verify-difficulty`、`verify-preferences`、`verify-guide`、`verify-hit-direction` を実行する。
 
 2027-01-01に、古くなっていた4本（`verify-autoplay`・`verify-limbs`・`verify-melee`・`verify-portrait`）を今の実装に合わせ、ローカルでは全本が通る。クラウドでは音声ファイルが必要な `verify-sample-audio`・`verify-music`・`verify-melee` が失敗することがある。`verify-autoplay.cjs` は自動操縦で1ステージを遊ぶ。`node verify-autoplay.cjs 1 713` のように、ステージ（0〜2）と乱数の種を渡せる。操縦は単純なので、負けても不具合とは限らない。
 
@@ -64,6 +64,7 @@ v0.84.0（`a90c791`）まで公開済み。それより後の版が公開済み�
 - **v0.87.0（2027-01-01）**：効果音とBGMの音量をPAUSE画面で変えられるようにした。「揺れ」「BGM」「音」の切り替えも次回に引き継ぐ（`dist/preferences.js`、`localStorage` の `adachi-preferences-v1`。BGM音量だけは従来の `adachi-bgm-volume`）。OSで動きを減らす設定にしている人は、最初から「揺れ OFF」になる。SOUND LAB は調整用なので、ローカルサーバーか、URLに `?lab` を付けたときだけ出す。救助した人を連れて歩いていた頃の残骸（`#interactPrompt`・`rescueTarget()`・`extractHold` など）を消した。テストは `verify-preferences.cjs`。
 - **v0.88.0（2027-01-01）**：はじめて遊ぶ人向けの操作ガイドを追加した（`dist/guide.js`）。移動・射撃・近接・ダッシュ・地図を1つずつ左上に出し、実際に操作すると次へ進む。全部終えるか、100秒遊ぶと消え、次回からは出ない（`localStorage` の `adachi-guide-done-v1`）。TEST MODE、車両、一時停止の間は出さない。タッチ操作だけの端末では、タイトル画面にPCで開くよう案内する。タイトルと結果の画面では、体力・弾数・方位の表示を隠す。テストは `verify-guide.cjs`。
 - **v0.89.0（2027-01-01）**：通路をふさぐ木箱の壁に初めて近づくと、壊せることを知らせる（`hintCrateWall()`、ステージごとに1回）。PAUSE画面に「タイトルへ戻る」を足した（進行が失われるので2回押す）。全クリア画面に、ランク・救助・討伐・時間・結末を文章でコピーする「結果をコピー」を足した（`campaign.js` の `shareText()`。記録に残らない回では出さない）。`dist/favicon.svg` を追加した。`verify-autoplay.cjs` の自動操縦は、道がないときに木箱の壁を壊して進む。直す前に「進行不能」に見えた回は、すべてこの壁が原因だった。
+- **v0.90.0（2027-01-01）**：攻撃を受けた方向を、照準のまわりの赤い弧で示す（`dist/hit-direction.js`）。1.3秒で消え、振り向くと弧も動く。足元の炎と、つかまれている間のダメージには出ない。STARTボタンは読み込みが終わるまで押せない（`dist/game.js`）。WebGLが使えないときと読み込みに失敗したときは、理由と対処をタイトル画面に出す。テストは `verify-hit-direction.cjs`。
 - 確認済みで不具合ではないもの：`rollGun` は判定と選択で別の乱数を引いており、3種の武器はほぼ均等に出る。
 
 ## 次の候補
