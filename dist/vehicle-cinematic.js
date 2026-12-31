@@ -8,9 +8,9 @@ export function createVehicleCinematic(canvas){
  const x=breaking?Math.min(75,-58+t*115):72-54*(1-progress)*(1-progress),d=Math.max(0,t-impact),climb=breaking&&d>.18&&d<1.8?Math.sin(Math.PI*(d-.18)/1.62):0,y=31-climb*11+(breaking?0:Math.sin(t*18)*(1-progress)),pitch=breaking&&climb>0?-.09*Math.sin(Math.PI*(d-.18)/1.62):0;
  if(!breaking){const gx=267+65*(1-progress)*(1-progress);rect(gx,64,12,80,'#555f66');rect(gx-5,61,27,8,'#a8997f');rect(gx-3,91,17,7,'#de9a50');rect(gx-3,105,17,7,'#323c45');rect(gx-3,119,17,7,'#de9a50')}
  if(breaking&&d>.12){for(let i=0;i<5;i++){const debrisX=245-d*75+i*15;rect(debrisX,151+(i%2)*3,18,5,i%2?'#dc9854':'#77736c')}}
- if(breaking&&t<impact){rect(229,94,17,54,'#8c8074');for(let i=0;i<4;i++)rect(223,98+i*12,31,5,i%2?'#de9a50':'#3b4245')}
+ if(breaking&&t<impact){rect(226,128,26,20,'#8f9597');rect(222,142,34,6,'#73797b');rect(234,129,10,9,'#c7612f');rect(228,88,3,42,'#544a40');rect(247,84,3,46,'#544a40');for(let i=0;i<3;i++){const y=90+i*13;rect(221,y,35,7,'#d6cfbd');for(let k=0;k<3;k++)rect(224+k*12,y,6,7,'#c8492f')}rect(238,112,14,17,'#d8402f');rect(238,118,14,3,'#ffd27a');rect(227,83,5,5,'#ffb03a')}
  c.save();c.translate(x+115,y+110);c.rotate(pitch);vehicle(-115,-110,breaking?t*9:(t-t*t/(2*VEHICLE_OUTRO_DURATION))*9);c.restore();
- if(breaking&&t>=impact){const d=t-impact;for(let i=0;i<10;i++){const px=223+(i%5-2)*d*75,py=117+(i%3-1)*d*55+d*d*42;c.save();c.translate(px,py);c.rotate(d*(i%2?4:-5));rect(-7,-3,14,6,i%2?'#dc9854':'#77736c');c.restore()}if(d<.22){c.globalAlpha=1-d/.22;rect(0,0,320,180,'#ffdb9a');c.globalAlpha=1}}
+ if(breaking&&t>=impact){const d=t-impact;for(let i=0;i<24;i++){const px=226+(i%5)*5+(i%7-2.4)*d*62,py=96+(i%4)*13+(i%5-3)*d*52+d*d*62;c.save();c.translate(px,py);c.rotate(d*(i%2?4:-5));rect(-7+i%3,-3,14-i%4*2,6,['#d6cfbd','#c8492f','#8f9597','#544a40'][i%4]);c.restore()}if(d<.22){c.globalAlpha=1-d/.22;rect(0,0,320,180,'#ffdb9a');c.globalAlpha=1}}
  if(!breaking&&t>1.25){for(let i=0;i<4;i++){const a=Math.max(0,1-(t-1.25)*.6);c.globalAlpha=a;rect(45-i*12,148-i*3,18,6,'#a3a6a0')}c.globalAlpha=1}rect(0,0,320,8,'#080b11');rect(0,172,320,8,'#080b11')}
  return{draw};
 }

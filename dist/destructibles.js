@@ -7,9 +7,13 @@ export function createDestructibles(scene,obstacles,colliders,onDamage=()=>{},on
  const materials=new Map(),material=color=>{if(!materials.has(color)){const m=new T.MeshStandardMaterial({color,roughness:.87});materials.set(color,m);p.materials.push(m)}return materials.get(color)};
  function add(geometry,color,a,b,c){const m=new T.Mesh(geometry,material(color));m.position.set(a,b,c);m.castShadow=true;m.receiveShadow=true;m.userData.destructible=p;g.add(m);p.meshes.push(m);colliders.push(m);return m}
  const box=(w,h,d,color,a,b,c)=>add(new T.BoxGeometry(w,h,d),color,a,b,c);
- if(kind==='crate'){box(1.12,1.25,1.12,'#a88154',0,.65,0);for(let i=0;i<4;i++)box(1.15,.035,1.15,'#684d35',0,.16+i*.3,0);for(const s of [-1,1]){box(.1,1.3,1.2,'#caa36c',s*.43,.65,0);const brace=box(1.35,.09,.05,'#dec08a',0,.65,s*.59);brace.rotation.z=s*.72;box(1.2,.08,1.2,'#c6a16e',0,1.28,0)}}
+ if(kind==='crate'){const [body,plank,frame]=[['#8a6844','#745539','#c79c63'],['#7c6350','#66503f','#b58f66'],['#94713f','#7b5c34','#d0a65c'],['#6f6452','#5a5143','#a89672']][p.id%4];
+  box(1.02,1.2,1.02,body,0,.65,0);for(const y of [.42,.86])box(1.05,.05,1.05,plank,0,y,0);
+  for(const y of [.08,1.22])box(1.15,.16,1.15,frame,0,y,0);for(const a of [-1,1])for(const b of [-1,1])box(.17,1.24,.17,frame,a*.49,.65,b*.49);
+  for(const s of [-1,1]){const front=box(1.22,.13,.06,frame,0,.65,s*.53);front.rotation.z=s*.75;const flank=box(.06,.13,1.22,frame,s*.53,.65,0);flank.rotation.x=s*.75}
+  box(.34,.22,.03,p.id%3?'#3f4a50':'#b5482f',.22,.95,.53)}
  else{add(new T.CylinderGeometry(.36,.32,1,12),'#608f94',0,.53,0);add(new T.CylinderGeometry(.41,.41,.09,12),'#a6c0bf',0,1.07,0);box(.18,.065,.13,'#344d5b',0,1.15,0);for(const side of [-1,1])box(.07,.25,.13,'#b4c7bd',side*.37,.79,0);for(let i=-1;i<=1;i++)box(.045,.65,.035,'#385a65',i*.16,.51,.315)}
- if(kind==='crate'){for(let k=0;k<4;k++){const m=box(.18+k*.05,.05,.025,k%2?'#6d543e':'#8a6d4f',-.35+k*.23,.28+k*.2,.576);m.rotation.z=(k%2?1:-1)*.2}}else{for(let k=0;k<4;k++)box(.08,.1+k*.04,.025,k%2?'#445e5d':'#69574b',-.2+k*.13,.25+k*.14,.35)}
+ if(kind!=='crate'){for(let k=0;k<4;k++)box(.08,.1+k*.04,.025,k%2?'#445e5d':'#69574b',-.2+k*.13,.25+k*.14,.35)}
  p.obstacle={x,z,w:p.w,d:p.d,minY:y,maxY:y+p.h,destructible:p};obstacles.push(p.obstacle);items.push(p);g.updateMatrixWorld(true);return p;
  }
  function take(p){
