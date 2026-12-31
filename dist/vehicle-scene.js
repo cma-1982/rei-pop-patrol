@@ -1,5 +1,6 @@
 import * as T from './vendor/three.module.js';
-import {buildCity,buildObstacle,CITY_STYLE} from './vehicle-city.js';
+import {buildCity,buildObstacle} from './vehicle-city.js';
+import {DISTRICT_STYLE} from './district-dressing.js';
 import {disposeKit} from './box-kit.js';
 import {lookAt,DRIVE} from './vehicle-route.js';
 
@@ -10,7 +11,7 @@ export function createVehicleView(canvas,{overlay,createActor,rendererFactory,on
  const renderer=rendererFactory?rendererFactory(canvas):new T.WebGLRenderer({canvas,antialias:true});renderer.setSize(640,360,false);renderer.setPixelRatio?.(typeof devicePixelRatio==='number'?Math.min(devicePixelRatio,2):1);renderer.outputColorSpace=T.SRGBColorSpace;
  const scene=new T.Scene();scene.background=new T.Color('#292439');scene.fog=new T.Fog('#292439',35,145);
  const camera=new T.PerspectiveCamera(72,640/360,.08,180);camera.position.set(0,EYE,0);scene.add(camera);
- scene.add(new T.HemisphereLight(0xa9beff,0x31404d,1.35));const sun=new T.DirectionalLight(0xb6caff,2.1);sun.position.set(-12,25,15);scene.add(sun);
+ const sky=new T.HemisphereLight(0xa9beff,0x31404d,1.45);scene.add(sky);const sun=new T.DirectionalLight(0xb6caff,2.1);sun.position.set(-12,25,15);scene.add(sun);
  const colors=new Map();function material(color,basic=false){const k=color+basic;if(!colors.has(k))colors.set(k,basic?new T.MeshBasicMaterial({color}):new T.MeshStandardMaterial({color,roughness:.88}));return colors.get(k)}
  function box(parent,w,h,d,color,x,y,z,basic=false){const m=new T.Mesh(new T.BoxGeometry(w,h,d),material(color,basic));m.position.set(x,y,z);parent.add(m);return m}
  function cylinder(parent,r1,r2,h,color,x,y,z){const m=new T.Mesh(new T.CylinderGeometry(r1,r2,h,12),material(color));m.position.set(x,y,z);parent.add(m);return m}
@@ -30,12 +31,10 @@ export function createVehicleView(canvas,{overlay,createActor,rendererFactory,on
  const arm=typeof Image==='undefined'?null:new Image();if(arm)arm.src=new URL('./rei-firstperson-arm-v1.webp',import.meta.url).href;
  const hud=overlay?.getContext('2d');if(overlay){overlay.width=640;overlay.height=360}const ray=new T.Raycaster(),pointer=new T.Vector2();let weakHit=false;const pos=new T.Vector3(),sidePoint=new T.Vector3();let activeActors=[],fallen=[],debris=[],blasts=[],bounce=0,bumpCount=0,steer=0,shake=0,recoilSide=0,lastShot=0;
  const blastShell=new T.SphereGeometry(1,14,10),blastLight=new T.PointLight('#ffae5e',0,40,1.6);scene.add(blastLight);
- const tracerCore=new T.CylinderGeometry(.065,.018,1,8,1,true);
- const tracerGlow=new T.CylinderGeometry(.105,.035,1,8,1,true);
- const tracerTip=new T.SphereGeometry(.072,8,6);
- const coreLight=new T.MeshBasicMaterial({color:'#fff3c1',transparent:true,opacity:.82,depthWrite:false});
- const glowLight=new T.MeshBasicMaterial({color:'#ffae58',transparent:true,opacity:.38,depthWrite:false,blending:T.AdditiveBlending});
- const tipLight=new T.MeshBasicMaterial({color:'#fff7df'});
+ const tracerCore=new T.CylinderGeometry(.03,.012,1,8,1,true);
+ const tracerGlow=new T.CylinderGeometry(.07,.025,1,8,1,true);
+ const coreLight=new T.MeshBasicMaterial({color:'#ff9a3c',transparent:true,opacity:.95,depthWrite:false});
+ const glowLight=new T.MeshBasicMaterial({color:'#ff7a14',transparent:true,opacity:.5,depthWrite:false,blending:T.AdditiveBlending});
  const tracerUp=new T.Vector3(0,1,0),tracers=[];
  function fireTracer(aim,impact){
   recoilSide=1-recoilSide;const start=mount.localToWorld(new T.Vector3(recoilSide?.15:-.15,.06,-2.6));
@@ -46,8 +45,8 @@ export function createVehicleView(canvas,{overlay,createActor,rendererFactory,on
   if(distance<.08)return;
   const group=new T.Group();
   group.name='vehicle-tracer';
-  const core=new T.Mesh(tracerCore,coreLight),glow=new T.Mesh(tracerGlow,glowLight),tip=new T.Mesh(tracerTip,tipLight);
-  group.add(core,glow,tip);group.position.copy(start);
+  const core=new T.Mesh(tracerCore,coreLight),glow=new T.Mesh(tracerGlow,glowLight); 
+  group.add(core,glow);group.position.copy(start);
   group.quaternion.setFromUnitVectors(tracerUp,end.clone().sub(start).normalize());
   core.scale.y=glow.scale.y=.01;
   scene.add(group);
@@ -60,12 +59,12 @@ export function createVehicleView(canvas,{overlay,createActor,rendererFactory,on
    const progress=tracer.age/tracer.duration;
    if(progress>=1){scene.remove(tracer.group);tracers.splice(i,1);continue}
    tracer.group.position.lerpVectors(tracer.start,tracer.end,progress);
-   const length=Math.min(2.5,tracer.distance*progress);
+   const length=Math.min(6,tracer.distance*progress);
    tracer.core.scale.y=tracer.glow.scale.y=length;
    tracer.core.position.y=tracer.glow.position.y=-length/2;
   }
  }
- function makeZombie(heavy){if(createActor)return createActor(heavy);const g=new T.Group();box(g,.62,.7,.36,heavy?'#7893ae':'#c9a1c4',0,1.16,0);const head=new T.Group();head.position.set(0,1.82,0);g.add(head);box(head,.56,.54,.49,heavy?'#b4a2d5':'#b3ce91',0,0,0);g.userData.head=head;for(const side of [-1,1]){box(g,.09,.09,.04,'#334151',side*.15,1.84,-.26);box(g,.23,.62,.25,'#536577',side*.18,.47,0);box(g,.19,.5,.23,'#b3ce91',side*.42,1.25,0)}return g}
+ function makeZombie(heavy){if(createActor)return createActor(heavy);const g=new T.Group();box(g,.62,.7,.36,heavy?'#7893ae':'#c9a1c4',0,1.16,0);const head=new T.Group();head.position.set(0,1.82,0);g.add(head);box(head,.56,.54,.49,heavy?'#b4a2d5':'#b3ce91',0,0,0);g.userData.head=head;for(const side of [-1,1]){box(head,.09,.09,.04,'#334151',side*.15,.02,-.26);box(g,.23,.62,.25,'#536577',side*.18,.47,0);box(g,.19,.5,.23,'#b3ce91',side*.42,1.25,0)}return g}
  function add(t){const g=makeZombie(t.heavy);g.scale.setScalar(t.heavy?2.1:1.65);g.rotation.y=Math.PI;g.userData.vehicleTarget=t;t.parts=[];g.traverse(m=>{if(m.isMesh)t.parts.push({mesh:m,material:m.material})});scene.add(g);t.actor=g;activeActors.push(g)}
  function remove(t){const g=t.actor;if(!g)return;g.removeFromParent();activeActors=activeActors.filter(x=>x!==g);g.traverse(m=>{if(m.geometry)m.geometry.dispose()});t.actor=null}
  function clearGround(){for(const g of [...world.children])if(g!==city){g.traverse(m=>{if(m.isMesh&&m.geometry!==blastShell)m.geometry.dispose()});world.remove(g)}}
@@ -81,17 +80,17 @@ export function createVehicleView(canvas,{overlay,createActor,rendererFactory,on
  function attach(t){const g=t.actor;if(!g)return;rig.add(g);const slot=t.clingSlot||0;g.position.set((t.lane<0?-1:1)*(1.15+(slot%3)*.22),-2.15,-2.8-(slot%3)*.38);g.rotation.set(0,Math.PI,(t.lane<0?-.12:.12));const u=g.userData;if(u.arms)u.arms.forEach(a=>a.rotation.x=1.65)}
  // The body is left lying on the road, so it stays put while the truck drives on.
  function fall(t,kind){const g=t.actor;if(!g)return;for(const p of t.parts)p.mesh.material=p.material;scene.updateMatrixWorld(true);const holder=new T.Group();holder.rotation.y=-world.rotation.y;world.add(holder);holder.updateMatrixWorld(true);holder.attach(g);fallen.push({actor:g,holder,kind,age:0,startY:g.position.y,z:g.getWorldPosition(pos).z})}
- function update(dt,{aim,phase,elapsed,travel,shot,hitFlash,headFlash=0,targets,obstacles=[]}){
+ function update(dt,{aim,phase,clock,elapsed,travel,shot,hitFlash,headFlash=0,targets,obstacles=[]}){
   const from=route.pose(travel);world.rotation.y=-from.h;const c=Math.cos(from.h),n=Math.sin(from.h);world.position.set(-from.x*c+from.z*n,0,-from.x*n-from.z*c);
-  const corner=route.cornering(travel),lean=corner?corner.turn*corner.amount:0,look=lookAt(elapsed),facing=Math.cos(look*Math.PI);
+  const corner=route.cornering(travel),lean=corner?corner.turn*corner.amount:0,look=lookAt(clock),facing=Math.cos(look*Math.PI);
   steer=T.MathUtils.lerp(steer,Math.sin(elapsed*.45)*.5+lean*.6,1-Math.exp(-dt*2));shake=Math.max(0,shake-dt);bounce=Math.max(0,bounce-dt);
   const impact=bounce>0?Math.sin(Math.PI*(1-Math.min(1,bounce/.9))):0;camera.position.set(steer+Math.sin(elapsed*71)*shake*.22,EYE+impact*.85+Math.sin(elapsed*93)*shake*.16,0);
-  camera.rotation.y=Math.PI*look-lean*.2*facing;camera.rotation.z=impact*.075+lean*.06*facing;camera.rotation.x=impact*.05;
+  camera.rotation.y=Math.PI*look-lean*.34*facing;camera.rotation.z=impact*.075+lean*.1*facing;camera.rotation.x=impact*.05;
   rig.rotation.x=impact*.06;rig.position.y=Math.sin(elapsed*12)*.025;rig.rotation.z=Math.sin(elapsed*3)*.012;mount.rotation.y=-(aim.x-320)/320*.16;mount.rotation.x=-(aim.y-180)/180*.09;
   const firing=shot>.08;mount.position.z=-1.25+(firing?.04:0);barrels.forEach((b,i)=>b.position.z=firing&&i===recoilSide?.16:0);flash.intensity=firing?12:0;flashMesh.visible=firing;flashMesh.position.x=recoilSide?.15:-.15;flashMesh.rotation.z=elapsed*40;
   world.updateMatrixWorld(true);
   for(const item of [...fallen]){item.age+=dt;const g=item.actor;g.position.y=Math.max(.12,item.startY-4.5*item.age*item.age);g.rotation.x=-Math.min(1,item.age/.45)*1.4;g.getWorldPosition(pos);if(item.kind==='road'&&!item.hit&&bounce<=0&&item.z<-.8&&pos.z>=-.8&&Math.abs(Math.abs(pos.x-steer)-1.62)<.75){item.hit=true;bounce=.9;bumpCount++;onBounce()}item.z=pos.z;if(item.age>7||pos.z>45){remove({actor:g});item.holder.removeFromParent();fallen.splice(fallen.indexOf(item),1)}}
-  updateDebris(dt);
+  updateDebris(dt);city.userData.update?.(elapsed,from);
   for(const target of targets){if(target.state!=='attached'){const sign=target.phase==='rear'?-1:1,side=(target.side||0)*Math.max(0,1-target.progress*3),p=route.place(travel+sign*target.depth,(target.lane*1.35+(target.drift||0)*target.progress)*sign+side,from);target.actor.position.set(p.x,0,p.z);target.actor.rotation.y=p.h+(target.phase==='rear'?0:Math.PI)+(side?Math.sign(side)*-.9:0)}else target.actor.rotation.z=(target.lane<0?-.12:.12)+Math.sin(elapsed*11)*.06;
    const u=target.actor.userData;if(u.legs)u.legs.forEach((part,i)=>part.rotation.x=Math.sin(elapsed*8+target.lane+i*Math.PI)*(target.state==='attached'?.2:.55));if(u.arms)u.arms.forEach((part,i)=>part.rotation.x=(target.state==='attached'?1.65:1.05)+Math.sin(elapsed*8+target.lane+i*Math.PI)*.25)}
   for(const o of obstacles)for(const p of o.parts)p.mesh.material=o.flash>0&&p.mesh===o.hitPart?material('#ffcf8a',true):p.material;
@@ -100,18 +99,18 @@ export function createVehicleView(canvas,{overlay,createActor,rendererFactory,on
   scene.updateMatrixWorld(true);camera.updateMatrixWorld(true);const cameraRight=new T.Vector3(1,0,0).applyQuaternion(camera.quaternion);
   for(const o of obstacles){o.actor.getWorldPosition(pos);pos.y=o.kind==='wall'?5.6:3;pos.project(camera);o.inView=pos.z<1&&phase==='front';o.x=(pos.x+1)*320;o.y=(1-pos.y)*180;o.weakPoint.getWorldPosition(pos).project(camera);o.weakX=(pos.x+1)*320;o.weakY=(1-pos.y)*180}
 for(const target of targets){const scale=target.heavy?2.1:1.65;target.actor.getWorldPosition(pos);pos.y+=1.25*scale;sidePoint.copy(pos).addScaledVector(cameraRight,.65*scale);pos.project(camera);sidePoint.project(camera);target.x=(pos.x+1)*320;target.y=(1-pos.y)*180;target.radius=Math.abs(sidePoint.x-pos.x)*320;}
-  updateTracers(dt);renderer.render(scene,camera);drawHud(aim,phase,elapsed,shot,hitFlash,headFlash,travel,obstacles,targets)
+  updateTracers(dt);renderer.render(scene,camera);drawHud(aim,phase,clock,shot,hitFlash,headFlash,travel,obstacles,targets)
  }
 
  function drawRoute(phase,travel,obstacles){
   const near=obstacles.find(o=>o.inView&&o.distance<50);hud.textAlign='center';
   if(near){const w=170,x=T.MathUtils.clamp(near.x,w/2+8,632-w/2),y=T.MathUtils.clamp(near.y,96,150);hud.fillStyle='rgba(38,18,16,.88)';hud.fillRect(x-w/2,y-34,w,38);hud.strokeStyle='#ff9f5e';hud.lineWidth=1.5;hud.strokeRect(x-w/2,y-34,w,38);hud.fillStyle='#ffd9a8';hud.font='bold 13px sans-serif';hud.fillText('障害物を撃て  '+Math.max(0,Math.ceil(near.distance))+'m',x,y-18);hud.fillStyle='#4b2c27';hud.fillRect(x-70,y-10,140,7);hud.fillStyle=near.distance<18?'#ff6a55':'#ffb454';hud.fillRect(x-70,y-10,140*Math.max(0,near.hp/near.maxHp),7)}
-  else if(phase==='front'){const next=route.next(travel);if(next&&next.distance<38&&next.distance>-9){const text=next.turn?(next.turn>0?'右折 ▶':'◀ 左折'):'▲ 直進';hud.fillStyle='rgba(18,30,40,.82)';hud.fillRect(262,64,116,28);hud.fillStyle='#ffdfac';hud.font='bold 16px sans-serif';hud.fillText(text,320,84)}}
+  else if(phase==='front'){const next=route.next(travel);if(next&&next.distance<38&&next.distance>-9){const text=next.turn?(next.turn>0?'右折 ▶':'◀ 左折'):'▲ 直進';const big=!!next.turn;hud.fillStyle=big?'rgba(120,52,18,.88)':'rgba(18,30,40,.82)';hud.fillRect(320-(big?84:58),62,big?168:116,big?38:28);hud.fillStyle='#ffe6bf';hud.font=big?'bold 23px sans-serif':'bold 16px sans-serif';hud.fillText(text,320,big?89:82)}}
   hud.textAlign='start'}
  function drawHud(aim,phase,elapsed,shot,hitFlash,headFlash=0,travel=0,obstacles=[],targets=[]){if(!hud)return;hud.clearRect(0,0,640,360);hud.imageSmoothingEnabled=false;if(arm?.complete&&arm.naturalWidth){const recoil=shot>.08?8:0;hud.save();hud.translate((aim.x-320)*.035,(aim.y-180)*.025);hud.drawImage(arm,145,218+recoil,200,230);hud.save();hud.translate(640,0);hud.scale(-1,1);hud.drawImage(arm,145,218+recoil,200,230);hud.restore();hud.restore()}
-  if(headFlash>0){hud.fillStyle='#ffe198';hud.font='bold 20px sans-serif';hud.textAlign='center';hud.fillText(weakHit?'WEAK POINT ×3':'HEADSHOT ×3',aim.x,aim.y+(weakHit?44:-32));hud.textAlign='start'}hud.strokeStyle=hitFlash>0?'#ffad83':'#b5f4dd';hud.lineWidth=2;hud.beginPath();hud.arc(aim.x,aim.y,14,0,Math.PI*2);hud.moveTo(aim.x-22,aim.y);hud.lineTo(aim.x-8,aim.y);hud.moveTo(aim.x+8,aim.y);hud.lineTo(aim.x+22,aim.y);hud.moveTo(aim.x,aim.y-22);hud.lineTo(aim.x,aim.y-8);hud.moveTo(aim.x,aim.y+8);hud.lineTo(aim.x,aim.y+22);hud.stroke();hud.fillStyle='#fff0cc';hud.font='bold 19px sans-serif';hud.fillText(route.cornering(travel)&&phase!=='turn'?'CORNER / 旋回中':phase==='front'?(elapsed>DRIVE.finalStart?'FINAL / 封鎖線を突破しろ':'FRONT / 前方の敵を迎撃'):phase==='turn'?elapsed<DRIVE.rearEnd?'TURNING / 後方へ旋回中':'TURNING / 前方へ旋回中':'REAR / 追撃を振り切れ',18,30);hud.font='15px sans-serif';hud.fillText('マウスで照準・長押しで銃座を連射',18,54);if(phase==='turn'){hud.fillStyle='rgba(25,35,49,.86)';hud.fillRect(147,87,346,42);hud.fillStyle='#ffdfac';hud.font='bold 22px sans-serif';hud.fillText(elapsed<DRIVE.rearEnd?'視点転換 / REAR':'視点転換 / FRONT',211,115);hud.font='15px sans-serif'}hud.fillStyle='#fff0cc';hud.fillText(elapsed<DRIVE.end?'残り '+Math.ceil(DRIVE.end-elapsed)+' 秒':'残敵を迎撃',500,30);drawRoute(phase,travel,obstacles)
+  if(headFlash>0){hud.fillStyle='#ffe198';hud.font='bold 20px sans-serif';hud.textAlign='center';hud.fillText(weakHit?'WEAK POINT ×3':'HEADSHOT ×3',aim.x,aim.y+(weakHit?44:-32));hud.textAlign='start'}hud.strokeStyle=hitFlash>0?'#ffad83':'#b5f4dd';hud.lineWidth=2;hud.beginPath();hud.arc(aim.x,aim.y,14,0,Math.PI*2);hud.moveTo(aim.x-22,aim.y);hud.lineTo(aim.x-8,aim.y);hud.moveTo(aim.x+8,aim.y);hud.lineTo(aim.x+22,aim.y);hud.moveTo(aim.x,aim.y-22);hud.lineTo(aim.x,aim.y-8);hud.moveTo(aim.x,aim.y+8);hud.lineTo(aim.x,aim.y+22);hud.stroke();hud.fillStyle='#fff0cc';hud.font='bold 19px sans-serif';hud.fillText(route.cornering(travel)&&phase!=='turn'?'CORNER / 旋回中':phase==='front'?(elapsed>DRIVE.finalStart?'FINAL / 封鎖線を突破しろ':'FRONT / 前方の敵を迎撃'):phase==='turn'?elapsed<DRIVE.rearEnd?'TURNING / 後方へ旋回中':'TURNING / 前方へ旋回中':'REAR / 追撃を振り切れ',18,30);hud.font='15px sans-serif';hud.fillText('マウスで照準・長押しで銃座を連射',18,54);if(phase==='turn'){hud.fillStyle='rgba(25,35,49,.86)';hud.fillRect(147,87,346,42);hud.fillStyle='#ffdfac';hud.font='bold 22px sans-serif';hud.fillText(elapsed<DRIVE.rearEnd?'視点転換 / REAR':'視点転換 / FRONT',211,115);hud.font='15px sans-serif'}hud.fillStyle='#fff0cc';hud.fillText(elapsed<DRIVE.end?'残り '+Math.ceil((DRIVE.end-elapsed)*1.1)*10+' m':'残敵を迎撃',500,30);drawRoute(phase,travel,obstacles)
  }
  function hit(aim,targets,obstacles=[]){pointer.set(aim.x/320-1,1-aim.y/180);ray.setFromCamera(pointer,camera);const intersections=ray.intersectObjects([...targets,...obstacles].map(t=>t.actor).filter(Boolean),true);for(const intersection of intersections){let obj=intersection.object;while(obj&&!obj.userData.vehicleTarget)obj=obj.parent;if(obj?.userData.vehicleTarget){const target=obj.userData.vehicleTarget;weakHit=!!target.obstacle;const head=target.actor?.userData.head;let part=intersection.object,isHead=false;while(part&&part!==target.actor){if(part===head||part.userData.weak){isHead=true;break}part=part.parent}return{target,head:isHead,part:intersection.object,point:intersection.point.clone()}}}return null}
- function setStage(index,plan){route=plan;const color=(CITY_STYLE[index]||CITY_STYLE[0]).sky;scene.background.set(color);scene.fog.color.set(color);scene.fog.near=30;scene.fog.far=120;if(city)disposeKit(city);city=buildCity(route,index);world.add(city)}
+ function setStage(index,plan){route=plan;const look=DISTRICT_STYLE[index]||DISTRICT_STYLE[0];scene.background.set(look.fog);scene.fog.color.set(look.fog);scene.fog.near=look.fogNear+6;scene.fog.far=look.fogFar+8;sky.color.set(look.light[0]);sky.groundColor.set(look.light[1]);sun.color.set(look.light[2]);if(city)disposeKit(city);city=buildCity(route,index);world.add(city)}
  return{add,remove,attach,fall,addObstacle,breakObstacle,reset,update,hit,fireTracer,setStage,scene,camera,renderer,get fallenCount(){return fallen.length},get bumpCount(){return bumpCount}};
 }

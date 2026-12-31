@@ -51,7 +51,7 @@ export const DISTRICT_STYLE={
 function rng(seed){let a=seed>>>0;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296}}
 const hasCanvas=()=>typeof document!=='undefined'&&!!document.createElement;
 
-function signAtlas(words,colors){try{return drawSignAtlas(words,colors)}catch{return null}}
+export function signAtlas(words,colors){try{return drawSignAtlas(words,colors)}catch{return null}}
 function drawSignAtlas(words,colors){
  if(!hasCanvas())return null;const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=512;const c=canvas.getContext('2d');if(!c?.fillText)return null;
  c.fillStyle='#000';c.fillRect(0,0,1024,512);
@@ -63,7 +63,7 @@ function drawSignAtlas(words,colors){
  });
  const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=4;return texture;
 }
-function screenTexture(){try{return drawScreen()}catch{return null}}
+export function screenTexture(){try{return drawScreen()}catch{return null}}
 function drawScreen(){
  if(!hasCanvas())return null;const canvas=document.createElement('canvas');canvas.width=512;canvas.height=288;const c=canvas.getContext('2d');if(!c?.fillText)return null;
  const bars=['#d9d9d9','#d9d94a','#4ad9d9','#4ad94a','#d94ad9','#d94a4a','#4a4ad9'];
@@ -77,7 +77,7 @@ function drawScreen(){
  c.strokeStyle='#05060a';c.lineWidth=5;c.beginPath();c.moveTo(380,0);c.lineTo(352,70);c.lineTo(395,128);c.lineTo(360,212);c.lineTo(402,288);c.moveTo(352,70);c.lineTo(286,104);c.stroke();
  const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;return texture;
 }
-function poolTexture(){try{return drawPool()}catch{return null}}
+export function poolTexture(){try{return drawPool()}catch{return null}}
 function drawPool(){
  if(!hasCanvas())return null;const canvas=document.createElement('canvas');canvas.width=canvas.height=64;const c=canvas.getContext('2d');if(!c?.createRadialGradient)return null;
  const g=c.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.45,'rgba(255,255,255,.45)');g.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=g;c.fillRect(0,0,64,64);
@@ -87,7 +87,7 @@ function drawPool(){
 
 function canvasTexture(w,h,draw){try{if(!hasCanvas())return null;const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;const c=canvas.getContext('2d');if(!c?.fillRect||!c.beginPath)return null;draw(c);const t=new T.CanvasTexture(canvas);t.colorSpace=T.SRGBColorSpace;t.anisotropy=4;return t}catch{return null}}
 // Ground floors, eight variants in a 4x2 atlas: shutters, lit shops, wrecks, a store.
-function shopAtlas({neon,shops,wood}){return canvasTexture(1024,512,c=>{
+export function shopAtlas({neon,shops,wood}){return canvasTexture(1024,512,c=>{
  const R=(n=>()=>{n=(n*16807)%2147483647;return n/2147483647})(97);
  const lit=(x,y,top,bottom,label,band)=>{const g=c.createLinearGradient(0,y+40,0,y+250);g.addColorStop(0,top);g.addColorStop(1,bottom);c.fillStyle=g;c.fillRect(x+12,y+44,232,202);
   c.fillStyle='rgba(40,24,22,.85)';for(let k=0;k<3;k++){c.fillRect(x+22+k*76,y+120,58,9);c.fillRect(x+22+k*76,y+170,58,9)}c.fillStyle='#24171a';c.fillRect(x+150,y+150,38,96);
@@ -112,7 +112,7 @@ function shopAtlas({neon,shops,wood}){return canvasTexture(1024,512,c=>{
   c.fillStyle='#14161c';c.fillRect(x,y,8,256);c.fillRect(x+248,y,8,256);c.restore()}
 })}
 // Upper floors: window bays, lit in different ways, with a ledge at the base.
-function windowAtlas(lits,facade){return canvasTexture(1024,256,c=>{
+export function windowAtlas(lits,facade){return canvasTexture(1024,256,c=>{
  for(let v=0;v<4;v++){const x=v*256;c.fillStyle=facade;c.fillRect(x,0,256,256);c.fillStyle='#3d384a';c.fillRect(x,236,256,20);
   for(let k=0;k<2;k++){const wx=x+30+k*112,wy=48,lit=lits[(v*2+k)%lits.length];c.fillStyle='#17151e';c.fillRect(wx-6,wy-6,96,148);
    if(lit){const g=c.createLinearGradient(0,wy,0,wy+136);g.addColorStop(0,lit);g.addColorStop(1,'#2a2030');c.fillStyle=g}else c.fillStyle='#1d2330';c.fillRect(wx,wy,84,136);
@@ -152,16 +152,16 @@ function shibuya({solid,glow,add,rand,style,layout,roofs,flicker,pools}){
 }
 
 // Cones merged per fire so each blaze is one draw; animated by stretching upward.
-function fire({add,animated,rand},x,y,z,size,count=7){
+export function fire({add,animated,rand},x,y,z,size,count=7){
  const parts=[];for(let i=0;i<count;i++){const a=i*2.4,r=size*.42*Math.sqrt(i/count),h=size*(1.5-.8*i/count)*(.8+rand()*.4),g=new T.ConeGeometry(size*(.34-.012*i),h,6);g.translate(Math.cos(a)*r,h/2,Math.sin(a)*r);
   const c=new T.Color(['#ffd86a','#ff9a35','#f2552a'][i%3]),n=g.attributes.position.count,arr=new Float32Array(n*3);for(let v=0;v<n;v++)c.toArray(arr,v*3);g.setAttribute('color',new T.BufferAttribute(arr,3));parts.push(g)}
  const m=add(mergeGeometries(parts),new T.MeshBasicMaterial({vertexColors:true,fog:false}),x,y,z);m.name='district-fire';for(const g of parts)g.dispose();animated.push({m,phase:rand()*6});return m}
-function smoke({add,rand},x,y,z,size,lean=.5){
+export function smoke({add,rand},x,y,z,size,lean=.5){
  const parts=[];for(let i=0;i<9;i++){const g=new T.SphereGeometry(size*(.45+i*.13),7,5);g.translate(i*size*lean*.5+(rand()-.5)*size*.4,i*size*.85,(rand()-.5)*size*.5);parts.push(g)}
  const m=add(mergeGeometries(parts),new T.MeshBasicMaterial({color:'#1d1517',transparent:true,opacity:.42,depthWrite:false}),x,y,z);m.name='district-smoke';for(const g of parts)g.dispose()}
 // Hip roof (four-sided) and gable roof with overhanging eaves.
 function hip(add,w,d,h,color,x,y,z){const g=new T.ConeGeometry(Math.SQRT1_2,1,4);g.rotateY(Math.PI/4);g.scale(w,h,d);g.computeVertexNormals();return add(g,new T.MeshStandardMaterial({color,roughness:.9,flatShading:true}),x,y+h/2,z)}
-function gable(add,w,d,h,color,x,y,z){
+export function gable(add,w,d,h,color,x,y,z){
  const alongX=w>=d,L=(alongX?w:d)/2,W=(alongX?d:w)/2,v=(a,b,c)=>alongX?[a,b,c]:[-c,b,a],A=v(-L,0,-W),B=v(L,0,-W),C=v(L,0,W),D=v(-L,0,W),E=v(-L,h,0),F=v(L,h,0);
  const tri=[D,C,F,D,F,E,B,A,E,B,E,F,A,D,E,C,B,F,A,B,C,A,C,D].flat(),g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(tri,3));g.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(tri.length/3*2),2));g.computeVertexNormals();
  return add(g,new T.MeshStandardMaterial({color,roughness:.92}),x,y,z)}
@@ -170,14 +170,35 @@ function board({add},text,w,h,fg,bg,x,y,z,ry=0,vertical=false){
  const cw=vertical?192:1024,ch=vertical?512:Math.round(1024*h/w),map=canvasTexture(cw,ch,c=>{c.fillStyle=bg;c.fillRect(0,0,cw,ch);c.fillStyle=fg;c.textAlign='center';c.textBaseline='middle';const chars=[...text];if(vertical){const step=ch*.86/chars.length;c.font=`bold ${Math.min(cw*.8,step*.92)}px serif`;chars.forEach((t,i)=>c.fillText(t,cw/2,ch*.07+step*(i+.5)))}else{c.font=`bold ${Math.min(ch*.72,cw*.92/chars.length)}px sans-serif`;c.fillText(text,cw/2,ch*.53)}});
  return add(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map,color:map?'#ffffff':bg,fog:false}),x,y,z,ry)}
 
-// Shinjuku: twin towers ablaze, a high-rise toppled over the street, neon arch.
-function shinjuku(kit){
- const {solid,glow,rand,windowColor,pools,flicker,block}=kit;
- for(const [x,z,h] of [[-46,-30,50],[-49,-41,42]]){
+// Landmarks also seen from the armoured truck (vehicle-city.js).
+export function burningTower(kit,x,z,h){const {solid,glow,rand,windowColor}=kit;
   solid(9,h,8.5,'#2c2426',x,h/2,z);solid(7,2.4,6.5,'#211b1e',x,h+1.2,z);
   for(let f=2;f<h-2;f+=1.9)for(let k=-3;k<=3;k++){const hot=f>h*.62;if(rand()<(hot?.72:.2))glow(.07,1.15,.82,hot?(rand()<.5?'#ff8a2e':'#ffc04e'):windowColor(),x+4.54,f,z+k*1.12);if(rand()<(hot?.6:.16))glow(.9,1.15,.07,hot?'#ff7a2a':windowColor(),x+k*1.15,f,z+4.29)}
   fire(kit,x,h+2,z,5.5,9);fire(kit,x+4.3,h*.72,z+2,2.6);fire(kit,x+4.2,h*.63,z-2.4,2.1);fire(kit,x+1,h*.8,z+4.1,2.3);smoke(kit,x,h+6,z,7);
- }
+}
+export function neonArch(kit){const {solid,glow,flicker,block}=kit;
+ for(const side of [-1,1]){block(.7,6.4,.7,'#4a2320',side*6.3,-3.9);glow(.12,5.4,.12,'#ff6a2a',side*5.88,3.2,-3.5)}
+ solid(14.4,2.1,.7,'#2a1614',0,6.7,-3.9);glow(14.6,.14,.8,'#ffc24a',0,7.8,-3.9,0,false);glow(14.6,.14,.8,'#ff3d4f',0,5.6,-3.9,0,false);
+ const face=board(kit,'新宿夜光街',12.4,1.65,'#ffe9b8','#b3202a',0,6.7,-3.53);flicker.push({m:face,base:1,kind:'neon'});board(kit,'EXIT  /  出口',12.4,1.65,'#ffc24a','#2a1614',0,6.7,-4.27,Math.PI);
+ for(let i=0;i<13;i++)glow(.2,.2,.2,i%2?'#ffc24a':'#fff0cc',-6.6+i*1.1,8.05,-3.9,0,false);
+}
+export function thunderGate(kit){const {add,solid,animated,block}=kit,red='#a8372b',tile='#4a4b50';
+ for(const side of [-1,1]){for(const dz of [-1.3,1.3]){block(.75,5.9,.75,red,side*6.2,-3.4+dz);solid(.95,.35,.95,'#77726b',side*6.2,.17,-3.4+dz)}solid(.5,3.6,2.2,'#7d2a22',side*6.35,1.9,-3.4)}
+ solid(14,.6,.6,red,0,5.6,-2.1);solid(14,.6,.6,red,0,5.6,-4.7);solid(14.6,.5,3.6,'#7d2a22',0,6.15,-3.4);for(let i=0;i<13;i++)solid(.3,.32,4.2,'#c9a13f',-6.6+i*1.1,6.5,-3.4);
+ gable(add,17.5,6.4,2.5,tile,0,6.65,-3.4);solid(17.6,.35,.5,'#36373c',0,9.15,-3.4);for(const side of [-1,1])solid(.5,.8,.6,'#c9a13f',side*8.7,9.4,-3.4);
+ {const g=new T.CylinderGeometry(1.25,1.25,2.3,18,1,true),map=canvasTexture(1024,512,c=>{c.fillStyle='#c8341f';c.fillRect(0,0,1024,512);c.fillStyle='rgba(60,8,4,.35)';for(let y=20;y<512;y+=34)c.fillRect(0,y,1024,5);c.fillStyle='#17100e';c.font='bold 190px serif';c.textAlign='center';c.textBaseline='middle';for(const x of [0,512,1024]){c.fillText('雷',x,150);c.fillText('門',x,365)}});
+  const m=add(g,new T.MeshBasicMaterial({map,color:map?'#ffffff':'#c8341f',fog:false}),0,4.35,-3.4);animated.push({m,sway:true});for(const y of [3.1,5.6])add(new T.CylinderGeometry(1,1,.3,18),new T.MeshStandardMaterial({color:'#231a18'}),0,y,-3.4)}
+ for(const side of [-1,1])for(const x of [2.6,4.6]){add(new T.CylinderGeometry(.34,.34,.85,10),new T.MeshBasicMaterial({color:'#ff8a4a'}),side*x,4.75,-2.1);solid(.4,.1,.4,'#231a18',side*x,5.22,-2.1)}
+}
+export function pagoda(kit,x,z){const {add,solid,glow,rand}=kit,tile='#4a4b50';
+ let y=0,w=13;for(let k=0;k<5;k++){solid(w*.62,4.4,w*.62,'#8d3428',x,y+2.2,z);for(const s of [-1,1]){solid(.3,4.4,.3,'#c9a13f',x+w*.31,y+2.2,z+s*w*.2)}for(const q of [-1,0,1])glow(.08,1.5,1,rand()<.7?'#ffc983':'#5a3a2a',x+w*.31+.05,y+2.2,z+q*w*.18);
+   const roof=hip(add,w*1.32,w*1.32,2.6,tile,x,y+4,z);if(k===4)roof.rotation.z=.13;y+=5.3;w*=.87}
+  const spire=solid(.35,8,.35,'#c9a13f',x-.4,y+3.4,z);spire.rotation.z=.13;for(let k=0;k<5;k++)add(new T.CylinderGeometry(.75-k*.08,.75-k*.08,.14,10),new T.MeshStandardMaterial({color:'#c9a13f'}),x-.2-k*.12,y+1.6+k*.9,z);fire(kit,x+2.5,14.5,z+4.2,1.7)}
+
+// Shinjuku: twin towers ablaze, a high-rise toppled over the street, neon arch.
+function shinjuku(kit){
+ const {solid,glow,rand,windowColor,pools,flicker,block}=kit;
+ for(const [x,z,h] of [[-46,-30,50],[-49,-41,42]])burningTower(kit,x,z,h);
  // The toppled tower leans in over the rooftops from the right.
  const lean=.42,bx=52,bz=-26,H=44;const at=(u,v)=>[bx-Math.sin(lean)*u+Math.cos(lean)*v,Math.cos(lean)*u+Math.sin(lean)*v];
  {const [x,y]=at(H/2-3,0),m=solid(9,H,10,'#322a2c',x,y,bz);m.rotation.z=lean;
@@ -185,10 +206,7 @@ function shinjuku(kit){
   for(let k=0;k<7;k++){const [wx,wy]=at(H-3+rand()*1.5,-4+k*1.3),r=solid(.3,2+rand()*3,.3,'#4a3b38',wx,wy,bz-4+rand()*8);r.rotation.z=lean+(rand()-.5)*.8}
   const [fx,fy]=at(H-4,-2);fire(kit,fx,fy,bz,3.4);const [gx,gy]=at(24,-4);fire(kit,gx,gy,bz+3,1.9);smoke(kit,fx,fy+4,bz,4.5,.7)}
  // Neon arch over the only way in. Posts stand against the corner buildings.
- for(const side of [-1,1]){block(.7,6.4,.7,'#4a2320',side*6.3,-3.9);glow(.12,5.4,.12,'#ff6a2a',side*5.88,3.2,-3.5)}
- solid(14.4,2.1,.7,'#2a1614',0,6.7,-3.9);glow(14.6,.14,.8,'#ffc24a',0,7.8,-3.9,0,false);glow(14.6,.14,.8,'#ff3d4f',0,5.6,-3.9,0,false);
- const face=board(kit,'新宿夜光街',12.4,1.65,'#ffe9b8','#b3202a',0,6.7,-3.53);flicker.push({m:face,base:1,kind:'neon'});board(kit,'EXIT  /  出口',12.4,1.65,'#ffc24a','#2a1614',0,6.7,-4.27,Math.PI);
- for(let i=0;i<13;i++)glow(.2,.2,.2,i%2?'#ffc24a':'#fff0cc',-6.6+i*1.1,8.05,-3.9,0,false);
+ neonArch(kit);
  // Lane paint, torn asphalt and glowing fissures. All flat, so nothing blocks.
  for(let z=20;z>-7;z-=4)for(const x of [-9,9])solid(.22,.02,2.2,'#b9b0a2',x,.035,z);
  for(let i=0;i<14;i++)solid(1.2+rand()*3,.012,1+rand()*2,'#241f22',(rand()-.5)*56,.04,-6+rand()*26,rand()*3);
@@ -199,16 +217,9 @@ function shinjuku(kit){
 // Asakusa: lantern gate, five-storey pagoda, a tall broadcast tower in the ash.
 function asakusa(kit){
  const {add,solid,glow,rand,pools,flicker,animated,block}=kit,red='#a8372b',tile='#4a4b50';
- for(const side of [-1,1]){for(const dz of [-1.3,1.3]){block(.75,5.9,.75,red,side*6.2,-3.4+dz);solid(.95,.35,.95,'#77726b',side*6.2,.17,-3.4+dz)}solid(.5,3.6,2.2,'#7d2a22',side*6.35,1.9,-3.4)}
- solid(14,.6,.6,red,0,5.6,-2.1);solid(14,.6,.6,red,0,5.6,-4.7);solid(14.6,.5,3.6,'#7d2a22',0,6.15,-3.4);for(let i=0;i<13;i++)solid(.3,.32,4.2,'#c9a13f',-6.6+i*1.1,6.5,-3.4);
- gable(add,17.5,6.4,2.5,tile,0,6.65,-3.4);solid(17.6,.35,.5,'#36373c',0,9.15,-3.4);for(const side of [-1,1])solid(.5,.8,.6,'#c9a13f',side*8.7,9.4,-3.4);
- {const g=new T.CylinderGeometry(1.25,1.25,2.3,18,1,true),map=canvasTexture(1024,512,c=>{c.fillStyle='#c8341f';c.fillRect(0,0,1024,512);c.fillStyle='rgba(60,8,4,.35)';for(let y=20;y<512;y+=34)c.fillRect(0,y,1024,5);c.fillStyle='#17100e';c.font='bold 190px serif';c.textAlign='center';c.textBaseline='middle';for(const x of [0,512,1024]){c.fillText('雷',x,150);c.fillText('門',x,365)}});
-  const m=add(g,new T.MeshBasicMaterial({map,color:map?'#ffffff':'#c8341f',fog:false}),0,4.35,-3.4);animated.push({m,sway:true});for(const y of [3.1,5.6])add(new T.CylinderGeometry(1,1,.3,18),new T.MeshStandardMaterial({color:'#231a18'}),0,y,-3.4)}
- for(const side of [-1,1])for(const x of [2.6,4.6]){add(new T.CylinderGeometry(.34,.34,.85,10),new T.MeshBasicMaterial({color:'#ff8a4a'}),side*x,4.75,-2.1);solid(.4,.1,.4,'#231a18',side*x,5.22,-2.1)}
+ thunderGate(kit);
  // Pagoda with a broken top storey.
- {const x=-46,z=-30;let y=0,w=13;for(let k=0;k<5;k++){solid(w*.62,4.4,w*.62,'#8d3428',x,y+2.2,z);for(const s of [-1,1]){solid(.3,4.4,.3,'#c9a13f',x+w*.31,y+2.2,z+s*w*.2)}for(const q of [-1,0,1])glow(.08,1.5,1,rand()<.7?'#ffc983':'#5a3a2a',x+w*.31+.05,y+2.2,z+q*w*.18);
-   const roof=hip(add,w*1.32,w*1.32,2.6,tile,x,y+4,z);if(k===4)roof.rotation.z=.13;y+=5.3;w*=.87}
-  const spire=solid(.35,8,.35,'#c9a13f',x-.4,y+3.4,z);spire.rotation.z=.13;for(let k=0;k<5;k++)add(new T.CylinderGeometry(.75-k*.08,.75-k*.08,.14,10),new T.MeshStandardMaterial({color:'#c9a13f'}),x-.2-k*.12,y+1.6+k*.9,z);fire(kit,x+2.5,14.5,z+4.2,1.7)}
+ pagoda(kit,-46,-30);
  {const x=50,z=-52;for(let k=0;k<6;k++)add(new T.CylinderGeometry(2.5-k*.36,2.9-k*.36,11,10),new T.MeshStandardMaterial({color:k%2?'#747a84':'#666c76',roughness:.7}),x,5.5+k*11,z);for(const [y,r] of [[40,3.4],[54,2.6]]){add(new T.CylinderGeometry(r,r*.7,2.6,12),new T.MeshStandardMaterial({color:'#858b95'}),x,y,z);const ring=add(new T.CylinderGeometry(r+.08,r+.08,.4,12),new T.MeshBasicMaterial({color:'#e8563a',fog:false}),x,y+.5,z);flicker.push({m:ring,base:1,kind:'neon'})}solid(.4,12,.4,'#8a8f98',x,71,z)}
  // Stone approach, ash drifts, rows of lanterns on both sides of the square.
  for(let z=21;z>-11;z-=1.55)for(let k=-3;k<=3;k++){if(rand()<.07)continue;solid(1.36,.02,1.42,['#7c7a78','#868380','#72716f'][Math.floor(rand()*3)],k*1.45,.03,z)}
