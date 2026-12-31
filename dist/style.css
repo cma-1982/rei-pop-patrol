@@ -113,3 +113,7 @@ footer{right:min(420px,40vw)}
 .rei-monitor[data-combat=yes] .monitor-heading{opacity:0}.rei-monitor[data-combat=yes] #reiSpeech{top:-20px;text-align:right}
 .rei-monitor[data-combat=yes] :is(.monitor-status,.monitor-stats,#meleeReady){left:auto;right:calc(100% - 20px);white-space:nowrap}
 @media(prefers-reduced-motion:reduce){.rei-monitor,.rei-monitor canvas{transition:none}}
+/* Low HP: a dim red edge that breathes slowly, leaving the centre of the view clear. */
+#lowPower{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .6s ease;background:radial-gradient(ellipse at center,transparent 58%,#b3202a55 100%)}
+#lowPower[data-on=yes]{opacity:.8;animation:lowPowerEdge 1.6s ease-in-out infinite}#lowPower[data-on=yes][data-motion=off]{animation:none}
+@keyframes lowPowerEdge{50%{opacity:.45}}@media(prefers-reduced-motion:reduce){#lowPower[data-on=yes]{animation:none}}
