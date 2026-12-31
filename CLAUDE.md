@@ -37,7 +37,7 @@ v0.84.0（`a90c791`）まで公開済み。それより後の版が公開済み�
 
 ## テスト
 
-`node verify-fps.cjs` を中心に、変更箇所に応じて `verify-campaign`、`verify-checkpoint`、`verify-district-dressing`、`verify-portrait-size`、`verify-navigation`、`verify-exploration`、`verify-music`、`verify-enemy-hit`、`verify-knockback`、`verify-vehicle`、`verify-creatures`、`verify-controls`、`verify-rescue-effects`、`verify-difficulty`、`verify-preferences` を実行する。
+`node verify-fps.cjs` を中心に、変更箇所に応じて `verify-campaign`、`verify-checkpoint`、`verify-district-dressing`、`verify-portrait-size`、`verify-navigation`、`verify-exploration`、`verify-music`、`verify-enemy-hit`、`verify-knockback`、`verify-vehicle`、`verify-creatures`、`verify-controls`、`verify-rescue-effects`、`verify-difficulty`、`verify-preferences`、`verify-guide` を実行する。
 
 2027-01-01に、古くなっていた4本（`verify-autoplay`・`verify-limbs`・`verify-melee`・`verify-portrait`）を今の実装に合わせ、ローカルでは全本が通る。クラウドでは音声ファイルが必要な `verify-sample-audio`・`verify-music`・`verify-melee` が失敗することがある。`verify-autoplay.cjs` は自動操縦で1ステージを遊ぶ。`node verify-autoplay.cjs 1 713` のように、ステージ（0〜2）と乱数の種を渡せる。操縦は単純なので、負けても不具合とは限らない。
 
@@ -62,10 +62,10 @@ v0.84.0（`a90c791`）まで公開済み。それより後の版が公開済み�
 - **v0.85.0（2027-01-01）**：救助した人数を、ボス戦の補給ドローンとエンディングに反映した。ドローンはそのステージの救助人数で決まる（`dist/boss-supply.js` の `SUPPLY_SCHEDULE`。初回／間隔が、0人は従来と同じ18／38秒、3人は9／22秒）。人数はボス戦が始まった時点で読むので、再試行でも保たれる。エンディングは3ステージの合計で5通り（9人・6〜8人・3〜5人・1〜2人・0人）。文と絵は `dist/ending.js`。絵には救助した人数だけ人が並び、残りは小さな灯りになる。クリア画面はHUDより手前に出し、次へ進むボタンは常に見えるようにした。テストは `verify-rescue-effects.cjs`。
 - **v0.86.0（2027-01-01）**：難易度 EASY を追加した。数値は `dist/difficulty.js` の `DIFFICULTIES`。機体と車両の受けるダメージが半分になり、救助の制限時間は20秒から32秒になる。NORMALは従来と同じ。タイトル画面のほか、PAUSE画面でも進行を失わずに切り替えられる。選択は `localStorage` の `adachi-difficulty-v1` に保存する。一度でもEASYを使った回は、別のベスト記録（`adachi-campaign-best-easy-v1`）に入る。NORMALで2回倒れると、EASYの案内を出す。テストは `verify-difficulty.cjs`。
 - **v0.87.0（2027-01-01）**：効果音とBGMの音量をPAUSE画面で変えられるようにした。「揺れ」「BGM」「音」の切り替えも次回に引き継ぐ（`dist/preferences.js`、`localStorage` の `adachi-preferences-v1`。BGM音量だけは従来の `adachi-bgm-volume`）。OSで動きを減らす設定にしている人は、最初から「揺れ OFF」になる。SOUND LAB は調整用なので、ローカルサーバーか、URLに `?lab` を付けたときだけ出す。救助した人を連れて歩いていた頃の残骸（`#interactPrompt`・`rescueTarget()`・`extractHold` など）を消した。テストは `verify-preferences.cjs`。
+- **v0.88.0（2027-01-01）**：はじめて遊ぶ人向けの操作ガイドを追加した（`dist/guide.js`）。移動・射撃・近接・ダッシュ・地図を1つずつ左上に出し、実際に操作すると次へ進む。全部終えるか、100秒遊ぶと消え、次回からは出ない（`localStorage` の `adachi-guide-done-v1`）。TEST MODE、車両、一時停止の間は出さない。タッチ操作だけの端末では、タイトル画面にPCで開くよう案内する。タイトルと結果の画面では、体力・弾数・方位の表示を隠す。テストは `verify-guide.cjs`。
 - 確認済みで不具合ではないもの：`rollGun` は判定と選択で別の乱数を引いており、3種の武器はほぼ均等に出る。
 
 ## 次の候補
 
 1. **新BGM（優先。ユーザーのログインと試聴が必要）**：探索とボス戦で使える共通テーマを、30〜40秒のマルチトラックで2候補作る。低いシンセ、短い旋律、金属打楽器の組み合わせ。Stable AudioのSessionsは無料プランで月50クレジット、マルチトラックは1回6クレジット（前回確認時）。実行時に残高と書き出し条件を確認する。原本はWAV、ゲーム用はOGG。車両用は専用曲の方向。
-2. 段階的なチュートリアル。
-3. `mission-game.js` からボス処理や救助イベントを別ファイルに分ける。
+2. `mission-game.js` からボス処理や救助イベントを別ファイルに分ける。
