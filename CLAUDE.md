@@ -8,11 +8,28 @@
 - 購入や有料APIの利用はしない。無料枠を使う作業は、実行前に残高と条件を確認してユーザーに伝える。
 - 以前の深夜の自動改善（2026年11月18日終了）の期限や利用枠を、新しい自動作業の許可として扱わない。
 
+## 最初にやること（2026-12-31の引き継ぎ）
+
+作業ツリーには v0.76.0〜v0.80.0 の5版分の変更があり、まだコミットされていない。リモートのチャットで作り、クラウド上で確認してこのフォルダへ書き戻したもの。
+
+1. `git status` と `git diff --stat` で変更を確認する。新規ファイルは `dist/campaign.js`、`dist/district-dressing.js`、`verify-campaign.cjs`、`verify-district-dressing.cjs`、`verify-portrait-size.cjs`、`verify-checkpoint.cjs`、`CLAUDE.md`（追跡済みの場合は変更）。
+2. `verify-*.cjs` 全30本を実行する。下の「テスト」にある4本以外が失敗したら、コミットせずに調べる。
+3. コミットする。`main` への push は一般公開になるので、ユーザーの了承を得てから行う。
+4. 公開したら、公開先の版が v0.80.0 であることを確認する。
+
+クラウドでは確かめられず、実機での確認が残っていること：
+
+- 新しい街並みでの滑らかさ。描画呼び出しは街を見渡す視点で約1割弱増え、壁際など一部の視点ではそれ以上増えた。
+- 実際に遊んだときの手触り（立ち絵が縮む間合い、ランクの基準、再開地点からの難しさ、看板や光の強さ）。
+- 音の確認。クラウドでは常にミュートしていた。ユーザーが外出中やリモートのときは、PCから音を出さない。
+
 ## 起動と構成
 
 - `node server.cjs` → `http://127.0.0.1:4173/`
 - `dist/index.html` → `dist/game.js` → `dist/mission-game.js`（本体、約130KB）
-- 作戦・敵・ボス：`dist/mission-game.js`
+- 作戦・敵・ボス・再開地点：`dist/mission-game.js`
+- 通しの成績とランク：`dist/campaign.js`
+- 地区ごとの街並み：`dist/district-dressing.js`
 - 街と探索：`dist/stages.js`、`maze-layout.js`、`exploration.js`、`navigation.js`
 - 描画：`dist/portrait-simple.js`、`arm-overlay.js`、`finger-view.js`、`melee-view.js`、`creatures.js`、`threats.js`
 - 戦闘・車両・音：`dist/guns.js`、`ballistics.js`、`limbs.js`、`knockback.js`、`vehicle-scene.js`、`vehicle-cinematic.js`、`audio.js`、`music.js`、`sound-lab.js`
@@ -27,30 +44,35 @@
 
 ## テスト
 
-`node verify-fps.cjs` を中心に、変更箇所に応じて `verify-navigation`、`verify-exploration`、`verify-music`、`verify-enemy-hit`、`verify-knockback`、`verify-vehicle` を実行する。
+`node verify-fps.cjs` を中心に、変更箇所に応じて `verify-campaign`、`verify-checkpoint`、`verify-district-dressing`、`verify-portrait-size`、`verify-navigation`、`verify-exploration`、`verify-music`、`verify-enemy-hit`、`verify-knockback`、`verify-vehicle` を実行する。
 
-2026-11-26にローカル（node v24.22.1）で `verify-*.cjs` 全26本を実行した結果、22本が通り、次の4本が失敗した（テスト側が古い）：
+全30本のうち、次の4本は以前から失敗している（テスト側が古い）。2026-12-31のクラウドでの実行では、これに音声ファイルが必要な2本（`verify-sample-audio`・`verify-music`）を加えた6本が失敗し、残り24本が通った。この2本はローカルでは通るはず（2026-11-26に確認）：
 
 - `verify-autoplay.cjs`、`verify-limbs.cjs`：`createVehicleCinematic is not defined`（テストのサンドボックスに未登録）
 - `verify-melee.cjs`：`frequency` イベントの検証
 - `verify-portrait.cjs`：キックの立ち絵を `rei-portrait-kick-v1.webp` と想定（実装は v2）。その先にもジャンプ状態の検証ずれあり
 
-以前は失敗扱いだった `verify-sample-audio.cjs` と `verify-music.cjs` は、音声ファイルがそろったローカル環境では通る。
+`verify-fps.cjs` などのテストは `mission-game.js` の import を取り除いて動かすので、新しいモジュールを import したら、各テストのサンドボックスにも登録する。
 
 この PC の PowerShell では `git` と `node` が PATH にない。git は GitHub Desktop 同梱版（`%LOCALAPPDATA%\GitHubDesktop\app-*\resources\app\git\cmd\git.exe`）、node は Codex 同梱版（`%LOCALAPPDATA%\OpenAI\Codex\runtimes\cua_node\*\bin\node.exe`）を使う。
 
-## 現在の状態（2026-11-26）
+## 現在の状態（2026-12-31）
 
-- **v0.75.1（コミット済み `ef9cce3`、未公開）**：使用中のPNG 18枚を同じ解像度のWebP（品質90、透明部分は完全一致）に変換し、参照を差し替えた。画像の合計は27.7MB→6.3MB。`server.cjs` に png・webp のMIMEを追加し、`AGENTS.md` の版表記と `verify-portrait.cjs` のファイル名を更新した。テスト結果は変更前と同じ。
+- **v0.75.1（コミット済み `ef9cce3`）**：使用中のPNG 18枚を同じ解像度のWebP（品質90、透明部分は完全一致）に変換し、参照を差し替えた。画像の合計は27.7MB→6.3MB。`server.cjs` に png・webp のMIMEを追加し、`AGENTS.md` の版表記と `verify-portrait.cjs` のファイル名を更新した。テスト結果は変更前と同じ。
 - **v0.75.2**：GitHub Pages への移行。未使用の PNG 23枚（WebP の原本18枚と、変換前から未使用の5枚）と `music-stage.ogg`・`music-boss.ogg` を `art/` へ移し、`dist/` は 471ファイル・約25MB になった。Pages 用のワークフロー、OGP タグ、サムネイルを追加した。
+- **v0.76.0（2026-12-25、未コミット）**：3ステージ通しの成績を追加した。集計とランク判定とベスト記録は `dist/campaign.js` にある。中間のクリア画面に通算の救助・討伐・時間を出す。全クリア画面には地区別の表、再出撃の回数と時間、合計、ランク、ベスト記録（`localStorage` の `adachi-campaign-best-v1`）を出す。合計時間には、やられた挑戦の時間も含める。ボス戦の再試行では、チェックポイント以降の分だけを足す。ランクは S＝9人救助・再出撃なし、A＝7人以上・1回以内、B＝5人以上・3回以内、それ以外は C。ヘッドショット数は命中回数なのでランクには使わない。TEST MODE を使った回と、途中から始めた回は記録しない。サンドボックスで動かすテスト（`verify-fps`・`verify-autoplay`・`verify-limbs`）に `campaign.js` を登録した。ゲーム画面の確認は、クラウド上の音を出さないheadless Chromeで行った。
+- **v0.77.0（2026-12-31、未コミット）**：渋谷のステージと、全ステージの敵の見た目を作り直した。街の装飾は `dist/district-dressing.js` にまとめ、`DISTRICT_STYLE` に設定がある地区だけに適用する。追加したものは、外周の高層ビル群、スクランブル交差点、壊れた大型ビジョンの塔（`fog:false` で霧の中でも光る）、屋上に支えられた高架と脱線車両、通り沿いの1階の店構え（シャッター・営業中の店・荒らされた店など8種類を重み付きで選ぶ）、上の階の窓、縦看板、ネオン帯、屋上設備、上の階の張り出し、看板の下の光だまり、建物の間の電線。どれも当たり判定は持たない。テクスチャはキャンバスで描き、1地区あたりのアトラスは4枚。加算光・電線・点滅する看板以外は `static-batch` でまとめて描く。描画呼び出しの増加は、同じ位置で比べて約5〜8%。渋谷では霧を `24〜108` に広げ、`stages.js` で地区ごとに霧の範囲を設定し直す（それ以外は従来の `22〜75`）。敵は `body()` を作り直し、くすんだ肌、光る黄色い目、開いた口と歯、血、破れた服、傾いた頭にした。種類ごとに体形も変えた（フランカーは細身でフードと爪、スピッターは光る喉袋と膨れた腹、チャージャーは肩の装甲と骨の角、ランナーは細身でフード、ヘビーは防護ベストとヘルメット）。生存者は従来どおり明るい服と暗い目。
+- **v0.78.0（2026-12-31、未コミット）**：新宿と浅草にも `district-dressing.js` の装飾を広げた。地区ごとの色・光・地面・店・看板・空の高さは `DISTRICT_STYLE`、目印は `shibuya()`・`shinjuku()`・`asakusa()` で作る。新宿は燃える双塔、倒れかかった高層ビル、ネオンのアーチ「新宿夜光街」、路面の赤い亀裂、舞う火の粉。浅草は雷門風の提灯の門、五重塔、遠くの電波塔、石畳、瓦屋根、軒の提灯、降る灰。環境光と平行光の色も地区ごとに変える（車両戦は別シーンなので変わらない）。敵には地区ごとの色を付けた（新宿は焦げと火の筋、浅草は灰。`districtTint`・`districtMarks`）。アーチと門の柱だけは当たり判定を持つ。ボスが飛び乗る屋上（`roofHeight` あり）には物を置かない。縦看板の裏面が鏡文字だった点と、重なった壁の店構えのちらつきは全地区で直した。`verify-district-dressing.cjs` は、ランダムな迷路45個で最初の鍵とゲートまで歩けることを確かめる。
+- **v0.79.0（2026-12-31、未コミット）**：右下の立ち絵を戦闘中だけ約半分に縮める。普段は大きいまま（ユーザーの希望）。判定は `threatInView()`：4m以内の敵、15m以内で壁に遮られていない敵、またはボス戦。敵が見えなくなってから2.5秒で元に戻る。状態は `.rei-monitor` の `data-combat`、大きさは `style.css` の末尾。テストは `verify-portrait-size.cjs`。
+- **v0.80.0（2026-12-31、未コミット）**：探索中に倒れても、最後の到達点から再開できる。到達点は、車両に乗ったとき（車両戦から）、車両を降りたとき、ゲート2・3を開けたとき。`saveGateCheckpoint()` が保存し、`retryGate()` が復元する。討伐数・救助・弾薬・ミサイル・時間は到達時点へ戻り、HPは全回復、迷路は同じもの（`scenery.set(index, variant)`）。再出撃の回数には数える。「このステージの最初から」も選べる。車両を降りた地点が車両と壁で囲まれ、進行不能になる迷路が約1割あった不具合を直した（`stages.js` の `usable()` と `placeAtArrival()`）。1人目の生存者を助けずに車両で進んだときに、戻れない場所の生存者が目的地のままになる点も直した。テストは `verify-checkpoint.cjs`（壊せる木箱の壁は壊してから経路を調べる）。
 - 確認済みで不具合ではないもの：`rollGun` は判定と選択で別の乱数を引いており、3種の武器はほぼ均等に出る。
 
 ## 次の候補
 
-1. **新BGM（優先）**：探索とボス戦で使える共通テーマを、30〜40秒のマルチトラックで2候補作る。低いシンセ、短い旋律、金属打楽器の組み合わせ。Stable AudioのSessionsは無料プランで月50クレジット、マルチトラックは1回6クレジット（前回確認時）。実行時に残高と書き出し条件を確認する。原本はWAV、ゲーム用はOGG。車両用は専用曲の方向。
-2. 死亡時の再開位置：今は探索中に倒れるとステージの最初から。開けたゲートから再開できるようにする。
-3. 通しの成績：`begin()` がステージごとに討伐・救助・時間をリセットするため、全クリア画面は3面分しか出ない。合計、ランク、ベスト記録（`localStorage`）を加える。
-4. 救助数を報酬・ドローンの頻度・エンディングに反映する。
-5. 段階的なチュートリアル、EASY難易度、マウス感度（今は `0.0024` で固定）・上下反転・視野角の設定。
-6. 公開版ではSOUND LABボタンを隠す。救助を同行していた頃の残骸（`F 長押し / 救助` の表示、`rescueTarget()`、`extractHold`）を整理する。
+1. **新BGM（優先。ユーザーのログインと試聴が必要）**：探索とボス戦で使える共通テーマを、30〜40秒のマルチトラックで2候補作る。低いシンセ、短い旋律、金属打楽器の組み合わせ。Stable AudioのSessionsは無料プランで月50クレジット、マルチトラックは1回6クレジット（前回確認時）。実行時に残高と書き出し条件を確認する。原本はWAV、ゲーム用はOGG。車両用は専用曲の方向。
+2. **操作設定**：マウス感度（今は `0.0024` で固定）、上下反転、視野角をPAUSE画面に加え、`localStorage` に保存する。
+3. 救助数を報酬・ドローンの頻度・エンディングに反映する。
+4. 段階的なチュートリアルと、EASY難易度。
+5. 公開版ではSOUND LABボタンを隠す。救助を同行していた頃の残骸（`F 長押し / 救助` の表示、`rescueTarget()`、`extractHold`）を整理する。
+6. 失敗している4本のテストを今の実装に合わせる。
 7. `mission-game.js` からボス処理や救助イベントを別ファイルに分ける。

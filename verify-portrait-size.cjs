@@ -1,0 +1,10 @@
+const assert=require('assert');
+(async()=>{const {createPortrait}=await import('./dist/portrait-simple.js');const parent={dataset:{}},ctx={clearRect(){},fillRect(){},drawImage(){}},p=createPortrait({getContext:()=>ctx,parentElement:parent},{});let t=0;
+ const run=(sec,v)=>{for(let i=0;i<sec*20;i++)p.update({t:t+=.05,mode:'playing',hp:100,...v})};
+ run(1,{});assert.equal(parent.dataset.combat,'no','large while exploring');
+ run(.1,{combat:true});assert.equal(parent.dataset.combat,'yes','shrinks at once');
+ run(2,{});assert.equal(parent.dataset.combat,'yes','holds after losing sight');
+ run(5,{mode:'paused'});assert.equal(parent.dataset.combat,'yes','pause keeps the size');
+ run(1,{});assert.equal(parent.dataset.combat,'no','returns to large');
+ run(1,{combat:true});run(.1,{mode:'won'});assert.equal(parent.dataset.combat,'no','full size on the result screen');
+ console.log('PASS: portrait size follows combat')})().catch(e=>{console.error(e);process.exit(1)});

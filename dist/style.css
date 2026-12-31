@@ -94,3 +94,22 @@ footer{right:min(420px,40vw)}
 .mission[hidden]{display:none}.standalone-map{position:absolute;top:120px;left:27px;z-index:5}.standalone-map[hidden]{display:none}
 
 .test-warp{z-index:150}.test-warp #testWarpGo{background:#994c33;border-color:#efa963}.test-warp :focus-visible{outline:2px solid #ffd092;outline-offset:3px}
+#endtext{white-space:pre-line}
+.end-summary{margin:4px 0 14px}
+.end-summary table{width:100%;border-collapse:collapse;font-size:12px;color:#d6e3ec;font-variant-numeric:tabular-nums}
+.end-summary th,.end-summary td{padding:5px 6px;text-align:right;border-bottom:1px solid #adcddd22;font-weight:500}
+.end-summary th:first-child{text-align:left}
+.end-summary thead th{font-size:10px;color:#8fa9bb;letter-spacing:.08em}
+.end-summary tbody th{color:#becedb}
+.end-summary .retry th,.end-summary .retry td{color:#f0a98a}
+.end-summary tfoot th,.end-summary tfoot td{font-weight:800;color:#fff;border-bottom:0;padding-top:8px}
+.end-summary p.best{font-size:12px;line-height:1.8;margin:10px 0 2px;color:#d6e3ec}
+.end-summary p.criteria{font-size:10px;line-height:1.7;margin:0;color:#8fa9bb}
+.end-summary .new{display:inline-block;font-size:9px;padding:1px 5px;border-radius:4px;background:#ffab50;color:#182942;font-weight:900;vertical-align:1px}
+.end-summary p span{white-space:nowrap}
+/* Combat view: the portrait steps aside so enemies on the right stay visible. */
+.rei-monitor,.rei-monitor canvas{transition:width .3s ease}.monitor-heading{transition:opacity .2s}
+.rei-monitor[data-combat=yes]{width:min(270px,25vw,35vh)}.rei-monitor[data-combat=yes] canvas{width:min(230px,21vw,31vh)}
+.rei-monitor[data-combat=yes] .monitor-heading{opacity:0}.rei-monitor[data-combat=yes] #reiSpeech{top:-20px;text-align:right}
+.rei-monitor[data-combat=yes] :is(.monitor-status,.monitor-stats,#meleeReady){left:auto;right:calc(100% - 20px);white-space:nowrap}
+@media(prefers-reduced-motion:reduce){.rei-monitor,.rei-monitor canvas{transition:none}}

@@ -2,7 +2,7 @@ import {MELEE_DURATION} from './melee-view.js';
 export function createPortrait(canvas,label){
  canvas.width=128;canvas.height=128;const c=canvas.getContext('2d');c.imageSmoothingEnabled=false;
  const image=file=>{if(typeof Image==='undefined')return null;const i=new Image();i.src=new URL(file,import.meta.url).href;return i},bust=image('./rei-bust-actions.webp'),shotSheet=image('./rei-bust-fire-v2.webp'),extra=image('./rei-actions.webp'),meleeSheet=image('./rei-melee-actions.webp'),kickSheet=image('./rei-portrait-kick-v2.webp'),rodSheet=image('./rei-portrait-rod-v1.webp'),healSheet=image('./rei-heal-v1.webp'),jumpSheet=image('./rei-thruster-wings-v1.webp'),missileSheet=image('./rei-portrait-missile-v1.webp');
- let active='idle',started=0,until=0,lastTime=0,clock=0,previous='',lastFrame=-1,activeWeapon='rod',wasAirborne=false,landingPending=false,landingStarted=null,ignitionPending=false,ignitionStarted=null,missilePending=false,previousEvent='';
+ let active='idle',started=0,until=0,lastTime=0,clock=0,previous='',lastFrame=-1,activeWeapon='rod',wasAirborne=false,landingPending=false,landingStarted=null,ignitionPending=false,ignitionStarted=null,missilePending=false,previousEvent='',combatUntil=-1;
  const duration={shot:.36,melee:MELEE_DURATION,hurt:.64,reload:1.35,heal:.75,rescue:.8,missile:1.3,jump:.4,head:.4};
  const titles={idle:'READY',walk:'MOVING',shot:'FIRE!',melee:'MELEE',hurt:'DAMAGE',reload:'RELOADING',heal:'REPAIRED',rescue:'RESCUED',missile:'MISSILE!',jump:'JUMP',head:'HEADSHOT',lost:'REBOOT',won:'MISSION CLEAR'};
  function update(v){
@@ -20,6 +20,9 @@ export function createPortrait(canvas,label){
   }
   previous=requested;
   const text=v.mode==='paused'?'PAUSED':active==='melee'?({kick:'ADACHI KICK',chainsaw:'CHAINSAW',drill:'DRILL',rod:'ROD PUNCH',circular:'CIRCULAR SAW'}[activeWeapon]||'MELEE'):active==='walk'&&v.running?'RUNNING':titles[active]||'READY';label.textContent=text;canvas.parentElement.dataset.action=text;
+  // Shrink while enemies are in view; linger so the size does not flutter.
+  if(v.mode==='playing'){if(v.combat)combatUntil=clock+2.5}else if(v.mode!=='paused')combatUntil=-1;
+  canvas.parentElement.dataset.combat=clock<combatUntil?'yes':'no';
   let sheet=bust,col=0,row=0;
   if(active==='shot'||active==='head'){if(active==='shot')sheet=shotSheet;row=1;col=requested==='shot'&&active==='shot'?1+Math.floor(clock*12)%2:3}
   else if(active==='melee'){sheet=activeWeapon==='kick'?kickSheet:activeWeapon==='rod'?rodSheet:meleeSheet;row=activeWeapon==='kick'||activeWeapon==='rod'?0:({chainsaw:0,drill:1,hammer:2,circular:3}[activeWeapon]??2);col=Math.min(3,Math.floor((clock-started)/(MELEE_DURATION/4)))}
