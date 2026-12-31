@@ -23,7 +23,8 @@ const sampleEvents={
  kill:[['eleven-metal-impact',.5,.8,0,.30],['eleven-zombie-spit',.34,.8,.01,.31,.07],['eleven-zombie-growl',.3,.85,.02,.32,GROWL]],
  hurt:[['eleven-metal-impact',.62,.62],['eleven-robot-step',.5,1.2,0,.35,.13]],hammer_impact:[['eleven-metal-impact',.95,.8]],
  metal_hit:[['eleven-metal-impact',.38,1.2,0,.22]],metal_break:[['eleven-metal-impact',.8,.95],['eleven-metal-impact',.3,1.45,.09,.4]],
- wood_hit:[['eleven-wood-break',.38,1.3,0,.24]],wood_break:[['eleven-wood-break',.8,1]],
+ wood_hit:[['eleven-wood-break',.2,1.45,0,.11]],bin_hit:[['eleven-metal-impact',.17,1.5,0,.11]],
+ crate_break:[['eleven-wood-break',.5,1.1,0,.6]],bin_break:[['eleven-metal-impact',.42,1.1,0,.45]],wood_break:[['eleven-wood-break',.8,1]],
  transform_gun:[['eleven-reload',.36,1.6,0,.38]],transform_melee:[['eleven-reload',.42,1.3,0,.5]],
  cartridge_eject:[['eleven-cartridge-eject',.24,1.1,0,undefined,.03]],cartridge_land:[['eleven-cartridge-land',.17,1.15,0,undefined,.105]],
  reload:[['eleven-reload',.6,1.4,0,1.3]],reload_done:[['eleven-reload',.75,1.15,0,.28]],
@@ -43,12 +44,14 @@ const sampleList=entry=>Array.isArray(entry)?entry:[entry],pick=v=>Array.isArray
 // Pitch drift per play; repeated combat sounds need more to avoid a machine-gun effect.
 const DRIFT={hit:.08,head:.06,kill:.09,zombie:.09,footstep:.07,footstep_run:.07,metal_hit:.08,wood_hit:.08,spit:.07,cartridge_land:.08};
 // Voices per event. The oldest fades out, so long tails cannot pile onto the limiter.
+// Bullets chewing through a crate wall: shortest time between two impact sounds.
+const MIN_GAP={wood_hit:.11,bin_hit:.11};
 const VOICES={missile_boom:3,missile_ignite:3,cartridge_eject:3,cartridge_land:3,warning:2,enemy_windup:3,zombie:3,boss_roar:1,shot_rifle:5,reload:1},recent=new Map();
 function release(voice,time=.05){const now=audio.currentTime;playing.delete(voice.source);voice.gain.cancelScheduledValues?.(now);voice.gain.setTargetAtTime(0,now,time/3);voice.source.stop(now+time)}
 function hush(){if(audio)for(const voice of [...playing.values()])release(voice,.12)}
 function playSamples(kind,spatial){const tune=tuning[kind]||{},list=sampleEvents[kind];if(!list)return false;if(tune.gain===0)return true;const names=list.flatMap(layer=>sampleList(layer[0]));if(names.some(n=>!samples.has(n))){for(const name of names)if(!samples.has(name))loadSample(name).catch(()=>{});return false;}
  // Pellets landing in one frame would otherwise add up to a single huge hit.
- const now=audio.currentTime,last=recent.get(kind),stacked=last&&now-last.time<.04?last.count:0;if(stacked>=3)return true;recent.set(kind,{time:stacked?last.time:now,count:stacked+1});
+ const now=audio.currentTime,last=recent.get(kind);if(last&&now-last.time<(MIN_GAP[kind]??0))return true;const stacked=last&&now-last.time<.04?last.count:0;if(stacked>=3)return true;recent.set(kind,{time:stacked?last.time:now,count:stacked+1});
  const active=[...new Set([...playing.values()].filter(v=>v.kind===kind).map(v=>v.id))],excess=active.length-((VOICES[kind]??6)-1);if(excess>0){const old=new Set(active.slice(0,excess));for(const voice of [...playing.values()])if(voice.kind===kind&&old.has(voice.id))release(voice)}
  const id={},drift=DRIFT[kind]??.03;
  for(const [entry,gain,rate,delay=0,clip,offsets=0] of list){const source=audio.createBufferSource(),g=audio.createGain(),offset=pick(offsets),level=gain*(tune.gain??1)*.5**stacked*Math.max(0,Math.min(1,spatial?.gain??1));source.buffer=samples.get(pick(entry));source.playbackRate.value=rate*(tune.rate??1)*(1-drift+Math.random()*drift*2);const panner=spatial&&audio.createStereoPanner?audio.createStereoPanner():null;source.connect(g);if(panner){panner.pan.value=Math.max(-1,Math.min(1,spatial.pan||0));g.connect(panner).connect(master)}else g.connect(master);playing.set(source,{source,gain:g.gain,kind,id});source.onended=()=>{playing.delete(source);source.disconnect();g.disconnect();panner?.disconnect()};const start=now+delay,duration=Math.min((source.buffer.duration-offset)/source.playbackRate.value,clip??Infinity),fade=Math.min(.15,duration*.4);
