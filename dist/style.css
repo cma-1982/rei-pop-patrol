@@ -121,3 +121,4 @@ footer{right:min(420px,40vw)}
 #pause,#end{z-index:30;color-scheme:dark}
 .ending{margin:4px 0 14px}.ending canvas{display:block;width:100%;height:auto;border-radius:10px;border:1px solid #adcddd40;image-rendering:pixelated}.ending strong{display:block;margin-top:10px;font-size:17px;color:#ffd9a3}.ending p{margin:4px 0}.ending small{font-size:12px;color:#a5bacb}
 #end{padding-top:24px}#end h1{margin:8px 0}#end #restart{position:sticky;bottom:-18px;z-index:1}
+.difficulty{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:18px}.difficulty button{padding:10px;border-radius:8px;border:1px solid #6c969b;background:#22384e;color:#bdd5dc;font-size:13px;font-weight:700}.difficulty button[aria-pressed=true]{background:#2f6a68;border-color:#9ff0dc;color:#fff}.panel>#modeNote{font-size:12px;margin-top:8px}
