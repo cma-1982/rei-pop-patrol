@@ -18,6 +18,8 @@ const fs=require('fs'),path=require('path'),assert=require('assert');
  // Nagi's scene follows what happened to Haru.
  for(const [haru,want] of [['saved','待っています'],['lost','最後まで'],[undefined,'探します']]){const {s,hear}=setup();s.reset();if(haru)s.resolve(0,2,haru==='saved');s.enter(2);s.resolve(2,1,true);assert(hear().includes(want),String(haru))}
  {const {s,hear}=setup();s.reset();s.resolve(0,2,true);s.enter(2);s.resolve(2,1,false);assert(hear().includes('約束'))}
+ // Rei's guidance waits for the talk to end, keeps only the newest step, and never repeats itself.
+ {const {s,hear}=setup();s.reset();s.enter(0);s.guide('古い案内');s.guide('次の案内');const h=hear();assert(h.startsWith('臨時放送：')&&h.endsWith('足立レイ：次の案内')&&!h.includes('古い'));s.guide('A');s.guide('B');assert.equal(hear(),'足立レイ：B');s.call(0,0);s.guide('助けます');s.resolve(0,0,true);assert(!hear().includes('助けます'),'an outcome replaces the call')}
  // Boss: rescued people speak once; alone, Rei does. Danger is answered once.
  {const {s,hear}=setup();s.reset();s.enter(0);s.bossHalf(0);assert(hear().includes('止まれません'));s.bossHalf(0);assert.equal(hear(),'');s.bossDanger();assert(hear().includes('立って'));s.bossDanger();assert.equal(hear(),'')}
  {const {s,hear}=setup();s.reset();s.resolve(0,0,true);s.resolve(1,2,true);s.enter(2);s.resolve(2,2,false);s.bossHalf(2);const h=hear();assert(h.includes('ミナ：')&&h.includes('レン：')&&!h.includes('アカリ：'));s.bossDanger();assert(!hear().includes('アカリ'),'a silent broadcast stays silent')}

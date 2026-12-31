@@ -49,6 +49,8 @@ export function createStory($){
    radio(again?[rei('もう一度。今度は、間に合わせます。')]:[[line(ON_AIR,'渋谷に三人、取り残されています。どうか……。'),rei('了解。声のする方へ、向かいます。')],[line(ON_AIR,'新宿は、空まで燃えています。それでも、三人。'),rei('確認しました。進みます。')],[line(AKARI,'すぐ外で、足音がします。……放送は、続けます。'),rei('もう着きます。切らないでください。')]][stage])},
   snapshot(stage){return[...fates[stage]]},
   restore(stage,saved){fates[stage]=[...(saved||[])]},
+  // Rei's own word on what to do next: waits for a conversation to end, and only the newest one is kept.
+  guide(text){if(queue[0]?.guide&&queue[0].text===text)return;const l={...rei(text),guide:true},talk=queue.filter(q=>!q.guide);if(talk.length)queue=[...talk,l];else radio([l])},
   drop(){radio([]);render(null)},
   call(stage,i){const p=PEOPLE[stage]?.[i];if(p)radio([line(p.name,p.call)])},
   resolve(stage,i,saved){const p=PEOPLE[stage]?.[i];if(!p)return;fates[stage][i]=saved?'saved':'lost';radio(stage===NAGI[0]&&i===NAGI[1]?nagi(saved):saved?[line(p.name,p.thanks),rei(p.reply)]:[rei(p.lost)])},
