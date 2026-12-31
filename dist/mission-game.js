@@ -44,7 +44,7 @@ import {createPreferences,bindPreferences,showsSoundLab} from './preferences.js'
 const campaign=createCampaign(),controls=createControls(),difficulty=createDifficulty();
 
 const $=id=>document.getElementById(id),nav=createNavigator(obstacles,300,1,.58,{minX:-35,maxX:35,minZ:-203,maxZ:23}),portrait=createPortrait($('reiPortrait'),$('portraitState')),audio=createAudio($('sound')),music=createMusic($('music'));
-const fingerView=createFingerView(camera,{onTransform:()=>audio.play('transform_gun'),onEject:()=>audio.play('cartridge_eject'),onLand:()=>audio.play('cartridge_land'),onPump:()=>audio.play('shotgun_pump')});let missileCharge=0,missileCooldown=0;const MISSILE_DAMAGE_MULTIPLIER=2.4;
+const fingerView=createFingerView(camera,{onTransform:()=>audio.play('transform_gun'),onEject:()=>audio.play('cartridge_eject'),onPump:()=>audio.play('shotgun_pump')});let missileCharge=0,missileCooldown=0;const MISSILE_DAMAGE_MULTIPLIER=2.4;
 const meleeView=createMeleeView(camera,{onTransform:()=>audio.play('transform_melee')});scene.add(camera);const viewRig=new T.Group();camera.add(viewRig);viewRig.add(fingerView.root);const armOverlay=createArmOverlay(camera,fingerView,meleeView);
 const actorPool=createActorBatchPool(scene);
 const emberFields=createEmberFields(scene);
