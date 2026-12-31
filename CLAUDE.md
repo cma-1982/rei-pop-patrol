@@ -10,7 +10,7 @@
 
 ## 公開の状況（2026-12-31）
 
-v0.83.0（`a58c661`）まで公開済み。それより後の版が公開済みかどうかは、`git status -sb` と公開先の版表示で確かめる。`main` への push は一般公開になるので、ユーザーの了承を得てから行い、公開後に版を確認する。
+v0.84.0（`a90c791`）まで公開済み。それより後の版が公開済みかどうかは、`git status -sb` と公開先の版表示で確かめる。`main` への push は一般公開になるので、ユーザーの了承を得てから行い、公開後に版を確認する。
 
 人が遊んで確かめることが残っている：立ち絵が縮む間合い、ランクの基準、再開地点からの難しさ、看板や光の強さ、音。ユーザーが外出中やリモートのときは、PCから音を出さない。
 
@@ -37,9 +37,9 @@ v0.83.0（`a58c661`）まで公開済み。それより後の版が公開済み�
 
 ## テスト
 
-`node verify-fps.cjs` を中心に、変更箇所に応じて `verify-campaign`、`verify-checkpoint`、`verify-district-dressing`、`verify-portrait-size`、`verify-navigation`、`verify-exploration`、`verify-music`、`verify-enemy-hit`、`verify-knockback`、`verify-vehicle`、`verify-creatures`、`verify-controls` を実行する。
+`node verify-fps.cjs` を中心に、変更箇所に応じて `verify-campaign`、`verify-checkpoint`、`verify-district-dressing`、`verify-portrait-size`、`verify-navigation`、`verify-exploration`、`verify-music`、`verify-enemy-hit`、`verify-knockback`、`verify-vehicle`、`verify-creatures`、`verify-controls`、`verify-rescue-effects` を実行する。
 
-全33本のうち、次の4本は以前から失敗している（テスト側が古い）。2026-12-31のクラウドでの実行では、これに音声ファイルが必要な2本（`verify-sample-audio`・`verify-music`）を加えた6本が失敗し、残り24本が通った。この2本はローカルでは通るはず（2026-11-26に確認）：
+全34本のうち、次の4本は以前から失敗している（テスト側が古い）。2026-12-31のクラウドでの実行では、これに音声ファイルが必要な2本（`verify-sample-audio`・`verify-music`）を加えた6本が失敗し、残り24本が通った。この2本はローカルでは通るはず（2026-11-26に確認）：
 
 - `verify-autoplay.cjs`、`verify-limbs.cjs`：`createVehicleCinematic is not defined`（テストのサンドボックスに未登録）
 - `verify-melee.cjs`：`frequency` イベントの検証
@@ -63,13 +63,13 @@ v0.83.0（`a58c661`）まで公開済み。それより後の版が公開済み�
 - **v0.82.1（2026-12-31）**：木箱の壁とゴミ箱への着弾音・破壊音を小さく短くし（`wood_hit`・`bin_hit`・`crate_break`・`bin_break`）、着弾音は0.11秒に1回までにした（`MIN_GAP`）。壊れる瞬間は破壊音だけを鳴らす。普通の壁への着弾には、もともと音がない。
 - **v0.83.0（2026-12-31）**：細かい演出を足した。`dist/impact-fx.js` に、壁の弾痕と火花、発砲の光、爆発の焦げ跡と煙、着地の土ぼこりをまとめた。数の上限が固定で、ライトの数も変えない。弾痕は、付いた壁（敵が突き破る壁など）が消えると一緒に消える。連射銃の発砲の光は、点滅にならないよう弱く保つ。ほかに、着地の沈み込み（`landDip`）、横移動の傾き（`lean`）、HP30未満で画面の縁が赤くなる `#lowPower`、連射中の煙の削減、爆発の火球の描き直し。「揺れ OFF」では沈み込み・傾き・赤い縁の明滅を止める。テストは `verify-impact-fx.cjs`。
 - **v0.84.0（2026-12-31）**：PAUSE画面に操作設定（マウス感度・視野角・上下反転・初期値に戻す）を追加した。処理は `dist/controls.js`、保存先は `localStorage` の `adachi-controls-v1`。感度は×0.2〜3（×1が従来の速さ）、視野角は縦60〜90°（従来は72°）で、ダッシュ中は従来どおり5°広がる。視野角を変えても腕と銃口が画面の同じ位置に出るよう、`viewRig` で拡大率を補正する。車両の銃座戦には反映しない。再開ボタンを操作説明の上へ移し、PAUSE画面をHUDより手前に出した。テストは `verify-controls.cjs`。
+- **v0.85.0（2027-01-01）**：救助した人数を、ボス戦の補給ドローンとエンディングに反映した。ドローンはそのステージの救助人数で決まる（`dist/boss-supply.js` の `SUPPLY_SCHEDULE`。初回／間隔が、0人は従来と同じ18／38秒、3人は9／22秒）。人数はボス戦が始まった時点で読むので、再試行でも保たれる。エンディングは3ステージの合計で5通り（9人・6〜8人・3〜5人・1〜2人・0人）。文と絵は `dist/ending.js`。絵には救助した人数だけ人が並び、残りは小さな灯りになる。クリア画面はHUDより手前に出し、次へ進むボタンは常に見えるようにした。テストは `verify-rescue-effects.cjs`。
 - 確認済みで不具合ではないもの：`rollGun` は判定と選択で別の乱数を引いており、3種の武器はほぼ均等に出る。
 
 ## 次の候補
 
 1. **新BGM（優先。ユーザーのログインと試聴が必要）**：探索とボス戦で使える共通テーマを、30〜40秒のマルチトラックで2候補作る。低いシンセ、短い旋律、金属打楽器の組み合わせ。Stable AudioのSessionsは無料プランで月50クレジット、マルチトラックは1回6クレジット（前回確認時）。実行時に残高と書き出し条件を確認する。原本はWAV、ゲーム用はOGG。車両用は専用曲の方向。
-2. 救助数を報酬・ドローンの頻度・エンディングに反映する。
-3. 段階的なチュートリアルと、EASY難易度。
-4. 公開版ではSOUND LABボタンを隠す。救助を同行していた頃の残骸（`F 長押し / 救助` の表示、`rescueTarget()`、`extractHold`）を整理する。
-5. 失敗している4本のテストを今の実装に合わせる。
-6. `mission-game.js` からボス処理や救助イベントを別ファイルに分ける。
+2. 段階的なチュートリアルと、EASY難易度。
+3. 公開版ではSOUND LABボタンを隠す。救助を同行していた頃の残骸（`F 長押し / 救助` の表示、`rescueTarget()`、`extractHold`）を整理する。
+4. 失敗している4本のテストを今の実装に合わせる。
+5. `mission-game.js` からボス処理や救助イベントを別ファイルに分ける。
