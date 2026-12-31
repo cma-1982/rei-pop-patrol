@@ -1,5 +1,6 @@
 import * as T from './vendor/three.module.js';
 import {mergeGeometries} from './vendor/BufferGeometryUtils.js';
+import {createPixelSurvivor,animatePixelSurvivor,hasPixelSurvivor} from './pixel-survivors.js';
 
 // The nine people of the story (same order as PEOPLE in story.js), drawn in the same anime manner as Rei:
 // smooth lofted bodies, painted faces, hair made of locks, stepped shading and an ink outline.
@@ -129,7 +130,7 @@ function facePatch(){
 // --- people -------------------------------------------------------------------------------------
 const NECK=1.485,HEAD=.19,ELBOW=.27,KNEE=.4;
 export function createSurvivor(stage,index){
- const look=LOOKS[stage]?.[index]||LOOKS[0][0],who=look.who,b=look.build;
+ const look=LOOKS[stage]?.[index]||LOOKS[0][0],who=look.who,b=look.build;if(hasPixelSurvivor(who))return createPixelSurvivor(who,stage,index);
  cloth??=toon({vertexColors:true});glow??=new T.MeshBasicMaterial({vertexColors:true});
  const root=new T.Group();root.name='survivor-'+stage+'-'+index;root.rotation.order='YXZ';const bones=[];
  const bone=(parent,x,y,z)=>{const g=new T.Group();g.position.set(x,y,z);parent.add(g);g.userData.parts=[[],[]];bones.push(g);return g};
@@ -282,6 +283,7 @@ export function createSurvivor(stage,index){
 
 // Body language while waiting for help, and after it arrived. `towards` is where they look.
 export function animateSurvivor(g,mode,time,towards=null){
+ if(g.userData.pixel){animatePixelSurvivor(g,mode,time);return}
  const {legs,arms,head,torso,face,hang,look,seed=0}=g.userData;if(!torso)return;const t=time+seed*1.7,happy=mode==='saved',blink=(t*.37+seed*.21)%1<(happy?.3:.035),pose=(i,x,z,bend,y=0)=>{arms[i].rotation.set(x,y,z);arms[i].userData.fore.rotation.set(bend,0,0)};
  if(face?.material.map)face.material.map.offset.x=((happy?2:0)+(blink?1:0))/FRAMES;
  if(towards){const want=Math.atan2(-(towards.x-g.position.x),-(towards.z-g.position.z)),d=Math.atan2(Math.sin(want-g.rotation.y),Math.cos(want-g.rotation.y));g.rotation.y+=d*.12}

@@ -10,7 +10,7 @@
 
 ## 公開の状況（2027-01-01）
 
-v0.96.0（`2e8a527`）まで公開済み。それより後の版が公開済みかどうかは、`git status -sb` と公開先の版表示で確かめる。`main` への push は一般公開になるので、ユーザーの了承を得てから行い、公開後に版を確認する。
+v0.97.0（`edddff3`）まで公開済み。それより後の版が公開済みかどうかは、`git status -sb` と公開先の版表示で確かめる。`main` への push は一般公開になるので、ユーザーの了承を得てから行い、公開後に版を確認する。
 
 人が遊んで確かめることが残っている：立ち絵が縮む間合い、ランクの基準、再開地点からの難しさ、看板や光の強さ、音。ユーザーが外出中やリモートのときは、PCから音を出さない。
 
@@ -37,7 +37,7 @@ v0.96.0（`2e8a527`）まで公開済み。それより後の版が公開済み�
 
 ## テスト
 
-`node verify-fps.cjs` を中心に、変更箇所に応じて `verify-campaign`、`verify-checkpoint`、`verify-district-dressing`、`verify-portrait-size`、`verify-navigation`、`verify-exploration`、`verify-music`、`verify-enemy-hit`、`verify-knockback`、`verify-vehicle`、`verify-creatures`、`verify-controls`、`verify-rescue-effects`、`verify-difficulty`、`verify-preferences`、`verify-guide`、`verify-hit-direction`、`verify-display`、`verify-story`、`verify-upgrades` を実行する。
+`node verify-fps.cjs` を中心に、変更箇所に応じて `verify-campaign`、`verify-checkpoint`、`verify-district-dressing`、`verify-portrait-size`、`verify-navigation`、`verify-exploration`、`verify-music`、`verify-enemy-hit`、`verify-knockback`、`verify-vehicle`、`verify-creatures`、`verify-controls`、`verify-rescue-effects`、`verify-difficulty`、`verify-preferences`、`verify-guide`、`verify-hit-direction`、`verify-display`、`verify-story`、`verify-upgrades`、`verify-pixel-survivors` を実行する。
 
 2027-01-01に、古くなっていた4本（`verify-autoplay`・`verify-limbs`・`verify-melee`・`verify-portrait`）を今の実装に合わせ、ローカルでは全本が通る。クラウドでは音声ファイルが必要な `verify-sample-audio`・`verify-music`・`verify-melee` が失敗することがある。`verify-autoplay.cjs` は自動操縦で1ステージを遊ぶ。`node verify-autoplay.cjs 1 713` のように、ステージ（0〜2）と乱数の種を渡せる。操縦は単純なので、負けても不具合とは限らない。
 
@@ -73,6 +73,7 @@ v0.96.0（`2e8a527`）まで公開済み。それより後の版が公開済み�
 - **v0.95.0（2027-01-01）**：生存者9人の見た目を、名前と設定に合わせて作り分けた（`dist/survivors.js` の `LOOKS`。順番は `story.js` の `PEOPLE` と同じ）。角の丸い部品を手足ごとに1つのメッシュへまとめ、骨組み（`legs`・`arms`・`head`）はゾンビと同じ。待つ・逃げる・手を振る動きは `animateSurvivor()`。`body()` はゾンビ専用になった。車両戦の街は、ステージと同じ店構え・窓・看板・空・光を使う（`vehicle-city.js` が `district-dressing.js` の関数を読み込む）。曲がり角の正面には目印（渋谷は大型ビジョン、新宿は燃える塔、浅草は五重塔）を置き、道の上に高架・ネオンのアーチ・雷門を渡した。交差点は曲がる半径を13mに広げ、曲がる間は約6割の速さに落とす（`route.pace()`）。最初の3つの交差点のうち必ず2つで曲がる。`battle.time` は経路の進み具合で、曲がる間は実時間より遅く進む。残りは距離で表示する。回転バレル（ROTARY CANNON）の弾は、丸い先端と煙をなくしてオレンジの線にした（`makeStreak()`。判定と威力は同じ）。車両の銃座の弾も同じ見た目にした。
 - **v0.96.0（2027-01-01）**：ボスを倒すと、倒れたあとに3回の小爆発が続き、最後に大爆発で体がばらばらに飛び散る（`bossBlast()`・`breakBoss()`）。その間は視点がゆっくりボスの方を向き、`MISSILE READY` は出さない。次にやることの案内は、画面下の通知をやめてレイのセリフにした。文は `mission-game.js` の `nextStep()`、表示は `story.js` の `guide()`（会話が終わるのを待ち、いちばん新しい案内だけを残す）。同じ目的のまま45秒たつと、1回だけ言い直す。被弾やボスの攻撃予告は、従来どおり画面下の通知。車両戦の障害物は、赤いドラム缶すべてを黄色い枠で囲み、「ここを撃て！」の札を出す（`vehicle-scene.js` の `drawWeakSpots()`）。上には障害物の名前・距離・残り耐久を大きく出す。
 - **v0.97.0（2027-01-01）**：生存者9人の見た目を、レイに合わせたアニメ調で作り直した（`dist/survivors.js`）。体と服は、断面の輪をなめらかにつないだ形（`loft()`・`wrap()`）、髪は一房ずつの帯（`ribbon()`・`lock()`・`tuft()`）。陰影は段階的な塗り（`toon()`）で、輪郭線は裏返した一回り大きい面を同じメッシュに焼き込む（描画の回数は増えない）。顔はキャンバスで描き（`paintFace()`）、困り顔・笑顔とまばたきを切り替える。ひじとひざを足し（`arm.userData.fore`・`leg.userData.shin`）、逃げるときは走る動きになる。1人あたり約4〜5.5万三角形・9〜13メッシュ。3人を目の前に並べて60fps。エンディングの絵の人物は以前のまま。
+- **v0.98.0（2027-01-01）**：ミナ（渋谷の1人目）だけを、レイと同じ作風のドット絵にした。残りの8人は3Dのまま。平面であることを隠さず、1枚の絵が常にプレイヤーの方を向く（`dist/pixel-survivors.js`）。絵は `dist/survivor-mina.png`（80×96ドットのコマを6×4、24コマ：待つ・まばたき・手を振る・手前／横／奥への走り）。描くコードは `art/survivor-mina.cjs` で、`node art/survivor-mina.cjs` で作り直せる。走る向きとカメラの位置から絵を選び、左向きは横向きの絵を反転する。どのコマを出すかは、描画の直前（`onBeforeRender`）に決める。画像が読み込めないときは3Dのミナが出る。目的地の光の柱は奥側だけを描き、人物に重ならないようにした（`side:T.BackSide`）。v0.97.0 で、逃げる生存者の手足の動きが `updateSurvivors()` の古い処理に上書きされていた不具合を直した（ほかの8人も本来の走り方になる）。テストは `verify-pixel-survivors.cjs`。
 - 確認済みで不具合ではないもの：`rollGun` は判定と選択で別の乱数を引いており、3種の武器はほぼ均等に出る。
 
 ## 次の候補
