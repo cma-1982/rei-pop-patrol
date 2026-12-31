@@ -7,7 +7,7 @@ export function traceEnemyHit(ray,distance,enemies){
  let nearest=distance,best=null;const point=new T.Vector3(),head=new T.Vector3(),scale=new T.Vector3();
  for(const enemy of enemies){const g=enemy.g;g.updateWorldMatrix(true,false);const localRay=ray.clone().applyMatrix4(g.matrixWorld.clone().invert());
   const bounds=g.userData.bodyBounds??(enemy.limbs?new T.Box3(new T.Vector3(-.33,.76,-.25),new T.Vector3(.33,1.55,.25)):bodyBounds);
-  if(localRay.intersectBox(bounds,point)){point.applyMatrix4(g.matrixWorld);const d=ray.origin.distanceTo(point);if(d<=nearest){nearest=d;best={enemy,head:false,point:point.clone()}}}
+  for(const box of [bounds,g.userData.extraBounds])if(box&&localRay.intersectBox(box,point)){point.applyMatrix4(g.matrixWorld);const d=ray.origin.distanceTo(point);if(d<=nearest){nearest=d;best={enemy,head:false,point:point.clone()}}}
   for(const [part,limb] of Object.entries(enemy.limbs||{})){if(limb.broken)continue;
    if(g.userData.creature){
     limb.root.updateWorldMatrix(true,true);
