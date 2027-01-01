@@ -1,18 +1,18 @@
-// Rei's upgrades: one choice of three per rescue and per cleared district.
+// Rei's upgrades: one choice of three per rescue and per cleared district. The game stops for each choice.
 // Raising two particular upgrades to level 2 unlocks an evolution that changes how she fights.
 export const MAX_LEVEL=3,NEED=2;
 export const UPGRADES={
- power:{branch:'射撃',label:'徹甲弾',text:'射撃のダメージ +15%'},
- rate:{branch:'射撃',label:'高速薬室',text:'連射の速さ +12%'},
- mag:{branch:'射撃',label:'拡張弾倉',text:'装弾数 +30%'},
- reload:{branch:'射撃',label:'急速装填',text:'装填の速さ +25%'},
- blade:{branch:'近接',label:'近接出力',text:'近接攻撃のダメージ +35%'},
- drain:{branch:'近接',label:'熱回収',text:'近接攻撃で倒すとHP +3'},
- armor:{branch:'機体',label:'複合装甲',text:'受けるダメージ −8%'},
- legs:{branch:'機体',label:'脚部モーター',text:'移動の速さ +6%'},
+ power:{branch:'射撃',label:'徹甲弾',text:'射撃のダメージ',step:15,unit:'%'},
+ rate:{branch:'射撃',label:'高速薬室',text:'連射の速さ',step:12,unit:'%'},
+ mag:{branch:'射撃',label:'拡張弾倉',text:'装弾数',step:30,unit:'%'},
+ reload:{branch:'射撃',label:'急速装填',text:'装填の速さ',step:25,unit:'%'},
+ blade:{branch:'近接',label:'近接出力',text:'近接攻撃のダメージ',step:35,unit:'%'},
+ drain:{branch:'近接',label:'熱回収',text:'近接攻撃で倒したときのHP',step:3,unit:''},
+ armor:{branch:'機体',label:'複合装甲',text:'受けるダメージ',step:-8,unit:'%'},
+ legs:{branch:'機体',label:'脚部モーター',text:'移動の速さ',step:6,unit:'%'},
  repair:{branch:'機体',label:'自己修復',text:'6秒間ダメージがなければ、HPを徐々に回復',levels:['HP40まで','HP55まで','HP70まで']},
- charge:{branch:'ミサイル',label:'充填回路',text:'ミサイルの充填 +20%'},
- warhead:{branch:'ミサイル',label:'強化弾頭',text:'ミサイルのダメージ +20%'}
+ charge:{branch:'ミサイル',label:'充填回路',text:'ミサイルの充填',step:20,unit:'%'},
+ warhead:{branch:'ミサイル',label:'強化弾頭',text:'ミサイルのダメージ',step:20,unit:'%'}
 };
 export const EVOLUTIONS={
  pierce:{branch:'進化',label:'貫通弾',needs:['power','mag'],text:'弾が敵を1体貫通し、後ろの敵にも当たる（大型ボスは除く）'},
@@ -21,6 +21,7 @@ export const EVOLUTIONS={
  counter:{branch:'進化',label:'反撃装甲',needs:['armor','blade'],text:'攻撃を受けると、まわりの敵を弾き飛ばす（5秒に1回）'},
  reboot:{branch:'進化',label:'再起動',needs:['repair','drain'],text:'HPが0になっても、1回だけHP50で立ち上がる（出撃ごと）'}
 };
+const amount=(u,level)=>(u.step<0?'−':'+')+Math.abs(u.step*level)+u.unit;
 const ALL={...UPGRADES,...EVOLUTIONS},SHOT=new Set(['normal']),MELEE=new Set(['melee','kick']);
 
 export function createUpgrades({random=Math.random}={}){
@@ -48,7 +49,7 @@ export function createUpgrades({random=Math.random}={}){
   offers(){if(!pending)return[];offer??=makeOffer();if(!offer.length)pending=0;return[...offer]},
   choose(i){const id=this.offers()[i];if(!id)return null;levels[id]=lv(id)+1;pending--;offer=null;return{id,...ALL[id],level:lv(id),evolved:id in EVOLUTIONS}},
   describe(id){const u=ALL[id],next=lv(id)+1,evolution=id in EVOLUTIONS;
-   return{id,branch:u.branch,label:u.label,text:u.text+(u.levels?`（${u.levels[next-1]}）`:''),evolution,level:evolution?'EVOLUTION':`Lv ${next} / ${MAX_LEVEL}`,
+   return{id,branch:u.branch,label:u.label,text:u.step?`${u.text} ${next>1?amount(u,next-1)+' → ':''}${amount(u,next)}`:u.text+(u.levels?`（${u.levels[next-1]}）`:''),evolution,level:evolution?'EVOLUTION':`Lv ${next} / ${MAX_LEVEL}`,
     hint:evolution?'':Object.entries(EVOLUTIONS).filter(([k,e])=>!has(k)&&e.needs.includes(id)).map(([,e])=>`${e.needs.map(n=>`${UPGRADES[n].label} ${Math.min(NEED,lv(n)+(n===id?1:0))}/${NEED}`).join(' ＋ ')} → ${e.label}`)[0]||''}},
   summary(){return Object.keys(ALL).filter(has).map(id=>id in EVOLUTIONS?`【${ALL[id].label}】`:`${ALL[id].label} ${lv(id)}`).join('・')},
   damage(source){return SHOT.has(source)?1+.15*lv('power'):MELEE.has(source)?1+.35*lv('blade'):source==='missile'?1+.2*lv('warhead'):1},
