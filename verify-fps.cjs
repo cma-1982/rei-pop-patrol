@@ -132,7 +132,7 @@ for(const id of ['arm','rifle','shotgun','heavy']){t.begin();t.clear();vm.runInC
   t.damageEnemy(boss,6,direction,false,'melee',null,'arm0');
   assert(!boss.impulse&&boss.meleeCounter>0,'rapid follow-up starts a counter and breaks the stagger chain');
   assert(boss.warning.visible&&Math.abs(boss.warning.scale.x*1.12-4.65)<1e-9,'visible ring covers the counter');
-  assert.match(els.get('bossAction').textContent,/反撃/);
+  assert.match(els.get('bossAction').textContent,/反撃/);assert.match(els.get('bossHealth').style.width,/^[\d.]+%$/);assert.equal(els.get('bossTrail').style.width,els.get('bossHealth').style.width);
   t.damageEnemy(boss,36,direction,true,'kick');
   assert.equal(boss.hp,maxHp-9,'guard blocks kick damage even on a headshot');
   assert(!boss.limbs.arm0.broken,'guard protects limbs');
