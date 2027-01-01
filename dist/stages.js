@@ -2,6 +2,7 @@ import {batchStaticMeshes} from './static-batch.js';
 import {makeMaze} from './maze-layout.js';
 import {createNavigator} from './navigation.js';
 import {createStreetProps} from './street-props.js';
+import {vendingModel,wreckModel,containerDetail} from './street-models.js';
 import {dressDistrict,DISTRICT_STYLE} from './district-dressing.js';
 import * as T from './vendor/three.module.js';
 const layouts=[0,1,2,3,4].map(i=>makeMaze(i));
@@ -53,12 +54,12 @@ export function createStageScenery(scene,obstacles=[],blockers=[]){
    }
   }
   // Damaged street furniture is kept against building faces, clear of the route.
-  for(const [i,o] of layout.walls.entries()){if(i%7!==0)continue;const horizontal=o.w>o.d,side=i%2?1:-1,x=o.x+(horizontal?0:side*(o.w/2+.35)),z=o.z+(horizontal?side*(o.d/2+.35):0);const g=new T.Group();g.position.set(x,0,z);decorRoot.add(g);mesh(horizontal?1.15:.55,2,horizontal?.55:1.15,'#57636a',0,1,0,false,g);mesh(horizontal?.85:.08,1.05,horizontal?.08:.85,'#222f38',horizontal?0:side*.30,1.2,horizontal?side*.30:0,false,g);decorations.push({g,kind:'vending',h:2});}
+  for(const [i,o] of layout.walls.entries()){if(i%7!==0)continue;const horizontal=o.w>o.d,side=i%2?1:-1,x=o.x+(horizontal?0:side*(o.w/2+.35)),z=o.z+(horizontal?side*(o.d/2+.35):0);const g=vendingModel(i/7+index);g.position.set(x,0,z);g.rotation.y=horizontal?(side>0?0:Math.PI):side*Math.PI/2;decorRoot.add(g);decorations.push({g,kind:'vending',h:2});}
   // Some key locations are inside damaged buildings, entered from the maze.
   for(const p of layout.items){mesh(13.8,.24,13.8,'#303942',p.x,4.5,p.z);for(const dx of [-3,3])mesh(1.4,.08,.35,'#eac78c',p.x+dx,4.32,p.z,true)}
   // Opening cover keeps the first wave hidden, without dividing the maze.
-  solid(6,2.6,1.3,'#4c5059',3,5);mesh(6,.15,1.5,'#a18767',3,2.65,5);
-  for(let i=0;i<14;i++){const c=layout.cell((i*3+index)%5,(i*5+index)%12);mesh(1.2,.08,2.8,'#7d7771',c.x,.06,c.z);mesh(.25,.03,1.3,'#b1a38b',c.x,.08,c.z)}
+  solid(6,2.6,1.3,'#4c5059',3,5);{const g=containerDetail(['#7a4150','#4a6a86','#8a4a34','#2f7a74','#a05a3c'][index],['渋谷','新宿','浅草','町田','足立'][index]);for(const m of [...g.children]){m.position.x+=3;m.position.z+=5;root.add(m)}}
+  for(let i=0;i<14;i++){const c=layout.cell((i*3+index)%5,(i*5+index)%12);for(let n=0;n<9;n++){const a=n*2.4+i,r=.25+(n*.37%1)*1.25,paper=n%3===2,m=mesh(paper?.3:.22+(n%4)*.12,paper?.012:.06+(n%3)*.05,paper?.21:.2+(n%3)*.1,paper?'#b9b3a2':n%2?'#6f6d6b':'#5a5a5e',c.x+Math.cos(a)*r*.8,paper?.03:.05,c.z+Math.sin(a)*r);m.rotation.y=a*1.7}}
   for(let i=0;i<3;i++){const c=layout.cell((i*2+index)%5,2+i*4);addStreetDecoration('car',c.x+3,c.z+3,true)}
   dressing=dressDistrict(root,layout,index,roofs,solid);
   batchStaticMeshes(root,{exclude:[...flames,...(dressing?.exclude||[])]});streetProps.set(layout,index);
@@ -90,12 +91,8 @@ export function createStageScenery(scene,obstacles=[],blockers=[]){
   const build=(w,h,d,color,x,y,z,basic=false)=>mesh(w,h,d,color,x,y,z,basic,g);
   const item={g,kind,h:kind==='car'?1.65:3.6,flames:[]};
   if(kind==='car'){
-   const body=build(1.8,.75,2.8,'#454c58',0,.375,0);
-   build(1.5,.65,1.35,'#292d36',0,1,-.25);
-   build(1.46,.1,1.51,'#67615e',0,1.36,-.25);
-   build(1.52,.21,.08,'#252833',0,1.11,.46);
-   for(const dx of [-.83,.83])for(const dz of [-.86,.86])build(.29,.54,.58,'#151b22',dx,.31,dz);
-   for(const dx of [-.65,.65])build(.22,.13,.035,'#b38458',dx,.47,-1.41,true);
+   const body=build(1.8,.75,2.8,'#454c58',0,.375,0);body.visible=false; // what stops bullets; the model is what you see
+   g.add(...wreckModel(Math.abs(Math.round(x+z))).children);
    item.obstacle={x,z,w:1.8,d:2.8};item.blocker=body;
    if(onFire)for(let i=0;i<3;i++){
     const flame=new T.Mesh(new T.ConeGeometry(.25+i*.07,1+i*.2,7),new T.MeshBasicMaterial({color:i%2?'#ffbc54':'#ec6535'}));

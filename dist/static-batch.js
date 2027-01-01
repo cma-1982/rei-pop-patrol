@@ -3,7 +3,7 @@ import * as T from './vendor/three.module.js';
 // to the existing ray/collision lists; their visibility does not affect ray tests.
 export function batchStaticMeshes(root,{exclude=[],minimum=4}={}){
  const excluded=new Set(exclude),groups=new Map();root.updateWorldMatrix(true,true);const inverse=root.matrixWorld.clone().invert();
- root.traverse(m=>{if(!m.isMesh||m.isInstancedMesh||!m.visible||excluded.has(m)||!m.geometry?.attributes.position||!m.geometry.attributes.normal)return;const a=m.material;if(!a||Array.isArray(a)||a.transparent||a.map||a.normalMap||a.alphaMap)return;
+ root.traverse(m=>{if(!m.isMesh||m.isInstancedMesh||!m.visible||excluded.has(m)||!m.geometry?.attributes.position||!m.geometry.attributes.normal)return;const a=m.material;if(!a||Array.isArray(a)||a.transparent||a.vertexColors||a.map||a.normalMap||a.alphaMap)return;
   const key=JSON.stringify([a.type,a.color?.getHex(),a.emissive?.getHex(),a.emissiveIntensity,a.roughness,a.metalness,a.side,a.depthTest,a.depthWrite,a.toneMapped,a.wireframe,a.flatShading,m.castShadow,m.receiveShadow,m.renderOrder,m.layers.mask]);
   if(!groups.has(key))groups.set(key,[]);groups.get(key).push(m);
  });

@@ -1,13 +1,12 @@
 // The armoured truck's drive: a street grid, one route per run, and what blocks the road.
 // Distances are measured along the route in metres. Heading 0 looks toward -z; right turns are +1.
 export const BLOCK=55,ROAD=13,SPEED=11,TURN_RADIUS=13;
-export const DRIVE={frontEnd:20,rearStart:22,rearEnd:34,finalStart:36,spawnEnd:47,end:50};
+export const DRIVE={rushStart:20,finalStart:36,spawnEnd:47,end:50};
 const JUNCTIONS=10;
-export const OBSTACLES=[{at:95,kind:'barricade'},{at:150,kind:'wreck'},{at:205,kind:'barricade'},{at:480,kind:'wreck'},{at:535,kind:'wall'}];
+export const OBSTACLES=[{at:95,kind:'barricade'},{at:150,kind:'wreck'},{at:205,kind:'barricade'},{at:315,kind:'barricade'},{at:425,kind:'wreck'},{at:480,kind:'wreck'},{at:535,kind:'wall'}];
 export const OBSTACLE_STATS={barricade:{hp:9,damage:18},wreck:{hp:12,damage:20},wall:{hp:24,damage:30}};
-export const phaseAt=t=>t<DRIVE.frontEnd?'front':t<DRIVE.rearStart?'turn':t<DRIVE.rearEnd?'rear':t<DRIVE.finalStart?'turn':'front';
-// 0 looks ahead, 1 looks back, 2 is ahead again after a full turn.
-export function lookAt(t){const ease=(a,b)=>{const u=Math.max(0,Math.min(1,(t-a)/(b-a)));return u*u*(3-2*u)};return ease(DRIVE.frontEnd,DRIVE.rearStart)+ease(DRIVE.rearEnd,DRIVE.finalStart)}
+// The gun always points ahead: first enemies, then a crowd with heavy ones among them, then the last blockades.
+export const phaseAt=t=>t<DRIVE.rushStart?'front':t<DRIVE.finalStart?'rush':'final';
 
 const forward=h=>({x:-Math.sin(h),z:-Math.cos(h)}),right=h=>({x:Math.cos(h),z:-Math.sin(h)});
 
@@ -15,9 +14,9 @@ const forward=h=>({x:-Math.sin(h),z:-Math.cos(h)}),right=h=>({x:Math.cos(h),z:-M
 export function createRoute(random=Math.random){
  const turns=Array(JUNCTIONS+3).fill(0);let side=0;
  const wants=Array(JUNCTIONS+3).fill(false);
- // The gunner swings round at junctions 4 and 7, and the last stretch needs a long view: go straight there.
- const opening=[1,2,3],chase=[5,6];for(const k of opening)wants[k]=true;wants[opening[Math.floor(random()*3)]]=false;for(const k of chase)wants[k]=random()<.6;wants[8]=random()<.75;
- if(!chase.some(k=>wants[k]))wants[chase[Math.floor(random()*2)]]=true;
+ // The last stretch needs a long view: go straight there.
+ const opening=[1,2,3],chase=[4,5,6,7];for(const k of opening)wants[k]=true;wants[opening[Math.floor(random()*3)]]=false;for(const k of chase)wants[k]=random()<.5;wants[8]=random()<.75;
+ if(!chase.some(k=>wants[k]))wants[chase[Math.floor(random()*4)]]=true;
  for(let k=1;k<turns.length;k++){if(!wants[k])continue;const turn=side?-side:random()<.5?-1:1;turns[k]=turn;side+=turn}
  const nodes=[{x:0,z:0,h:0}];for(let k=1;k<=JUNCTIONS+2;k++){const p=nodes[k-1],f=forward(p.h);nodes.push({x:p.x+f.x*BLOCK,z:p.z+f.z*BLOCK,h:p.h-turns[k]*Math.PI/2})}
  function pose(s){
