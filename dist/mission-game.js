@@ -14,7 +14,7 @@ import {createBossTelegraph,BOSS_PROJECTILE_SPEED,ENEMY_PROJECTILE_LIFE} from '.
 import {createExploration} from './exploration.js';
 import {createChargeTelegraph} from './charge-telegraph.js';
 import {chargeContact} from './charge-contact.js';
-import {createArmOverlay} from './arm-overlay.js';
+import {createArmView} from './arm-view.js';
 import {createTravelScreen} from './travel-screen.js';
 import {createVehicleBattle} from './vehicle-event.js';
 import {createWeaponModel} from './weapon-models.js';
@@ -50,7 +50,7 @@ const campaign=createCampaign(),controls=createControls(),difficulty=createDiffi
 
 const $=id=>document.getElementById(id),nav=createNavigator(obstacles,300,1,.58,{minX:-35,maxX:35,minZ:-203,maxZ:23}),portrait=createPortrait($('reiPortrait'),$('portraitState')),audio=createAudio($('sound')),music=createMusic($('music'));
 const fingerView=createFingerView(camera,{onTransform:()=>audio.play('transform_gun'),onEject:()=>audio.play('cartridge_eject'),onPump:()=>audio.play('shotgun_pump')});let missileCharge=0,missileCooldown=0;const MISSILE_DAMAGE_MULTIPLIER=2.4;
-const meleeView=createMeleeView(camera,{onTransform:()=>audio.play('transform_melee')});scene.add(camera);const viewRig=new T.Group();camera.add(viewRig);viewRig.add(fingerView.root);const armOverlay=createArmOverlay(camera,fingerView,meleeView);
+const meleeView=createMeleeView(camera,{onTransform:()=>audio.play('transform_melee')});scene.add(camera);const viewRig=new T.Group();camera.add(viewRig);viewRig.add(fingerView.root);const armView=createArmView(fingerView,meleeView,scene);
 const actorPool=createActorBatchPool(scene);
 const emberFields=createEmberFields(scene),contactShadows=createContactShadows(scene);
 // Spider silk: for a while every step is heavy.
@@ -1260,7 +1260,7 @@ function warpToTestLocation(district,location){
  if(location!=='start'&&location!=='exit')spawnGroup(6);
  setCamera();updateHUD();lock();
 }
-function frame(){requestAnimationFrame(frame);const seconds=clock.getDelta(),dt=Math.min(seconds,.04);display.watch(seconds,state==='playing');step(dt);armOverlay.update(dt,state,equipped.id,isMoving,rotarySpeed);if(state!=='vehicle'){if(state!=='paused')actorPool.update();renderer.render(scene,camera)}}
+function frame(){requestAnimationFrame(frame);const seconds=clock.getDelta(),dt=Math.min(seconds,.04);display.watch(seconds,state==='playing');step(dt);armView.update(dt,state,equipped.id,isMoving,rotarySpeed,camera);if(state!=='vehicle'){if(state!=='paused')actorPool.update();renderer.render(scene,camera);armView.render(renderer)}}
 
 $('openTestWarp').onclick=$('introTestWarp').onclick=$('vehicleTestWarp').onclick=openTestWarp;
 $('testWarpGo').onclick=()=>warpToTestLocation(Number($('testDistrict').value),$('testLocation').value);

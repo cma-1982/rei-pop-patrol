@@ -47,7 +47,7 @@ threejs-game-skills の `authoring-recipes.md` と `shader-cookbook.md` を読�
 8. **当たり判定は見た目と分ける。** 形を直しても、判定の大きさは変えない。
 9. 1つの物は、原則1メッシュ（光る部分があれば2つ）。文字の札だけ別になる。
 
-一人称の腕と銃は描いた絵（`rei-guns-rear-v1.webp` など）。落ちている武器（`dist/weapon-models.js`）は、この絵の色と部品に合わせる。
+一人称の腕・銃・近接武器・脚も3D（形は `dist/arm-models.js`、動きと描画は `dist/arm-view.js`）。銃は、落ちている武器と同じ `dist/weapon-models.js` の形を使う。濃い色の袖、白い装甲、オレンジの帯、光る窓という組み合わせは、以前の絵（`art/rei-guns-rear-v1.webp` など）に合わせる。腕は別の場面として街の上に重ねて描くので、壁にめり込まない。銃口の位置は、弾が出る位置（`finger-view.js`）と必ずそろえる。
 
 ## 音
 
