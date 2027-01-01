@@ -15,7 +15,7 @@ const fs=require('fs'),path=require('path'),assert=require('assert');
  assert.deepEqual(setup(store).log,{sound:false,music:false,motion:false,volume:.4});
  // Volume scales the master output and applies even if set before audio starts.
  {const gains=[],param=()=>({value:0,setTargetAtTime(v){this.value=v}}),node=()=>({connect(n){return n},gain:param(),threshold:{},ratio:{},attack:{},release:{},knee:{}});global.AudioContext=class{constructor(){this.sampleRate=100;this.currentTime=0;this.destination={}}resume(){}createGain(){const n=node();gains.push(n);return n}createDynamicsCompressor(){return node()}createBuffer(c,n){return{getChannelData(){return new Float32Array(n)}}}};
-  const a=createAudio({});a.setVolume(.5);a.unlock();assert(Math.abs(gains[0].gain.value-.14)<1e-9);a.setVolume(1);assert(Math.abs(gains[0].gain.value-.28)<1e-9)}
+  const a=createAudio({});a.setVolume(.5);a.unlock();assert(Math.abs(gains[0].gain.value-.07)<1e-9);a.setVolume(1);assert(Math.abs(gains[0].gain.value-.28)<1e-9)}
  for(const [hostname,search,want] of [['127.0.0.1','',true],['localhost','',true],['cma-1982.github.io','',false],['cma-1982.github.io','?lab',true]])assert.equal(showsSoundLab({hostname,search}),want,hostname+search);assert.equal(showsSoundLab(null),false);
  const html=fs.readFileSync(path.join(__dirname,'dist/index.html'),'utf8');for(const id of ['sfxVolume','sfxVolumeValue','bgmVolume','bgmVolumeValue'])assert.equal(html.split(`id="${id}"`).length,2,id);assert(!html.includes('interactPrompt'),'old rescue prompt is gone');
  console.log('PASS: sound, music, motion and volume choices persist; SOUND LAB stays local');
