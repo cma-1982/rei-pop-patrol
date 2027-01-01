@@ -1,6 +1,6 @@
 import * as T from './vendor/three.module.js';
 import {createWeaponModel} from './weapon-models.js';
-import {createForearm,createFist,createCannon,createCase,createTool,createLeg} from './arm-models.js';
+import {createForearm,createFist,createCannon,createCase,createTool,createLeg,SHIN} from './arm-models.js';
 import {MELEE_DURATION} from './melee-view.js';
 
 // What Rei sees of her own body, as models. finger-view.js and melee-view.js keep the timing and the muzzle that
@@ -16,6 +16,17 @@ const BLOWS={
  circular:[[.75,-1.05,-.7,.5,.1,-.2],[.66,-.4,-.85,.8,-.3,-.6],[.06,-.42,-.95,.5,.4,.3],[-.1,-.62,-.85,.35,.6,.5],[.35,-1.15,-.7,.3,.3,.2]]
 },TIMES=[0,.18,.52,.82,1];
 export function sampleBlow(id,p){const keys=BLOWS[id]||BLOWS.rod;p=Math.max(0,Math.min(1,p));let i=0;while(i<3&&p>TIMES[i+1])i++;const t=(p-TIMES[i])/(TIMES[i+1]-TIMES[i]),f=t*t*(3-2*t);return keys[i].map((n,j)=>n+(keys[i+1][j]-n)*f)}
+
+// The flying kick: where the ankle is, and which way the knee, the hip (from the knee) and the toes lie from there.
+// The knee comes up first, then the shin snaps across the view so that the boot is seen from its side.
+const KICK=[
+ {at:0,ankle:[.46,-1.6,-.62],knee:[-.05,.95,-.2],hip:[.15,-.5,.85],toe:[-.1,-.25,-1]},
+ {at:.24,ankle:[.3,-.84,-.86],knee:[-.12,.95,-.1],hip:[.25,-.55,.8],toe:[-.35,-.1,-1]},
+ {at:.46,ankle:[-.06,-.3,-1.12],knee:[.72,-.36,.5],hip:[.3,-.75,.6],toe:[.12,1,-.05]},
+ {at:.62,ankle:[-.03,-.31,-1.1],knee:[.72,-.38,.5],hip:[.3,-.75,.6],toe:[.12,1,-.02]},
+ {at:.8,ankle:[.36,-.8,-.86],knee:[.05,.9,.1],hip:[.25,-.6,.75],toe:[-.2,.2,-1]},
+ {at:1,ankle:[.46,-1.6,-.62],knee:[-.05,.95,-.1],hip:[.15,-.5,.85],toe:[-.1,-.25,-1]}];
+export function sampleKick(p){p=Math.max(0,Math.min(1,p));let i=0;while(i<KICK.length-2&&p>KICK[i+1].at)i++;const a=KICK[i],b=KICK[i+1],t=(p-a.at)/(b.at-a.at),f=i===1?t*t*t*(4-3*t):t*t*(3-2*t),o={};for(const k of ['ankle','knee','hip','toe'])o[k]=a[k].map((n,j)=>n+(b[k][j]-n)*f);return o}
 
 // A round light that fades to nothing.
 function softGlow(){const n=64,d=new Uint8Array(n*n*4);for(let y=0;y<n;y++)for(let x=0;x<n;x++){const r=Math.hypot(x-31.5,y-31.5)/32,v=Math.max(0,1-r),i=(y*n+x)*4;d[i]=d[i+1]=d[i+2]=255;d[i+3]=255*v*v*(.55+.45*v)}const t=new T.DataTexture(d,n,n);t.minFilter=t.magFilter=T.LinearFilter;t.needsUpdate=true;return t}
@@ -46,6 +57,9 @@ export function createArmView(finger,melee,world=null){
   lights??=world?{sky:world.children.find(o=>o.isHemisphereLight),sun:world.children.find(o=>o.isDirectionalLight)}:{};
   if(lights.sky){sky.color.copy(lights.sky.color).lerp(white,.35);sky.groundColor.copy(lights.sky.groundColor)}if(lights.sun&&view){sun.color.copy(lights.sun.color);key.color.copy(lights.sun.color).lerp(white,.55);sun.position.copy(lights.sun.position).normalize().applyQuaternion(view.getWorldQuaternion(q).invert())}
  }
+ // Turns a limb so that its length runs along z and its front faces as near as it can to `front`.
+ const X=new T.Vector3(),Y=new T.Vector3(),basis=new T.Matrix4(),knee=new T.Vector3(),toe=new T.Vector3(),v3=new T.Vector3();
+ function along(part,z,front){X.crossVectors(front,z).normalize();Y.crossVectors(z,X);part.quaternion.setFromRotationMatrix(basis.makeBasis(X,Y,z))}
  const white=new T.Color('#ffffff'),smooth=T.MathUtils.smoothstep;
  function updateLeft(dt,id,moving,rotarySpeed){
   left.visible=finger.raised>.005;if(!left.visible)return;
@@ -63,7 +77,7 @@ export function createArmView(finger,melee,world=null){
  function updateRight(){
   const p=melee.remaining>0?1-melee.remaining/MELEE_DURATION:-1,id=melee.current?.id,kick=id==='kick';right.visible=p>=0&&!kick;leg.visible=p>=0&&kick;if(p<0)return;
   const open=smooth(p,0,.2)*(1-smooth(p,.84,1));
-  if(kick){const reach=Math.sin(Math.PI*Math.min(1,p*1.12));leg.position.set(.42-.3*reach,-1.25+.78*reach,-.75-.55*reach);leg.rotation.set(.5-.32*reach,.28-.12*reach,-.28+.2*reach);const b=leg.userData.blade;b.visible=open>.02;b.scale.setScalar(Math.max(.02,open));b.parent.position.set(0,.2,-.165);b.position.set(0,0,0);b.parent.rotation.z=time*35;return}
+  if(kick){const k=sampleKick(p),{shin,boot,thigh,blade}=leg.userData;toe.fromArray(k.toe);along(shin,knee.fromArray(k.knee).normalize(),toe);shin.position.fromArray(k.ankle);boot.position.copy(shin.position);boot.quaternion.copy(shin.quaternion);thigh.position.copy(shin.position).addScaledVector(knee,SHIN);along(thigh,v.fromArray(k.hip).normalize(),v3.copy(knee).negate().addScaledVector(toe,.35));blade.visible=open>.02;blade.scale.setScalar(Math.max(.02,open));blade.rotation.y=time*35;return}
   const [x,y,z,rx,ry,rz]=sampleBlow(id,p),shake=id==='rod'?0:Math.sin(time*115)*.004;right.position.set(x,y+shake,z);right.rotation.set(rx,ry,rz);
   for(const [name,tool] of Object.entries(toolbox)){tool.visible=name===id;if(name===id){tool.scale.set(.5+.5*open,.5+.5*open,Math.max(.05,open));tool.userData.move?.(time);tool.userData.extend?.(smooth(p,.3,.52)*(1-smooth(p,.58,.8)))}}
   fist.visible=id!=='rod'&&open<.5;fist.scale.setScalar(Math.max(.02,1-open*1.6));

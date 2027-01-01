@@ -125,14 +125,40 @@ export function createTool(id){
 }
 
 // The leg for the flying kick: shin toward +z, toes up, the sole away from Rei, and the blade that springs out round the toe.
+// A boot upper lofted from heel to toe: [y, half width, height above the sole].
+function upper(stations,z0){
+ const n=20,pos=[],idx=[];for(const [y,w,h] of stations)for(let j=0;j<=n;j++){const a=-1.75+3.5*j/n,c=Math.cos(a);pos.push(Math.sin(a)*w,y,z0+Math.max(0,(c+.18)/1.18)*h)}
+ for(let i=0;i<stations.length-1;i++)for(let j=0;j<n;j++){const k=i*(n+1)+j;idx.push(k,k+1,k+n+1,k+1,k+n+2,k+n+1)}
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(pos.length/3*2),2));g.setIndex(idx);g.computeVertexNormals();
+ const m=(stations.length>>1)*(n+1)+(n>>1);if(g.attributes.normal.getZ(m)<0){for(let i=0;i<idx.length;i+=3)[idx[i+1],idx[i+2]]=[idx[i+2],idx[i+1]];g.setIndex(idx);g.computeVertexNormals()}return g;
+}
+// The sole seen from below: round toe, narrow arch, round heel.
+function soleShape(grow=0){const pts=[[0,.305],[.05,.29],[.083,.24],[.088,.18],[.07,.09],[.056,.02],[.064,-.05],[.052,-.1],[0,-.118]],all=[...pts,...pts.slice(1,-1).reverse().map(([x,y])=>[-x,y])].map(([x,y])=>new T.Vector2(x+Math.sign(x)*grow,y+(y>.09?grow:-grow))),s=new T.Shape(),c=new T.SplineCurve([...all,all[0]]).getPoints(64);c.pop();s.setFromPoints(c);return s}
+
+export const SHIN=.54;
+// Rei's right leg in three jointed parts. Shin and boot: ankle at the origin, knee toward +z, toes toward +y.
+// Thigh: knee at the origin, hip toward +z, kneecap toward +y.
 export function createLeg(){
- const k=createModelKit(),{put,plate,band,pane}=tools(k);
- put(cloth([[-.02,.062],[.12,.068],[.4,.1],[.62,.105],[1.3,.14]],.002),SLEEVE,rubber);
- band(PLATE,.02,.075,.066,.07,.016);pane(0,.09,.048,.05,.026,false);plate(PLATE,.11,.5,.07,.108,-1.5,1.5,.014);plate(ORANGE,.115,.495,.0845,.1225,-.13,.13,.003);for(const z of [.3,.36])plate(ORANGE,z,z+.03,.103+(z-.3)*.1,.106+(z-.3)*.1,-1.25,-.7,.003);
- band(DARK,.5,.56,.1,.104,.012,rubber);plate(PLATE,.52,.66,.112,.118,-1.2,1.2,.018);plate(PLATE,.68,1.2,.11,.136,-1.4,1.4,.014);plate(ORANGE,.69,1.19,.1245,.1505,-.11,.11,.003);
- for(const s of [-1,1])k.tube(.034,.034,.02,PLATE,s*.075,.01,-.03,{rz:DEPTH,n:20,...paint}).tube(.022,.022,.026,GLOW,s*.076,.01,-.03,{rz:DEPTH,n:18,...light});
- // Boot: heel at the ankle, toe cap above it.
- k.ball(.078,SLEEVE,0,-.01,-.05,{s:[.95,1,.85],...rubber}).ball(.084,SLEEVE,0,.085,-.06,{s:[.98,1.35,.66],...rubber}).ball(.1,DARK,0,.185,-.062,{s:[1,1.06,.66],f:'gloss'}).ring(.068,.013,ORANGE,0,.108,-.066,{rx:DEPTH+.25,...paint}).ring(.062,.008,SHADE,0,.045,-.056,{rx:DEPTH+.25,...paint});
- const sole=new T.Shape();for(let i=0;i<=28;i++){const a=i/28*TAU,x=Math.sin(a)*(Math.cos(a)>0?.1:.082),y=Math.cos(a)>0?.17+Math.cos(a)*.12:.17+Math.cos(a)*.27;i?sole.lineTo(x,y):sole.moveTo(x,y)}k.extrude(sole,.03,ORANGE,0,0,-.115,paint).extrude(sole,.024,DARK,0,0,-.14,rubber);
- const g=new T.Group();g.name='rei-leg';g.add(polish(k.build('leg')));const blade=sawBlade(.2);blade.rotation.x=DEPTH;blade.position.set(0,.2,-.165);const turn=new T.Group();turn.add(blade);g.add(turn);g.userData.blade=blade;return g;
+ const g=new T.Group(),joint=(name,k)=>{const p=new T.Group();p.name=name;p.add(polish(k.build(name)));g.add(p);return p};g.name='rei-leg';
+ const s=createModelKit(),S=tools(s);
+ // Shin: slim ankle, full calf behind, a long pale guard in front.
+ S.put(cloth([[-.03,.056],[.08,.058],[.3,.088],[.44,.084],[SHIN,.088]],.0018),SLEEVE,rubber);s.ball(.088,SLEEVE,0,-.034,.31,{s:[.96,.95,1.75],...rubber});
+ S.plate(PLATE,.1,.47,.062,.098,-1.15,1.15,.018);S.plate(ORANGE,.11,.46,.0805,.1165,-.16,.16,.004);for(const z of [.28,.34])S.put(sweep(slab(z,z+.032,.094+(z-.28)*.1,.097+(z-.28)*.1,.008),.55,1.05,6),ORANGE,paint),S.put(sweep(slab(z,z+.032,.094+(z-.28)*.1,.097+(z-.28)*.1,.008),-1.05,-.55,6),ORANGE,paint);S.band(DARK,.2,.225,.079,.082,.012,rubber);
+ const shin=joint('leg-shin',s);
+ // Boot: high shaft with straps, rounded toe cap, thick pale midsole, heel block and treads.
+ const b=createModelKit(),B=tools(b),Z=-.1;
+ B.band(DARK,-.02,.085,.064,.07,.012,rubber);B.band(ORANGE,.07,.095,.07,.071,.014);
+ B.put(upper([[-.112,.012,.03],[-.1,.045,.1],[-.07,.061,.15],[-.02,.066,.165],[.03,.066,.15],[.08,.071,.118],[.15,.083,.092],[.2,.086,.08]],Z),DARK,{f:'gloss'});
+ B.put(upper([[.185,.088,.085],[.23,.084,.082],[.265,.07,.066],[.29,.046,.042],[.303,.012,.012]],Z),PLATE,paint);B.put(upper([[.17,.0885,.093],[.18,.0905,.0945],[.19,.0905,.0925],[.2,.0885,.0885]],Z),ORANGE,paint);
+ for(const [y,w,h] of [[.045,.07,.146],[.1,.077,.117]])B.put(upper([[y-.014,w,h],[y-.01,w+.005,h+.006],[y+.01,w+.005,h+.003],[y+.014,w+.001,h-.004]],Z),PLATE,paint);
+ for(const x of [-1,1])b.tube(.032,.032,.018,PLATE,x*.073,-.01,0,{rz:DEPTH,n:20,...paint}).tube(.02,.02,.024,GLOW,x*.0745,-.01,0,{rz:DEPTH,n:18,...light});
+ b.extrude(soleShape(.006),.034,PLATE,0,0,Z-.012,paint).extrude(soleShape(.008),.012,ORANGE,0,0,Z-.033,paint).extrude(soleShape(0),.02,DARK,0,0,Z-.047,rubber);
+ b.box(.1,.085,.03,DARK,0,-.06,Z-.066,rubber);for(let i=0;i<5;i++)b.box(.13-(i===4?.03:0),.022,.02,DARK,0,.1+i*.04,Z-.062,rubber);
+ const boot=joint('leg-boot',b),turn=new T.Group(),blade=sawBlade(.12);blade.rotation.x=DEPTH;turn.position.set(0,.18,Z-.064);turn.add(blade);boot.add(turn);
+ // Knee and thigh: a big round kneecap is what tells a leg from an arm.
+ const t=createModelKit(),H=tools(t);
+ t.ball(.092,DARK,0,0,0,{...rubber}).ball(.1,PLATE,0,.045,-.012,{s:[.96,.78,1.08],...paint}).ball(.05,ORANGE,0,.107,-.016,{s:[1,.4,1.1],...paint});for(const x of [-1,1])t.tube(.045,.045,.03,PLATE,x*.1,0,0,{rz:DEPTH,n:20,...paint}).tube(.026,.026,.036,GLOW,x*.101,0,0,{rz:DEPTH,n:18,...light});
+ H.put(cloth([[.02,.094],[.16,.118],[.42,.15],[.9,.17]],.0025),SLEEVE,rubber);H.plate(PLATE,.15,.62,.118,.158,-.95,.95,.018);H.plate(ORANGE,.165,.605,.1365,.1765,-.12,.12,.004);H.band(ORANGE,.66,.7,.16,.163,.012);
+ const thigh=joint('leg-thigh',t);
+ g.userData={shin,boot,thigh,blade,turn};return g;
 }
