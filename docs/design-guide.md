@@ -7,7 +7,7 @@
 | 出典 | 使ったところ | 利用条件 |
 | --- | --- | --- |
 | [anthropics/skills「frontend-design」](https://github.com/anthropics/skills/tree/main/skills/frontend-design) | 題材から見た目を決める、目立たせる所は1つ、よくあるAI風の型を避ける、文言 | Apache-2.0 |
-| [majidmanzarpour/threejs-game-skills](https://github.com/majidmanzarpour/threejs-game-skills) | 10項目の採点、操作表示の優先順位、描画量の目安 | MIT |
+| [majidmanzarpour/threejs-game-skills](https://github.com/majidmanzarpour/threejs-game-skills) | 10項目の採点、操作表示の優先順位、描画量の目安、3Dの造形と材質の手順 | MIT |
 | [gamedev-skills/awesome-gamedev-agent-skills「audio-design」](https://github.com/gamedev-skills/awesome-gamedev-agent-skills/tree/main/skills/disciplines/audio-design) | 音の系統分け、音量を一時的に下げる処理、場面に応じるBGM、測り方 | Apache-2.0 |
 
 文章やプログラムの転載はしていない。外部のプログラムも入れていない。
@@ -31,7 +31,23 @@
 - 文言は日本語で、次にすることを短く書く。英字の小さな飾り見出し、中点つなぎの情報、丸い錠剤型のボタン、同じ形のカードの並びは使わない。
 - 文字は11px以上。遊んでいる間に読むものは13px以上。
 - 3Dは、形→材質→光→効果の順に直す。光や霧で、形の粗さをごまかさない。物は必ず地面に影を落とす（`dist/contact-shadows.js`）。
-- 描画量の目安は、三角形75万以下、テクスチャ60枚前後、描画呼び出し300以下。描画呼び出しは約530〜600で目安を超えているが、60fpsが出ているので許容している。増やすときは必ず測る。
+- 描画量の目安は、三角形75万以下、テクスチャ60枚前後、描画呼び出し300以下。描画呼び出しは約410〜470（v0.107.0）で目安を超えているが、60fpsが出ているので許容している。増やすときは必ず測る。
+
+## 3Dの物の作り方
+
+threejs-game-skills の `authoring-recipes.md` と `shader-cookbook.md` を読み、このゲーム用に決めたこと。部品は `createModelKit()`（`dist/street-models.js`）で組み、表面は `dist/finish.js` が受け持つ。
+
+1. **影絵で分かる形にする。** 色を消しても何か分かること。色違いの箱は、物の代わりにならない。
+2. **働く部品を付ける。** 取っ手・ちょうつがい・ボルト・車輪・札など、実物にある理由のあるものだけ。左右対称に整えすぎない。
+3. **角を落とす。** `box()` は自動で角を削り、削った面を少し明るくする。
+4. **材質を分ける。** 色だけで区別せず、`f:'metal'|'paint'|'plastic'|'wood'|'stone'|'rubber'|'gloss'` で照り返しを変える。指定しなければ色から選ばれる。金属とつやは、夜の街の映り込み（`streetReflection()`）で見せる。
+5. **光らせるのは合図だけ。** `light:true` は、ランプ・計器・鍵の色など意味のある所に使う。物全体は光らせない。
+6. **地面に立つ物は、足元を暗くする。** `build(name,{ground:true})`。
+7. **細部は、遊ぶ人に見える面に置く。** 回る物は両面を仕上げる。
+8. **当たり判定は見た目と分ける。** 形を直しても、判定の大きさは変えない。
+9. 1つの物は、原則1メッシュ（光る部分があれば2つ）。文字の札だけ別になる。
+
+一人称の腕と銃は描いた絵（`rei-guns-rear-v1.webp` など）。落ちている武器（`dist/weapon-models.js`）は、この絵の色と部品に合わせる。
 
 ## 音
 

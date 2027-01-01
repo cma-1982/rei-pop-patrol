@@ -20,21 +20,25 @@ function crateModel(n){
  if(type===1){for(const [ry,x,z] of turn)k.print(x?'天地無用':'われもの注意',x?.5:.66,x?.125:.11,x?'#2b2622':'#b0382a',wood[0],x*.482,.78,z*.482,{ry});face(.3,.05,.012,'#2b2622',0,.5,.48);for(const s of [-.1,.1])face(.045,.18,.012,'#2b2622',s,.6,.48);for(const x of [-.39,.39])k.box(.06,1.16,1.14,'#59646a',x,.66,0).box(.06,.02,1.16,'#59646a',x,1.29,0)}
  if(type===2){k.box(1.1,.34,1.1,'#3f6f8f',0,1.1,0).box(1.06,.03,1.06,'#4b7f9f',0,1.285,0);for(let i=0;i<4;i++)face(.16,.2+(i%2)*.12,.03,i%2?'#36617e':'#3f6f8f',-.38+i*.25,.9,.545);for(const x of [-.3,.3])k.box(.04,1.24,1.17,'#d9c48e',x,.66,0);k.box(1.17,1.24,.04,'#d9c48e',0,.66,0).ball(.06,'#d9c48e',-.3,1.29,0).ball(.06,'#d9c48e',.3,1.29,0);face(.2,.13,.012,'#efe6cf',.18,.45,.49)}
  if(type===3){for(const [x,y,r] of [[-.2,.7,.4],[.18,.75,-.5],[0,.6,1.2],[.3,.64,.2],[-.34,.66,-1]])k.box(.3,.025,.05,'#d8bd78',x,y,.47,{rz:r});k.tube(.07,.07,.2,'#c8412f',-.14,.72,.47,{n:10}).tube(.07,.07,.2,'#4f8a5e',.1,.69,.48,{n:10}).box(.5,.15,.045,wood[2],.2,.48,.56,{rz:-.32}).box(.34,.1,.04,wood[1],-.3,.9,.55,{rz:.6})}
- return k.build('crate');
+ return k.build('crate',{ground:true});
+}
+
+// A household bin: ribbed tub, wheels at the back and a lid that no longer closes.
+function binModel(n){
+ const k=createModelKit(),[body,rib,lid]=[['#3f7fa6','#2f6384','#8fc0d8'],['#5b8f63','#44704b','#a8d0a8'],['#8b9296','#6c7378','#c3cacb']][n%3],f='plastic';k.as(f);
+ k.tube(.36,.29,.9,body,0,.5,0,{n:24}).tube(.3,.31,.05,rib,0,.04,0,{n:24});for(let i=0;i<12;i++){const a=i*Math.PI/6;k.box(.035,.62,.03,rib,Math.sin(a)*.325,.46,Math.cos(a)*.325,{ry:a,rx:.078})}
+ for(const [y,r] of [[.17,.305],[.79,.352]])k.ring(r,.02,rib,0,y,0,{rx:Math.PI/2});k.ring(.375,.03,rib,0,.94,0,{rx:Math.PI/2});
+ k.tube(.37,.42,.07,lid,.03,1,0,{rz:.09,n:24}).tube(.24,.35,.05,lid,.025,1.055,0,{rz:.09,n:24}).ring(.415,.016,rib,.033,.97,0,{rx:Math.PI/2,ry:-.09}).ring(.085,.02,rib,.02,1.07,0,{rz:.09});
+ for(const s of [-1,1])k.box(.06,.1,.18,lid,s*.385,.84,0).box(.09,.03,.13,rib,s*.4,.9,0).tube(.07,.07,.05,'#1d2226',s*.2,.07,-.27,{rz:Math.PI/2,n:14,f:'rubber'});
+ k.box(.28,.24,.03,'#efe9d6',0,.58,.345,{rx:.078});k.print('燃えるゴミ',.24,.048,'#c8412f','#efe9d6',0,.65,.368,{rx:.078}).box(.18,.018,.012,rib,0,.58,.361).box(.14,.018,.012,rib,0,.54,.358).box(.17,.1,.012,'#c7b48a',-.1,.95,.2,{rx:.9,rz:.3}).ball(.075,'#d9d4c6',.2,.99,.22,{s:[1,.7,.8]});
+ return k.build('bin',{ground:true});
 }
 
 export const PROP_LAYOUT=[['crate',3,9],['crate',-3,10],['crate',4.8,3],['crate',-5.5,1],['crate',2.8,-5],['crate',-2.7,-14],['bin',-3,14],['bin',4,7],['bin',-4.5,-6],['bin',4.8,-15]];
 export function createDestructibles(scene,obstacles,colliders,onDamage=()=>{},onBreak=()=>{}){
  const items=[];let serial=0;
  function spawn(kind,x,z,y=0){const g=new T.Group();g.position.set(x,y,z);g.name=kind;scene.add(g);const p={id:serial++,kind,g,x,z,y,hp:kind==='crate'?3:2,maxHp:kind==='crate'?3:2,w:kind==='crate'?1.15:.8,d:kind==='crate'?1.15:.8,h:kind==='crate'?1.3:1.1,flash:0,meshes:[],materials:[]};
- const materials=new Map(),material=color=>{if(!materials.has(color)){const m=new T.MeshStandardMaterial({color,roughness:.87});materials.set(color,m);p.materials.push(m)}return materials.get(color)};
- function add(geometry,color,a,b,c){const m=new T.Mesh(geometry,material(color));m.position.set(a,b,c);m.castShadow=true;m.receiveShadow=true;m.userData.destructible=p;g.add(m);p.meshes.push(m);colliders.push(m);return m}
- const box=(w,h,d,color,a,b,c)=>add(new T.BoxGeometry(w,h,d),color,a,b,c);
- if(kind==='crate')for(const m of copies('crate'+p.id%4,()=>crateModel(p.id))){m.castShadow=m.receiveShadow=true;m.userData.destructible=p;p.materials.push(m.material);p.meshes.push(m);colliders.push(m);g.add(m)}
- else{const [body,rib,lid]=[['#3f7fa6','#2f6384','#8fc0d8'],['#5b8f63','#44704b','#a8d0a8'],['#8b9296','#6c7378','#c3cacb']][p.id%3]; // a plastic bucket with its lid askew
-  add(new T.CylinderGeometry(.36,.29,.94,14),body,0,.49,0);for(const y of [.2,.5,.8])add(new T.CylinderGeometry(.325+y*.05,.32+y*.05,.045,14),rib,0,y,0);add(new T.CylinderGeometry(.39,.39,.05,14),rib,0,.95,0);
-  const top=add(new T.CylinderGeometry(.33,.41,.09,14),lid,.03,1.04,0);top.rotation.z=.09;const grip=box(.2,.05,.06,rib,.02,1.11,0);grip.rotation.z=.09;for(const side of [-1,1])box(.07,.07,.2,lid,side*.38,.82,0);
-  box(.26,.2,.03,'#efe9d6',0,.62,.335);box(.17,.03,.035,'#c8412f',0,.66,.338);box(.17,.03,.035,rib,0,.59,.338)}
+ for(const m of kind==='crate'?copies('crate'+p.id%4,()=>crateModel(p.id)):copies('bin'+p.id%3,()=>binModel(p.id))){m.castShadow=m.receiveShadow=true;m.userData.destructible=p;p.materials.push(m.material);p.meshes.push(m);colliders.push(m);g.add(m)}
  p.obstacle={x,z,w:p.w,d:p.d,minY:y,maxY:y+p.h,destructible:p};obstacles.push(p.obstacle);items.push(p);g.updateMatrixWorld(true);return p;
  }
  function take(p){
