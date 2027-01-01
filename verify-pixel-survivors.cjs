@@ -19,7 +19,7 @@ const assert=require('assert'),fs=require('fs');
  assert(within(run(-Math.PI/2),FRAMES.side)&&!u.flip,'to the right');assert(u.picture.material.map.repeat.x>0);assert(within(run(Math.PI/2),FRAMES.side)&&u.flip,'to the left');assert(u.picture.material.map.repeat.x<0);
  assert.equal(viewOf(Math.PI-.7,0,1,'side').view,'side');assert.equal(viewOf(Math.PI-.7,0,1,'front').view,'front','no flicker on the border');
  const seen=new Set();for(let t=0;t<1;t+=.03){animateSurvivor(g,'flee',t);seen.add(see(0,8))}assert.equal(seen.size,FRAMES.run,'every step is shown');
- const all=mode=>{const f=new Set();for(let t=0;t<8;t+=.04){animateSurvivor(g,mode,t);f.add(see(0,8))}return[...f].sort((a,b)=>a-b)};assert.deepEqual(all('wait'),[0,1,2]);assert.deepEqual(all('saved'),[3,4,5]);
+ const all=mode=>{const f=new Set();for(let t=0;t<8;t+=.04){animateSurvivor(g,mode,t);f.add(see(0,8))}return[...f].sort((a,b)=>a-b)};assert.deepEqual(all('wait'),[0,1,2]);assert.deepEqual(all('saved'),[3,4,5]);assert.deepEqual([...FRAMES.thanks,FRAMES.smile],[3,4,5]);
  // A frame offset stays inside the sheet.
  const m=u.picture.material.map;for(const x of [m.offset.x,m.offset.x+m.repeat.x])assert(x>-1e-9&&x<1+1e-9);assert(m.offset.y>=0&&m.offset.y+m.repeat.y<=1);
  // Fallen: lies still with closed eyes and does not turn after the viewer.

@@ -44,11 +44,8 @@ function front(C,o){
  C.body(k);
  const R=[46+b,52.5],L=[26-b,52.5],arm=(q,h)=>sleeve(k,at(q),h);
  if(C.arms?.(k,arm,R,L));else if(run){const s=k.s;arm([R,[50.4+b,59.5],[46.5+b-s,58.6-s*2.6]]);arm([L,[21.6-b,59.5],[25.5-b-s,58.6+s*2.6]])}
- else if(o.pose==='wave')arm([R,[50+b,58],[48.6+b,64]]);
  else{arm([R,[48.4+b,60],[41,59.6]]);arm([L,[23.6-b,60],[31,59.6]]);const h=lay(p,k.ell(36,58.6,3.8,3.4),C.hand||C.skin,{dx:1,dy:1});line(p,[P(36,56),P(36,60)],(C.hand||C.skin)[0],h);p.set(34,58+hy,(C.hand||C.skin)[0]);p.set(38,58+hy,(C.hand||C.skin)[0])}
  const face=headFront(k);C.faceExtra?.(k,face);C.hairFront(k);features(k);C.wearFront?.(k);
- if(o.pose==='wave'){const d=o.step%2?2:-2,hx=13.5+d-b*.4,hh=33+hy,t=d>0?.8:-.8,m=C.hand||C.skin;sleeve(k,[P(...L),P(18.6-b,48),[hx+.6,40+hy]],false);
-  lay(p,any(inEllipse(hx,hh,3.2,3.2),inLimb([[hx,hh],[hx+.4,hh+3.4]],[4,4]),...[[-2.4,-4.6],[-.2,-5.8],[2,-5.2]].map(([u,v])=>inLimb([[hx+u*.8,hh-1],[hx+u+t,hh+v]],[1.9,1.8])),inLimb([[hx+2,hh],[hx+4.8,hh-1.8]],[2,1.8])),m,{dx:1,dy:1,lx:0,ly:0})}
  return outline(p);
 }
 
@@ -115,7 +112,7 @@ CAST.takumi={tall:4,broad:1.2,skin:['#d99a78','#f6c8a6','#ffdcc0'],hair:['#1d1b2
   if(k.view==='front'){line(k.p,k.at([[36,50],[36,63]]),TEAL[0],t);strap(k,[[29,47],[29,58]],KIT[1],t);strap(k,[[42,47],[42,58]],KIT[1],t);lay(k.p,k.poly([[31,46],[36,50],[41,46],[42,49.4],[36,53],[30,49.4]]),TEAL)}
   if(k.view==='side')strap(k,[[33,48],[35,56]],KIT[1],t);
   if(k.view==='back'){const q=lay(k.p,k.poly([[23,46],[49,46],[50.4,49],[50.4,64],[48,66.4],[24,66.4],[21.6,64],[21.6,49]]),ORANGE);q.paint(k.poly(quad(20,57,52,59.4)),'#f7fbe8');q.paint(k.poly(quad(29,49.6,43,54.6)),KIT[1]);line(k.p,k.at([[23,48],[49,48]]),ORANGE[0],q)}},
- arms(k,arm,R,L){if(k.pose==='wave'){parcel(k,43,56,14,11);arm([R,[51.6,58],[48,63.4]]);return true}parcel(k,28,55.4);arm([R,[50.4,61],[46.4,61.6]]);arm([L,[21.6,61],[25.6,61.6]]);return true},
+ arms(k,arm,R,L){parcel(k,28,55.4);arm([R,[50.4,61],[46.4,61.6]]);arm([L,[21.6,61],[25.6,61.6]]);return true},
  armsSide(k,arm){parcel(k,42,52+k.f*.4,14,11);arm([[36,53],[36.6,61],[44,61.6+k.f*.4]])},
  wearFront:cap,wearSide:cap,wearBack:cap};
 
@@ -193,7 +190,7 @@ CAST.gen={tall:0,skin:['#c98a66','#ecb890','#fad3b2'],lip:'#c98a72',hair:['#93a5
   if(k.view==='back'){lay(k.p,k.ell(36,57,6,6),['#c8ced8','#f8f6f0',WHITE],{ink:HAPPI[0],flat:true});lay(k.p,k.ell(36,57,3.2,3.2),['#a82c20','#d8402f','#d8402f'],{ink:null})}},
  armsSide(k,arm){const f=k.f*.4;arm([[36,53],[40,60],[46,58.6+f]]);lantern(k,50,70+f)},
  armsBack(k,arm){arm([[45.8,53],[51,58.6],[47.6+k.s*1.4,62-k.s*5]],k.s<.3);arm([[26.2,53],[21,57],[18.4,57]]);lantern(k,14.6,69+k.s)},
- arms(k,arm,R,L){if(k.pose==='run'){arm([R,[51,57],[53.6,57]]);lantern(k,57,69+k.s);arm([L,[21.6,59.5],[25.5-k.s,58.6+k.s*2.6]]);return true}const y=k.pose==='wave'?0:-1;arm([R,[51,57],[53.6,57+y]]);lantern(k,57,69+y+k.w);if(k.pose==='wait')arm([L,[22,59],[25,64]]);return true},
+ arms(k,arm,R,L){if(k.pose==='run'){arm([R,[51,57],[53.6,57]]);lantern(k,57,69+k.s);arm([L,[21.6,59.5],[25.5-k.s,58.6+k.s*2.6]]);return true}const y=-1;arm([R,[51,57],[53.6,57+y]]);lantern(k,57,69+y+k.w);arm([L,[22,59],[25,64]]);return true},
  over(k){if(k.view==='side')return},
  hairFront(k){const h=hair(k,dome(k,24,15,16.4),k.c(25,22,20.4,28,21.4,39,6.4),k.c(47,22,51.6,28,50.6,39,6.4),k.c(33,16,30,11.6,25.6,12.4,4.4));strands(k,h,[[[30,18],[28,22]],[[36,15],[36,22]],[[42,18],[44,22]]]);shine(k,h,[[27,18,3],[41,18,3]]);band3(k)},
  hairSide(k){const h=hair(k,both(k.ell(35.6,29.5,14.8,16.4),(x,y)=>y<24+k.hy||x<33-(y-k.hy-21)*.2),k.c(26,20,20,19,16,22+k.f*.4,6),k.c(25,34,20,38,16.6,38+k.f*.4,6),k.c(29,40,25,44,21.6,45,5),k.c(35,28,37,34,35,40,4.6));strands(k,h,[[[30,18],[25,24]],[[32,30],[26,36]]]);band3(k)},
@@ -234,7 +231,7 @@ CAST.akari={tall:1,skin:['#f0b89c','#ffe3d1','#fff0e6'],hair:['#6a401e','#a56c34
  hairBack(k){const g=k.s,h=hair(k,k.ell(36,30,15.8,15.8),k.ell(36,38,16,9.4),k.c(24,34,19,42,23+g,50,9),k.c(30,38,28,46,30+g,51,9),k.c(36,38,36,46,36+g,52,9),k.c(42,38,44,46,42+g,51,9),k.c(48,34,53,42,49+g,50,9));strands(k,h,[...LINES_B,[[25,30],[22,44]],[[47,30],[50,44]]]);shine(k,h,SHINE)},
  wearFront:headset,wearSide:headset,wearBack:headset};
 
-const frames=C=>[front(C,{}),front(C,{bob:1,wind:1}),front(C,{eyes:'shut'}),front(C,{pose:'wave',eyes:'happy',mouth:'smile',step:0}),front(C,{pose:'wave',eyes:'happy',mouth:'smile',step:1,wind:1}),front(C,{pose:'wave',mouth:'smile',step:0}),...[0,1,2,3,4,5].map(step=>front(C,{pose:'run',step,wind:1})),...[0,1,2,3,4,5].map(step=>side(C,{step})),...[0,1,2,3,4,5].map(step=>back(C,{step}))];
+const frames=C=>[front(C,{}),front(C,{bob:1,wind:1}),front(C,{eyes:'shut'}),front(C,{eyes:'happy',mouth:'smile'}),front(C,{eyes:'happy',mouth:'smile',bob:1,wind:1}),front(C,{mouth:'smile'}),...[0,1,2,3,4,5].map(step=>front(C,{pose:'run',step,wind:1})),...[0,1,2,3,4,5].map(step=>side(C,{step})),...[0,1,2,3,4,5].map(step=>back(C,{step}))];
 module.exports={CAST,frames,kit:{W,INK,SOFT,lay,line,any,both,inPoly,inLimb,quad,torso,hips,skirt,band,strap,dome,domeS,hair,shine,strands,hairShort,SHINE,SHINE_S,FRINGE,FRINGE_S,LINES,LINES_S,LINES_B}};
 if(require.main===module){
  require('./survivor-suburbs.cjs');

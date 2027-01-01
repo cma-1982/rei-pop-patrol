@@ -63,7 +63,6 @@ function front({pose='wait',eyes='open',mouth='worried',step=0,bob=0,wind=0}){
  lay(p,inPoly(at([[33,44],[39,44],[39,48.6],[36,50],[33,48.6]])),[SKIN[0],SKIN[0],SKIN[0]],{ink:null});
  for(const x of [33,39]){line(p,[P(x,52),P(x,57)],'#ffffff');p.set(x,58+hy,PALE[0])}
  for(const x of [28.4,43.6]){lay(p,inEllipse(x,49.5+hy,3.2,3.6),DARK);lay(p,inEllipse(x,49.5+hy,2,2.4),CYAN,{ink:null});p.set(Math.floor(x)-1,48+hy,CYAN[2])}
- if(pose==='wave')sleeve(p,at([[46,52],[50,58],[48.6,64]]));
  if(run){const s=Math.sin(a);sleeve(p,at([[45.6,53],[50.4,59.5],[46.5-s,58.6-s*2.6]]));sleeve(p,at([[26.4,53],[21.6,59.5],[25.5-s,58.6+s*2.6]]))}
  if(pose==='wait'){sleeve(p,at([[46,52.5],[48.4,60],[41,59.6]]));sleeve(p,at([[26,52.5],[23.6,60],[31,59.6]]));const h=lay(p,inEllipse(36,58.6+hy,3.8,3.4),SKIN,{dx:1,dy:1});line(p,[P(36,56),P(36,60)],SKIN[0],h);p.set(34,58+hy,SKIN[0]);p.set(38,58+hy,SKIN[0])}
  // Head.
@@ -83,8 +82,6 @@ function front({pose='wait',eyes='open',mouth='worried',step=0,bob=0,wind=0}){
  for(const x of [25,45]){p.set(x,41+hy,'#ff9d8c');p.set(x+1,41+hy,'#ffb5a2');p.set(x+(x<36?2:-1),41+hy,'#ff9d8c')}
  if(mouth==='worried')for(const [x,y,c] of [[35,43,'#b5453f'],[36,43,'#b5453f'],[35,44,'#e98a78'],[36,44,'#e98a78']])p.set(x,y+hy,c);
  if(mouth==='smile')stamp(p,33,42+hy,['MMMMMM','MwwwwM','.MTTM.','..MM..'],{M:'#8f2d30',w:'#ffffff',T:'#ee7d76'});
- if(pose==='wave'){const k=step%2?2:-2,hx=13.5+k,hh=33+hy,t=k>0?.8:-.8;sleeve(p,at([[26,52.5],[18.6,48],[hx+.6,40]]),false);
-  lay(p,any(inEllipse(hx,hh,3.2,3.2),inLimb([[hx,hh],[hx+.4,hh+3.4]],[4,4]),...[[-2.4,-4.6],[-.2,-5.8],[2,-5.2]].map(([u,v])=>inLimb([[hx+u*.8,hh-1],[hx+u+t,hh+v]],[1.9,1.8])),inLimb([[hx+2,hh],[hx+4.8,hh-1.8]],[2,1.8])),SKIN,{dx:1,dy:1,lx:0,ly:0})}
  return outline(p);
 }
 
@@ -133,7 +130,7 @@ function back({step=0}){
  shine(p,hair,[[23,24+hy,2],[26,23+hy,2],[30,22+hy,3],[35,22+hy,3],[41,22+hy,2],[45,23+hy,3]]);ahoge(p,36,13+hy,1);
  return outline(p);
 }
-const FR=[front({}),front({bob:1,wind:1}),front({eyes:'shut'}),front({pose:'wave',eyes:'happy',mouth:'smile',step:0}),front({pose:'wave',eyes:'happy',mouth:'smile',step:1,wind:1}),front({pose:'wave',mouth:'smile',step:0}),...[0,1,2,3,4,5].map(step=>front({pose:'run',step,wind:1})),...[0,1,2,3,4,5].map(step=>side({step})),...[0,1,2,3,4,5].map(step=>back({step}))];
+const FR=[front({}),front({bob:1,wind:1}),front({eyes:'shut'}),front({eyes:'happy',mouth:'smile'}),front({eyes:'happy',mouth:'smile',bob:1,wind:1}),front({mouth:'smile'}),...[0,1,2,3,4,5].map(step=>front({pose:'run',step,wind:1})),...[0,1,2,3,4,5].map(step=>side({step})),...[0,1,2,3,4,5].map(step=>back({step}))];
 module.exports={FR,W,H,rgb,INK,SOFT,EYE,EYES,Pic,inPoly,inEllipse,inLimb,any,both,not,lay,line,stamp,add,curl,outline,sheet,png};
 if(require.main===module){fs.writeFileSync(require('path').join(__dirname,'../dist/survivor-mina.png'),png(sheet(FR)));console.log('frames',FR.length,W,H,'colours',new Set(FR.flatMap(f=>f.p)).size-1)}
 function sheet(frames,cols=6,CW=80,CH=96){const w=CW*cols,h=CH*Math.ceil(frames.length/cols),d=Buffer.alloc(w*h*4);frames.forEach((f,i)=>{const ox=i%cols*CW+(CW-W)/2,oy=Math.floor(i/cols)*CH+2;for(let y=0;y<H;y++)for(let x=0;x<W;x++){const c=f.p[y*W+x];if(!c)continue;const [r,g,b]=rgb(c),o=((oy+y)*w+ox+x)*4;d[o]=r;d[o+1]=g;d[o+2]=b;d[o+3]=255}});return{w,h,d}}

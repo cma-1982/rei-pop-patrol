@@ -1,7 +1,7 @@
 import {SHEET,FRAMES,CAST} from './pixel-survivors.js';
 // The final scene follows how many of the fifteen survivors were rescued, and shows exactly those people.
 export const ENDINGS=[
- {id:'all',rescued:15,title:'全員で迎える朝',text:()=>'15人全員を救助。足立レイはひとりずつ無事を確かめて、朝日の中で手を振った。'},
+ {id:'all',rescued:15,title:'全員で迎える朝',text:()=>'15人全員を救助。足立レイはひとりずつ無事を確かめて、朝日の中でVサインをした。'},
  {id:'lights',rescued:10,title:'灯りの戻る街',text:n=>`${n}人が避難所に着き、街に灯りが戻り始めた。間に合わなかった声も、足立レイは記録に残した。`},
  {id:'promise',rescued:5,title:'夜明けの約束',text:n=>`${n}人が夜明けにたどり着いた。「次は、もっと早く行きます」。足立レイは静かに機体を整えた。`},
  {id:'ember',rescued:1,title:'小さな灯り',text:n=>`助けられたのは${n}人。それでも、その灯りは消えなかった。足立レイは、もう一度街へ歩き出す。`},
@@ -26,7 +26,7 @@ export function createEndingScene(canvas){
  const rect=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(Math.round(x*S),Math.round(y*S),Math.round(w*S),Math.round(h*S))};
  function survivor(x,y,i){
   // One dot of the sheet is one dot of this picture, so that the people look as they did in the streets.
-  if(ready(people?.[i])){const [w,h]=SHEET.cell,frame=i%3===1?FRAMES.smile:FRAMES.wave[i%2];rect(x-15,y-1,30,2.5,'#00000038');c.drawImage(people[i],frame%SHEET.cols*w,Math.floor(frame/SHEET.cols)*h,w,h,Math.round(x*S-w/2),Math.round(y*S-SHEET.feet),w,h);return}
+  if(ready(people?.[i])){const [w,h]=SHEET.cell,frame=i%3===1?FRAMES.smile:FRAMES.thanks[i%2];rect(x-15,y-1,30,2.5,'#00000038');c.drawImage(people[i],frame%SHEET.cols*w,Math.floor(frame/SHEET.cols)*h,w,h,Math.round(x*S-w/2),Math.round(y*S-SHEET.feet),w,h);return}
   const shirt=SHIRTS[i%3],skin=i%3===1?'#e8c7a8':'#ffe2bd',wave=i%2===0;
   rect(x-6,y,12,1.5,'#00000040');rect(x-3.5,y-9,3,9,'#536577');rect(x+.5,y-9,3,9,'#536577');rect(x-4.5,y-19,9,11,shirt);
   rect(x-4,y-28,8,8,skin);rect(x-4.5,y-29.5,9,3.5,HAIR[i%3]);rect(x-2.5,y-25,1.3,1.8,'#334151');rect(x+1.2,y-25,1.3,1.8,'#334151');

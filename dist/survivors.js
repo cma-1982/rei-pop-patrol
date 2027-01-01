@@ -306,7 +306,7 @@ export function animateSurvivor(g,mode,time,towards=null){
   arms.forEach((a,i)=>pose(i,.1-Math.sin(time*9+i*Math.PI)*.7,(i?1:-1)*.12,1.35));settle();return;
  }
  const breath=Math.sin(t*1.8);legs.forEach((l,i)=>{l.rotation.x=i===seed%2?.05:-.03;l.userData.shin.rotation.x=i===seed%2?-.1:0});
- if(happy){torso.rotation.x=0;head.rotation.set(.05+Math.sin(t*3)*.04,0,Math.sin(t*2.2)*.08);pose(0,2.45,-.42,.55+Math.sin(t*8)*.12);arms[0].rotation.z=-.42+Math.sin(t*8)*.16;if(look.who==='gen'||look.who==='takumi')pose(1,.5,.06,1.0);else pose(1,.12,.1,.5);settle();return}
+ if(happy){torso.rotation.x=0;head.rotation.set(.05+Math.sin(t*3)*.04,0,Math.sin(t*2.2)*.08);if(look.who==='gen'||look.who==='takumi'){pose(0,.12,-.1,.5);pose(1,.5,.06,1.0)}else for(const i of [0,1])pose(i,.42,(i?-1:1)*.34,1.72+i*.05,(i?1:-1)*.32);settle();return}
  // Hands held together at the chest, shivering, looking from side to side.
  const shiver=Math.sin(t*19)*.01;torso.rotation.x=-.04+breath*.012;head.rotation.set(-.04,Math.sin(t*.9)*.38,Math.sin(t*17)*.01);
  if(look.who==='gen'){pose(0,.25,-.05,.5+shiver);pose(1,.7+breath*.03,.1,.75+shiver)}

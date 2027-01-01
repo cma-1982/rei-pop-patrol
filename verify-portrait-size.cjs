@@ -6,5 +6,5 @@ const assert=require('assert');
  run(2,{});assert.equal(parent.dataset.combat,'yes','holds after losing sight');
  run(5,{mode:'paused'});assert.equal(parent.dataset.combat,'yes','pause keeps the size');
  run(1,{});assert.equal(parent.dataset.combat,'no','returns to large');
- run(1,{combat:true});run(.1,{mode:'won'});assert.equal(parent.dataset.combat,'no','full size on the result screen');
+ run(1,{combat:true});run(.1,{mode:'boss_defeat'});assert.equal(parent.dataset.action,'MISSION CLEAR','the V sign starts as the boss falls');assert.equal(parent.dataset.combat,'no');run(.1,{mode:'won'});assert.equal(parent.dataset.combat,'no','full size on the result screen');
  console.log('PASS: portrait size follows combat')})().catch(e=>{console.error(e);process.exit(1)});

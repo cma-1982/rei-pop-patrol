@@ -57,7 +57,7 @@ CAST.kaede={tall:2,skin:['#e4a584','#ffd8be','#ffeada'],hair:['#55202a','#93404a
   if(k.view==='side'){for(const d of [0,1])line(k.p,k.at([[41+d,48],[42+d,58],[42+d,69]]),'#e0483a',t);burst(k,t,32,60,8,4)}
   if(k.view==='back')burst(k,t,36,58,14,7.4);
   lay(k.p,k.poly(k.view==='side'?[[31.6,45],[43,45],[43.6,49],[31,49.6]]:[[29,45],[43,45],[44.4,48.6],[36,51.4],[27.6,48.6]]),TOWEL,{dx:1,dy:1});if(k.view==='front')lay(k.p,k.poly([[31,48.6],[34.4,50],[33.6,57],[30,56]]),TOWEL,{dx:1,dy:1})},
- arms(k,arm,R,L){if(k.pose==='wave'){arm([R,[51.6,58],[47,62.6]]);shell(k,46,58,6.4);return true}arm([R,[50.4,61],[44.6,62.4]]);arm([L,[21.6,61],[27.4,62.4]]);shell(k,36,59+k.w*.4);return true},
+ arms(k,arm,R,L){arm([R,[50.4,61],[44.6,62.4]]);arm([L,[21.6,61],[27.4,62.4]]);shell(k,36,59+k.w*.4);return true},
  armsSide(k,arm){shell(k,49,57+k.f*.4,6.6);arm([[36,53],[36.6,61],[43.6,61.4+k.f*.4]])},
  hairFront(k){hair(k,k.c(23.4,28,21,38,22.6,46,5),k.c(48.6,28,51,38,49.4,46,5));const h=hair(k,dome(k),k.c(25,21,20.4,25,18.6,31,6),k.c(47,21,51.6,25,53.4,31,6),...FRINGE(k));strands(k,h,LINES);shine(k,h,SHINE);const b=lay(k.p,k.poly([[21.6,22],[50.4,22],[51,25.6],[21,25.6]]),['#a82c20','#e0483a','#ff8a72'],{dx:1,dy:1});for(const x of [27,33,39,45])b.dots([[x,24+k.hy],[x+1,23+k.hy]],WHITE)},
  hairSide(k){const f=k.f;hair(k,k.c(27,17,13,14,7,31+f,10),k.c(26,19,16,24,9,40-f,8));const h=hair(k,both(k.ell(35.6,29.5,14.8,15.2),(x,y)=>y<27+k.hy||x<36-(y-k.hy-27)*.35),k.c(37,29,39.4,38,36,46+f*.3,5),...FRINGE_S(k));strands(k,h,LINES_S);shine(k,h,SHINE_S);lay(k.p,k.poly([[22,22.4],[50,22.4],[50.6,26],[21.6,26]]),['#a82c20','#e0483a','#ff8a72'],{dx:1,dy:1});lay(k.p,k.ell(25.4,18.6,2.6,2.8),TOWEL,thin)},

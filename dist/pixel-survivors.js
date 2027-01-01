@@ -3,7 +3,7 @@ import * as T from './vendor/three.module.js';
 // Survivors drawn as pixel art, in the manner of Rei's portrait: a flat picture that always faces the viewer.
 // The sheets are made by art/survivor-mina.cjs and art/survivor-cast.cjs. Each cell keeps an empty margin so that mipmaps don't mix frames.
 export const SHEET={cell:[80,96],cols:6,rows:4,feet:90.6,metres:2.05/92};
-export const FRAMES={wait:[0,1],blink:2,wave:[3,4],smile:5,front:6,side:12,back:18,run:6};
+export const FRAMES={wait:[0,1],blink:2,thanks:[3,4],smile:5,front:6,side:12,back:18,run:6};
 // Same order as PEOPLE in story.js and LOOKS in survivors.js.
 export const CAST=['mina','takumi','haru','yuji','sachi','ren','gen','nagi','akari','mei','daichi','rin','kaede','tetsu','hina'];
 const loaded=new Map();
@@ -44,7 +44,7 @@ function pick(s,fallen,heading,x,z){
  const t=s.time+s.seed*1.7;s.flip=false;
  if(fallen){s.frame=FRAMES.blink;return}
  if(s.mode==='flee'){const v=viewOf(heading,x,z,s.view);s.view=v.view;s.flip=v.flip;s.frame=FRAMES[v.view]+Math.floor(s.time*10)%FRAMES.run;return}
- if(s.mode==='saved'){s.frame=t%3>2.2?FRAMES.smile:FRAMES.wave[Math.floor(t*4)%2];return}
+ if(s.mode==='saved'){s.frame=t%3>2.2?FRAMES.smile:FRAMES.thanks[Math.floor(t*1.7)%2];return}
  s.frame=t%3.1<.13?FRAMES.blink:FRAMES.wait[Math.floor(t*1.7)%2];
 }
 

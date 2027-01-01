@@ -1,11 +1,12 @@
 import {MELEE_DURATION} from './melee-view.js';
 export function createPortrait(canvas,label){
  canvas.width=128;canvas.height=128;const c=canvas.getContext('2d');c.imageSmoothingEnabled=false;
- const image=file=>{if(typeof Image==='undefined')return null;const i=new Image();i.src=new URL(file,import.meta.url).href;return i},bust=image('./rei-bust-actions.webp'),shotSheet=image('./rei-bust-fire-v2.webp'),extra=image('./rei-actions.webp'),meleeSheet=image('./rei-melee-actions.webp'),kickSheet=image('./rei-portrait-kick-v2.webp'),rodSheet=image('./rei-portrait-rod-v1.webp'),healSheet=image('./rei-heal-v1.webp'),jumpSheet=image('./rei-thruster-wings-v1.webp'),missileSheet=image('./rei-portrait-missile-v1.webp');
+ const image=file=>{if(typeof Image==='undefined')return null;const i=new Image();i.src=new URL(file,import.meta.url).href;return i},bust=image('./rei-bust-actions.webp'),shotSheet=image('./rei-bust-fire-v2.webp'),extra=image('./rei-actions.webp'),meleeSheet=image('./rei-melee-actions.webp'),kickSheet=image('./rei-portrait-kick-v2.webp'),rodSheet=image('./rei-portrait-rod-v1.webp'),healSheet=image('./rei-heal-v1.webp'),jumpSheet=image('./rei-thruster-wings-v1.webp'),missileSheet=image('./rei-portrait-missile-v1.webp'),victorySheet=image('./rei-victory-v1.png');
  let active='idle',started=0,until=0,lastTime=0,clock=0,previous='',lastFrame=-1,activeWeapon='rod',wasAirborne=false,landingPending=false,landingStarted=null,ignitionPending=false,ignitionStarted=null,missilePending=false,previousEvent='',combatUntil=-1;
  const duration={shot:.36,melee:MELEE_DURATION,hurt:.64,reload:1.35,heal:.75,rescue:.8,missile:1.3,jump:.4,head:.4};
  const titles={idle:'READY',walk:'MOVING',shot:'FIRE!',melee:'MELEE',hurt:'DAMAGE',reload:'RELOADING',heal:'REPAIRED',rescue:'RESCUED',missile:'MISSILE!',jump:'JUMP',head:'HEADSHOT',lost:'REBOOT',won:'MISSION CLEAR'};
  function update(v){
+  if(v.mode==='boss_defeat')v={...v,mode:'won'}; // the V sign starts as the boss falls
   const dt=Math.max(0,Math.min(.2,v.t-lastTime));lastTime=v.t;if(v.mode!=='paused')clock+=dt;
   if(v.mode!=='paused'){
    if(v.event==='missile'&&previousEvent!=='missile')missilePending=true;previousEvent=v.event||'';
@@ -30,11 +31,12 @@ export function createPortrait(canvas,label){
   else if(active==='jump'){sheet=jumpSheet;col=landingStarted!==null?(clock-landingStarted<.14?1:0):ignitionStarted!==null&&clock-ignitionStarted<.24?(clock-ignitionStarted<.04?0:clock-ignitionStarted<.08?1:clock-ignitionStarted<.16?2:3):1}
   else if(active==='heal'){sheet=healSheet;col=Math.min(3,Math.floor((clock-started)/(duration.heal/4)))}
   else if(active==='missile'){sheet=missileSheet;const age=clock-started;col=age<.15?0:age<.3?1:2+Math.floor((age-.3)/.12)%2}
-  else if(active==='rescue'||active==='won'){sheet=bust;row=1;col=0}
-  else if(['reload','heal','lost'].includes(active)){sheet=extra;const frame={reload:5,heal:8,rescue:10,missile:9,lost:11,won:10}[active];col=frame%4;row=Math.floor(frame/4)}
+  else if(active==='won'){sheet=victorySheet;col=Math.floor(clock*5)%4}
+  else if(active==='rescue'){sheet=bust;row=1;col=0}
+  else if(['reload','heal','lost'].includes(active)){sheet=extra;const frame={reload:5,heal:8,rescue:10,missile:9,lost:11}[active];col=frame%4;row=Math.floor(frame/4)}
   else{const cycle=Math.floor(clock*(active==='walk'?10:4))%16;col=cycle<12?0:cycle-12}
   if(!sheet?.complete||!sheet.naturalWidth){c.clearRect(0,0,128,128);return}
-  const w=sheet.naturalWidth/4,h=sheet.naturalHeight/(sheet===extra?3:sheet===kickSheet||sheet===rodSheet||sheet===healSheet||sheet===jumpSheet||sheet===missileSheet?1:4);c.clearRect(0,0,128,128);
+  const w=sheet.naturalWidth/4,h=sheet.naturalHeight/(sheet===extra?3:sheet===kickSheet||sheet===rodSheet||sheet===healSheet||sheet===jumpSheet||sheet===missileSheet||sheet===victorySheet?1:4);c.clearRect(0,0,128,128);
   // A small body sway follows movement without interrupting the current action.
   const moving=v.moving&&!(v.jump>.03),phase=clock*(v.running?13:8),dx=moving?Math.round(Math.sin(phase)*(v.running?3:1.5)):0,dy=moving?Math.round(Math.abs(Math.sin(phase))*(v.running?4:2)):0;
   if(sheet===missileSheet)c.drawImage(sheet,col*w,0,w,h,0,-55,128,170.6);
