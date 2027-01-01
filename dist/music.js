@@ -1,5 +1,7 @@
 // Shibuya keeps the original night theme; every later district has music of its own (art/music-stages.cjs).
 export const DISTRICT_TRACKS=['stage','shinjuku','asakusa','machida','adachi'];
+// The stored setting keeps its old 0-0.4 range; this lifts what is heard by about 7 dB.
+export const MUSIC_LIFT=2.2;
 // BGM has its own switch and gain, leaving combat warnings clear.
 export function createMusic(button){
  const tracks=typeof Audio==='undefined'?{}:{stage:new Audio(new URL('./audio/music-night-v2.ogg',import.meta.url).href),boss:new Audio(new URL('./audio/music-boss-v2.ogg',import.meta.url).href),vehicle:new Audio(new URL('./audio/music-vehicle-v1.ogg',import.meta.url).href),
@@ -16,7 +18,7 @@ export function createMusic(button){
    else if(state==='travel')next=streetTrack();
   }
   if(next!==current){current=next;if(next&&tracks[next]){const promise=tracks[next].play();promise?.catch(()=>{})}}
-  for(const [key,t] of Object.entries(tracks)){if(!next){t.volume=0;t.pause();continue}const fade=state==='boss_defeat'?Math.max(0,1-Math.max(0,defeatTime-3.5)/1.8):1,target=key===next?volume*fade*(key==='vehicle'?.85:1):0,amount=Math.min(1,Math.max(0,dt)*3);t.volume=Math.max(0,Math.min(1,t.volume+(target-t.volume)*amount));if(key!==next&&t.volume<.001){t.pause();t.volume=0}}
+  for(const [key,t] of Object.entries(tracks)){if(!next){t.volume=0;t.pause();continue}const fade=state==='boss_defeat'?Math.max(0,1-Math.max(0,defeatTime-3.5)/1.8):1,target=key===next?volume*MUSIC_LIFT*fade*(key==='vehicle'?.85:1):0,amount=Math.min(1,Math.max(0,dt)*3);t.volume=Math.max(0,Math.min(1,t.volume+(target-t.volume)*amount));if(key!==next&&t.volume<.001){t.pause();t.volume=0}}
  }
  // Once sound is running, the tracks play through the shared mixer. Until then they play directly.
  let routed=false;function route(input){if(routed||!input)return;routed=true;for(const track of Object.values(tracks))input.context.createMediaElementSource(track).connect(input)}

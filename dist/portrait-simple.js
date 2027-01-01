@@ -43,6 +43,7 @@ export function createPortrait(canvas,label){
   else if(sheet===jumpSheet)c.drawImage(sheet,col*w,0,w,h,-20,[-43,-40,-40,-39][col],167.4,223.2);
   else if(sheet===rodSheet||sheet===healSheet)c.drawImage(sheet,col*w,row*h,w,h,dx,-21.3+dy,128,170.6);
   else if(sheet===kickSheet)c.drawImage(sheet,col*w,row*h,w,h,dx,dy,128,170.6);
+  else if(active==='lost')c.drawImage(sheet,col*w+w*.04,row*h+h*.22,w*.68,h*.74,0,4,128,124); // the kneeling pose sits lower and further left than the rest
   else if(sheet!==extra)c.drawImage(sheet,col*w,row*h,w,h,dx,dy,128,128);
   else c.drawImage(sheet,col*w+w*.18,row*h,w*.69,h*.66,dx,dy,128,128);
   // Brief pixel jets at the monitor edges make the jump ignition visible.

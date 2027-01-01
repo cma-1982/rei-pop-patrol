@@ -23,7 +23,7 @@ export function createMixer(audio){
  safety.threshold.value=-2;safety.ratio.value=20;safety.attack.value=.002;safety.release.value=.12;safety.knee.value=0;
  // The browser adds about 1 dB of make-up gain to this limiter; take it back off.
  out.gain.value=.88;out.connect(safety);safety.connect(audio.destination);
- if(tone){tone.type='lowpass';tone.frequency.value=2600;tone.Q.value=.5;tone.connect(duck)}
+ if(tone){tone.type='lowpass';tone.frequency.value=5200;tone.Q.value=.5;tone.connect(duck)}
  duck.connect(out);ambience.connect(out);
  let base=1,level=1,until=0,fighting=null,menu=false;
  const settle=(at,time)=>duck.gain.setTargetAtTime(base,at,time/3);
@@ -36,8 +36,8 @@ export function createMixer(audio){
   },
   scene(isFighting,isMenu){
    if(isFighting===fighting&&isMenu===menu)return;const now=audio.currentTime;
-   if(isFighting!==fighting)tone?.frequency.setTargetAtTime(isFighting?16000:2600,now,isFighting?.35:1.4);
-   fighting=isFighting;menu=isMenu;base=(isFighting?1:.82)*(isMenu?toGain(-5):1);
+   if(isFighting!==fighting)tone?.frequency.setTargetAtTime(isFighting?18000:5200,now,isFighting?.35:1.4);
+   fighting=isFighting;menu=isMenu;base=(isFighting?1:.92)*(isMenu?toGain(-5):1);
    if(now>=until){duck.gain.cancelScheduledValues(now);settle(now,1)}else settle(until,1);
   }
  };
