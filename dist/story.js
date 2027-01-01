@@ -54,6 +54,8 @@ export function createStory($){
  return{
   radio,names,
   reset(){fates=nobody();visited=new Set();said=new Set();radio([]);render(null)},
+  // Going back to a district: everyone else's outcome stays as it was on the best visit.
+  resume(stage,saved){fates=PEOPLE.map((group,s)=>s===stage?[]:[...(saved?.[s]||[])]);visited=new Set(PEOPLE.map((group,s)=>s).filter(s=>s<stage));said=new Set();radio([]);render(null)},
   // Every (re)start of a district forgets its outcomes; a checkpoint then restores them.
   enter(stage,first=false){const again=!first&&visited.has(stage);visited.add(stage);fates[stage]=[];said=new Set();
    radio(again?[rei('もう一度。今度は、間に合わせます。')]:[[line(ON_AIR,'渋谷に三人、取り残されています。どうか……。'),rei('了解。声のする方へ、向かいます。')],[line(ON_AIR,'新宿は、空まで燃えています。それでも、三人。'),rei('確認しました。進みます。')],[line(AKARI,'すぐ外で、足音がします。……放送は、続けます。'),rei('もう着きます。切らないでください。')],[voice('町田の駅前です。雨の中に、まだ三人います。','救難信号を確認。雨の中に、三人。'),rei('了解。足音に、気をつけて進みます。')],[voice('足立区。……これが、最後の信号です。','最後の信号です。三人、残っています。'),rei('私の名前の街です。必ず、連れて帰ります。')]][stage])},

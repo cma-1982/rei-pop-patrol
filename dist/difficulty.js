@@ -19,11 +19,11 @@ export function createDifficulty(storage=defaultStorage()){
 // Chosen on the title screen; also changeable from PAUSE without losing progress.
 export function bindDifficulty(difficulty,$,onChange=()=>{}){
  function show(){
-  for(const [id,button] of [['normal',$('modeNormal')],['easy',$('modeEasy')]])button.ariaPressed=String(difficulty.id===id);
+  for(const [id,button] of [['normal',$('modeNormal')],['easy',$('modeEasy')],['normal',$('stageNormal')],['easy',$('stageEasy')]])button.ariaPressed=String(difficulty.id===id);
   $('modeNote').textContent=difficulty.note;$('pauseEasy').checked=difficulty.easy;
  }
  function choose(id){difficulty.set(id);show();onChange(difficulty)}
- $('modeNormal').onclick=()=>choose('normal');$('modeEasy').onclick=()=>choose('easy');
+ $('modeNormal').onclick=$('stageNormal').onclick=()=>choose('normal');$('modeEasy').onclick=$('stageEasy').onclick=()=>choose('easy');
  $('pauseEasy').onchange=()=>choose($('pauseEasy').checked?'easy':'normal');
  show();
 }

@@ -14,9 +14,9 @@ export function shareText({rank,easy,totals},ending){return `ADACHI OF THE DEAD 
 function defaultStorage(){try{return globalThis.localStorage??null}catch{return null}}
 
 export function createCampaign(storage=defaultStorage()){
- let stages=[],retries=0,failedTime=0,valid=true,easy=false;const key=()=>easy?EASY_KEY:STORAGE_KEY;
- function reset(startEasy=false){stages=[];retries=0;failedTime=0;valid=true;easy=startEasy}
- function loadBest(){try{const raw=storage?.getItem(key());if(!raw)return null;const b=JSON.parse(raw);return b&&RANK_ORDER.includes(b.rank)?b:null}catch{return null}}
+ let stages=[],retries=0,failedTime=0,valid=true,easy=false,attempt={retries:0,failedTime:0,easy:false};const key=()=>easy?EASY_KEY:STORAGE_KEY;
+ function reset(startEasy=false){stages=[];retries=0;failedTime=0;valid=true;easy=startEasy;attempt={retries:0,failedTime:0,easy:startEasy}}
+ function loadBest(which=key()){try{const raw=storage?.getItem(which);if(!raw)return null;const b=JSON.parse(raw);return b&&RANK_ORDER.includes(b.rank)?b:null}catch{return null}}
  function saveBest(best){try{storage?.setItem(key(),JSON.stringify(best));return true}catch{return false}}
  function totals(){
   const cleared=stages.filter(Boolean);
@@ -28,13 +28,17 @@ export function createCampaign(storage=defaultStorage()){
   // Warps and test runs never count toward records.
   invalidate(){valid=false},
   // Any use of EASY moves the whole run to the EASY records.
-  useEasy(){easy=true},
+  useEasy(){easy=true;attempt.easy=true},
+  // One visit to one district, for its own record.
+  enterStage(startEasy=false){attempt={retries:0,failedTime:0,easy:startEasy};if(startEasy)easy=true},
+  get attempt(){return{...attempt}},
   get valid(){return valid},
-  recordFailure(){retries++},
-  addFailedTime(seconds){if(Number.isFinite(seconds)&&seconds>0)failedTime+=seconds},
+  recordFailure(){retries++;attempt.retries++},
+  addFailedTime(seconds){if(Number.isFinite(seconds)&&seconds>0){failedTime+=seconds;attempt.failedTime+=seconds}},
   recordClear(index,{kills=0,headshots=0,rescued=0,time=0}={}){stages[index]={kills,headshots,rescued:Math.min(SURVIVORS_PER_STAGE,rescued),time}},
   totals,
-  best:loadBest,
+  best:(wantEasy=easy)=>loadBest(wantEasy?EASY_KEY:STORAGE_KEY),
+  finishedBefore:()=>!!(loadBest(STORAGE_KEY)||loadBest(EASY_KEY)),
   // Called on the final clear. Saves bests only for a complete, untouched run.
   complete(){
    const t=totals(),full=t.cleared===STAGE_COUNT&&stages.length===STAGE_COUNT;
