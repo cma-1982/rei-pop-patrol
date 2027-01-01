@@ -25,9 +25,10 @@ export function createExploration(scene,obstacles,blockers){
    const boardPoint=i===0?vehicle.position.clone().add(new T.Vector3(0,0,2.3)):gatePoint;checkpoints.push({item,gatePoint,boardPoint,itemPoint,gate,door:null,pickup,gateLabel,seen:false,collected:false,open:false})
   }
  }
- function update(position,phase,dt=.04){if(!enabled)return null;for(const e of owned)if(e.opening){e.mesh.position.y+=dt*3.5;if(e.mesh.position.y>5){e.mesh.visible=false;e.opening=false}}
+ // `hold` keeps the truck from leaving, even with the key in hand.
+ function update(position,phase,dt=.04,hold=()=>false){if(!enabled)return null;for(const e of owned)if(e.opening){e.mesh.position.y+=dt*3.5;if(e.mesh.position.y>5){e.mesh.visible=false;e.opening=false}}
   for(let i=0;i<checkpoints.length;i++){const c=checkpoints[i];if(!c.collected)c.pickup.mesh.rotation.y+=dt*.8;if(!c.collected&&Math.hypot(position.x-c.itemPoint.x,position.z-c.itemPoint.z)<1.1){c.collected=true;remove(c.pickup);return{type:'item',step:i+1,name:c.item.name}}
-   if(!c.open&&Math.hypot(position.x-c.boardPoint.x,position.z-c.boardPoint.z)<(i===0?1.35:2.2)){if(c.collected){c.open=true;if(i===0){remove(c.gate);c.gateLabel.hide();if(vehicleEntry)remove(vehicleEntry)}else{open(c.gate);c.gateLabel.hide()}return{type:'opened',step:i+1,name:c.item.name}}if(!c.seen&&phase==='extract'){c.seen=true;return{type:'locked',step:i+1,name:c.item.name}}}}
+   if(!c.open&&Math.hypot(position.x-c.boardPoint.x,position.z-c.boardPoint.z)<(i===0?1.35:2.2)){if(c.collected&&i===0&&hold()){if(!c.held){c.held=true;return{type:'held',step:1,name:c.item.name}}continue}if(c.collected){c.open=true;if(i===0){remove(c.gate);c.gateLabel.hide();if(vehicleEntry)remove(vehicleEntry)}else{open(c.gate);c.gateLabel.hide()}return{type:'opened',step:i+1,name:c.item.name}}if(!c.seen&&phase==='extract'){c.seen=true;return{type:'locked',step:i+1,name:c.item.name}}}else if(c.held&&Math.hypot(position.x-c.boardPoint.x,position.z-c.boardPoint.z)>5)c.held=false}
   return null
  }
  function goal(){const c=checkpoints.find(x=>!x.open);if(!c)return null;const step=checkpoints.indexOf(c)+1;if(c.collected||!c.seen)return{pos:c.boardPoint,title:c.collected?c.item.name+(step===1?'を車両に使う':'をゲートに使う'):(step===1?'救助車両を確認':`封鎖ゲート ${step}/3 を確認`),tag:step===1?'VEHICLE':'GATE',index:'!'};return{pos:c.itemPoint,title:`街の中で${c.item.name}を探す`,tag:'ITEM',index:'◇'}}

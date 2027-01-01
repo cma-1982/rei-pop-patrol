@@ -1,4 +1,5 @@
 import {batchStaticMeshes} from './static-batch.js';
+import {createManhole} from './manhole-models.js';
 import {makeMaze} from './maze-layout.js';
 import {createNavigator} from './navigation.js';
 import {createStreetProps} from './street-props.js';
@@ -7,13 +8,14 @@ import {dressDistrict,DISTRICT_STYLE} from './district-dressing.js';
 import * as T from './vendor/three.module.js';
 const layouts=[0,1,2,3,4].map(i=>makeMaze(i));
 // `threat` scales enemy health and damage; it grows slowly at the end so that the last districts test stamina, not luck.
+// `style`: the attacks that only this boss has (see styledMove in mission-game.js).
 // `creature`: small spiders or birds that hunt in the streets. `embers`: the boss calls down fire below half health.
 export const STAGES=[
- {name:'SHIBUYA / 渋谷区',motif:'崩れた繁華街の迷路',color:'#b56772',fog:'#292439',boss:'CROSSING COLOSSUS',bossHp:32,speed:1,interval:12,threat:0},
+ {name:'SHIBUYA / 渋谷区',motif:'崩れた繁華街の迷路',color:'#b56772',fog:'#292439',boss:'CROSSING COLOSSUS',style:'crossing',bossHp:32,speed:1,interval:12,threat:0},
  {name:'SHINJUKU / 新宿区',motif:'炎上する高層街の路地',color:'#658da6',fog:'#192b38',boss:'TOWER WEAVER',bossType:'spider',bossHp:48,speed:1.14,interval:10,threat:1,creature:['spider']},
  {name:'ASAKUSA / 台東区',motif:'灰に沈む門前町の迷路',color:'#c77947',fog:'#32232a',boss:'ASH RAPTOR',bossType:'bird',bossHp:68,speed:1.28,interval:8,threat:2,creature:['bird']},
- {name:'MACHIDA / 神奈川県町田市',motif:'雨に沈む駅前の迷路',color:'#4fa39c',fog:'#1d353c',boss:'TERMINAL HULK',bossHp:60,speed:1.29,interval:8,threat:1.7,creature:['bird']},
- {name:'ADACHI / 足立区',motif:'夜明け前の下町の迷路',color:'#d98a6a',fog:'#93656a',boss:'PHANTOM STACK',bossHp:92,speed:1.34,interval:7.5,threat:2.6,creature:['spider','bird'],embers:true}
+ {name:'MACHIDA / 神奈川県町田市',motif:'雨に沈む駅前の迷路',color:'#4fa39c',fog:'#1d353c',boss:'TERMINAL HULK',style:'dozer',bossHp:60,speed:1.29,interval:8,threat:1.7,creature:['bird']},
+ {name:'ADACHI / 足立区',motif:'夜明け前の下町の迷路',color:'#d98a6a',fog:'#93656a',boss:'PHANTOM STACK',style:'furnace',bossHp:92,speed:1.34,interval:7.5,threat:2.6,creature:['spider','bird'],embers:true}
 ].map((stage,i)=>({...stage,radio:[layouts[i].survivor.x,layouts[i].survivor.z],survivors:[[layouts[i].survivor.x,layouts[i].survivor.z]],exit:[layouts[i].exit.x,layouts[i].exit.z]}));
 export function createStageScenery(scene,obstacles=[],blockers=[]){
  const root=new T.Group();scene.add(root);const streetProps=createStreetProps(scene);let layout,dressing=null;const collisionObstacles=[],collisionMeshes=[],flames=[],manholes=[],decorations=[],bossRoofs=[];
@@ -73,16 +75,8 @@ export function createStageScenery(scene,obstacles=[],blockers=[]){
   for(const {x,z} of positions){
    if(obstacles.some(o=>Math.abs(x-o.x)<o.w/2+.8&&Math.abs(z-o.z)<o.d/2+.8))continue;
    const origin=new T.Vector3(x,0,z);
-   const rim=new T.Mesh(new T.CylinderGeometry(.7,.7,.055,16),new T.MeshStandardMaterial({color:'#748186',roughness:.85}));
-   rim.position.set(x,.032,z);drains.add(rim);
-   const opening=new T.Mesh(new T.CircleGeometry(.59,16),new T.MeshBasicMaterial({color:'#121b22'}));
-   opening.rotation.x=-Math.PI/2;opening.position.set(x,.064,z);drains.add(opening);
-   const lid=new T.Mesh(new T.CylinderGeometry(.59,.59,.07,16),new T.MeshStandardMaterial({color:'#434f58',roughness:.75}));
-   lid.position.set(x,.10,z);drains.add(lid);
-   for(let i=-2;i<=2;i++){
-    const tread=new T.Mesh(new T.BoxGeometry(.82-Math.abs(i)*.10,.014,.037),new T.MeshStandardMaterial({color:'#65747e'}));
-    tread.position.set(0,.037,i*.18);lid.add(tread);
-   }
+   const parts=createManhole(index);for(const part of parts.fixed){part.position.add(origin);drains.add(part)}
+   const lid=parts.lid;lid.position.set(x,.10,z);drains.add(lid);
    manholes.push({origin,lid,occupied:false,used:false});
   }
  }

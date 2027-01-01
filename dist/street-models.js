@@ -23,6 +23,9 @@ export function createModelKit(){
   build(name){const g=new T.Group();g.name=name;for(const [list,make] of [[lit,()=>new T.MeshStandardMaterial({vertexColors:true,roughness:.85})],[glow,()=>new T.MeshBasicMaterial({vertexColors:true})]])if(list.length){const m=new T.Mesh(mergeGeometries(list),make());m.receiveShadow=list===lit;g.add(m);for(const q of list)q.dispose()}if(prints.length)g.add(...prints);return g}
  };return kit;
 }
+// Models that are placed many times are assembled once; every copy gets geometry and material of its own.
+const assembled=new Map();
+export function copies(key,make){if(!assembled.has(key))assembled.set(key,make());return[...assembled.get(key).children].map(m=>{const c=new T.Mesh(m.geometry.clone(),m.material.clone());c.position.copy(m.position);c.quaternion.copy(m.quaternion);c.receiveShadow=m.receiveShadow;return c})}
 const STEEL='#6d7c86',DARK='#262d34',PALE='#c9cfcd';
 
 const MODELS={

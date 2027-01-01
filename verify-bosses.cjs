@@ -1,0 +1,40 @@
+// Each boss's own attacks, the bulldozer, the riders and the gate warden, spider silk, and rescue before departure.
+// The game is loaded by the same sandbox as verify-checkpoint.cjs: everything above its first use of the game.
+const fs=require('fs'),path=require('path'),AsyncFunction=(async()=>{}).constructor;
+const head=fs.readFileSync(path.join(__dirname,'verify-checkpoint.cjs'),'utf8').replace(/\r\n/g,'\n').split('\n const t=context.test')[0].split('(async()=>{\n')[1].replace(/import\('\.\//g,"load('./");
+const body=`
+const t=context.test,run=s=>vm.runInContext(s,context),quiet="for(const e of [...enemies]){disposeObject(e.g);disposeObject(e.warning)}enemies=[];hp=100;hurtTimer=0;waveTimer=999;hazards.reset();";
+const begin=i=>{t.setStage(i);t.campaign.reset();t.begin();run(quiet)};
+// An open floor, so that walls do not decide the result.
+const open=()=>{run('obstacles.length=0;worldBlockers.length=0;props.items.length=0');};
+const bossOf=i=>{begin(i);run('startBoss(true);state="playing"');open();const e=t.get().enemies.find(e=>e.boss);run('for(const e of [...enemies])if(!e.boss){disposeObject(e.g);disposeObject(e.warning);enemies.splice(enemies.indexOf(e),1)}');e.summonTimer=e.debrisCooldown=e.roofCooldown=999;e.groundLeapCooldown=999;return e};
+// 1. The moves each boss chooses over many turns.
+const moves=[];
+for(let i=0;i<5;i++){const e=bossOf(i),seen=new Set();for(const phase of [0,1])for(const d of [3,7,11])for(let n=0;n<9;n++){e.hp=e.maxHp*(phase?.4:.9);e.phaseTwo=!!phase;if(i===3&&!phase===false&&e.mount)run('dismount(enemies.find(e=>e.boss))');t.player.position.set(0,0,0);e.g.position.set(0,e.ride||0,-d);Object.assign(e,{cooldown:0,recovery:0,windupLeft:0,dashLeft:0,stall:0,impulse:null,stun:0,leapAttack:null,propAttack:null,meleeCounter:0,followUpVolley:0,summonTimer:999,debrisCooldown:999,roofCooldown:999,groundLeapCooldown:999,attackKind:'',webRest:n%3?99:0});run('hp=100');t.updateBoss(e,.01);if(e.windupLeft>0)seen.add(e.leapAttack?'leap':e.attackKind)}moves.push(seen)}
+const has=(i,...k)=>k.forEach(m=>assert(moves[i].has(m),'boss '+(i+1)+' uses '+m+', saw '+[...moves[i]]));
+has(0,'quake','slam');has(1,'web','venom');has(2,'feathers','dive');has(3,'drive','rubble','blade','tyres');has(4,'mortar','steam','embers');
+for(let a=0;a<5;a++)for(let b=a+1;b<5;b++){const own=[...moves[a]].filter(m=>!moves[b].has(m));assert(own.length>=2,'bosses '+(a+1)+' and '+(b+1)+' differ')}
+// 2. Released moves put their hazards down, hurt whoever stays, and spare whoever leaves or jumps.
+const strike=(i,kind,stay)=>{const e=bossOf(i);t.player.position.set(0,0,0);e.g.position.set(0,e.ride||0,-7);e.locked=t.player.position.clone();e.attackKind=kind;e.windupLeft=.01;e.cooldown=9;e.speed=0;run('hp=100;hurtTimer=0');t.updateBoss(e,.02);if(!stay)t.player.position.set(14,0,8);for(let n=0;n<90;n++){run('hazards.update(.04,player.position,0);hurtTimer=0')}return t.get().hp};
+for(const [i,kind] of [[0,'quake'],[2,'feathers'],[3,'tyres'],[4,'mortar'],[4,'steam']]){assert(strike(i,kind,true)<100,kind+' hurts a player who stays');assert.equal(run('hazards.items.length'),0,kind+' leaves nothing behind');if(kind!=='steam')assert.equal(strike(i,kind,false),100,kind+' spares a player who moved away')}
+begin(0);open();t.player.position.set(0,0,0);run('hp=100;hazards.wave(new T.Vector3(0,0,-5),{});for(let n=0;n<60;n++)hazards.update(.04,player.position,1)');assert.equal(t.get().hp,100,'a jump clears the wave');
+// 3. The bulldozer: covers the driver, breaks at 55%, and stalls against a wall.
+{const e=bossOf(3);assert(e.mount&&e.ride>0,'the Machida boss drives');e.g.position.set(0,e.ride,-6);const from=new real.Vector3(0,.7,0),hit=traceEnemyHit(new real.Ray(from,new real.Vector3(0,0,-1)),30,[e]);assert(hit?.mount,'the machine stops low shots');
+ run('obstacles.push({x:0,z:3,w:20,d:1})');t.player.position.set(9,0,-6);e.attackKind='drive';e.locked=new real.Vector3(0,0,0);e.windupLeft=.01;e.cooldown=0;t.updateBoss(e,.02);assert(e.dashLeft>0);for(let n=0;n<45&&!e.stall;n++)t.updateBoss(e,.04);assert(e.stall>1,'a wall stops the engine');const z=e.g.position.z;t.updateBoss(e,.04);assert.equal(e.g.position.z,z,'and it stands still');
+ e.stall=0;e.hp=e.maxHp*.5;t.updateBoss(e,.04);assert(!e.mount&&e.ride===0&&e.g.position.y===0,'the machine is destroyed at half health');assert(!e.g.userData.mountBounds);assert(!e.g.children.some(c=>c.name==='bulldozer'))}
+// 4. The gate warden's shield.
+{begin(0);open();run("globalThis.w=spawnEnemy(0,-6,'warden')");const e=t.get().enemies.at(-1);assert(e.mid);e.g.rotation.y=Math.PI;e.cooldown=0;run('poseGear(w,false)');t.player.position.set(0,0,0);const shot=(y)=>traceEnemyHit(new real.Ray(new real.Vector3(0,y,0),new real.Vector3(0,0,-1)),30,[e]);
+ assert(shot(1.1).shield,'the shield takes body shots');const head=enemyHeadCenter(e.g,new real.Vector3());assert(shot(head.y).head,'the head stays open');e.cooldown=2;run('poseGear(w,false)');assert(!shot(1.1).shield,'the guard opens after an attack');e.cooldown=0;const hp=e.hp;run('hitShield(w,10,new T.Vector3())');assert.equal(e.hp,hp,'the shield saves him');run('hitShield(w,99,new T.Vector3())');assert(!e.shield&&e.type==='heavy','a broken shield leaves a walker');
+ const drops=t.get().gunDrops.length,items=t.get().pickups.length;run('damageEnemy(w,9999,new T.Vector3(0,0,-1))');assert(t.get().gunDrops.length>drops&&t.get().pickups.length>items,'a strong enemy leaves a reward')}
+// 5. Cyclists rush, hit once and lose the bike with a leg.
+{begin(1);open();run("globalThis.c=spawnEnemy(0,-7,'cyclist')");const e=t.get().enemies.at(-1);t.player.position.set(0,0,0);e.cooldown=0;run('hp=100;hurtTimer=0');let rushed=false;for(let n=0;n<70;n++){run('updateGeared(c,.04)');rushed||=e.chargeLeft>0}assert(rushed,'the cyclist rushes');assert(t.get().hp<100,'and connects with a player who stays');assert(t.get().hp>60,'only once');
+ run("damageEnemy(c,c.limbs.leg0.hp+.01,new T.Vector3(0,0,-1),false,'normal',null,'leg0')");if(t.get().enemies.includes(e)){run('updateEnemies(.04)');assert(!e.bike,'no leg, no bike');assert.equal(e.type,'walker')}}
+// 6. Spider silk slows, does not hurt, and wears off.
+{begin(1);open();t.player.position.set(0,0,0);run("hp=100;globalThis.s=spawnEnemy(0,-6,'spider');s.locked=player.position.clone();s.speed=0;s.cooldown=9;shootWeb(s)");for(let n=0;n<30;n++)run('updateProjectiles(.04)');assert(run('webLeft')>2,'silk catches the player');assert(t.get().hp===100,'without damage');
+ run(quiet+"yaw=0;keys={KeyW:true}");const walk=()=>{t.player.position.set(0,0,0);run('enemies=[]');for(let n=0;n<10;n++)t.step(.04);return -t.player.position.z};run('webLeft=99');const slow=walk();run('webLeft=0');const free=walk();assert(slow<free*.6,'movement is slower: '+slow+' / '+free);run('keys={};webLeft=.1');t.step(.2);assert.equal(run('webLeft'),0)}
+// 7. Rescue first: every section points at its own survivor, and the truck and the boss wait.
+for(let i=0;i<5;i++){begin(i);run("stage='extract'");assert.equal(run('getGoal().tag'),'RESCUE');assert(run('getGoal().pos===survivors[0].g.position'));t.openGate(0);t.step(.04);assert.equal(t.get().state,'playing','no departure');t.settle(0);assert.notEqual(run('getGoal().tag'),'RESCUE','then the key or the truck');t.step(.04);assert.equal(t.get().state,'vehicle_intro');t.endVehicle();t.step(.04);assert.equal(t.get().state,'playing');run("stage='extract'");assert(run('getGoal().pos===survivors[1].g.position'),'the second survivor after the ride');t.settle(1);run(quiet);
+ t.openGate(1);t.step(.04);assert(t.get().enemies.some(e=>e.mid),'a strong enemy waits beyond gate two');assert(run('getGoal().pos===survivors[2].g.position'),'the third survivor after gate two')}
+console.log('PASS: boss styles, bulldozer, warden, cyclists, silk and rescue order');
+`;
+new AsyncFunction('fs','path','vm','assert','require','__dirname','console','global','load',head+body).call(null,fs,path,require('vm'),require('assert'),require,__dirname,console,global,p=>import(p)).catch(e=>{console.error(e);process.exit(1)});
