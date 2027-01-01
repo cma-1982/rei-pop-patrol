@@ -2,7 +2,7 @@ import * as T from './vendor/three.module.js';
 import {mergeGeometries} from './vendor/BufferGeometryUtils.js';
 import {createPixelSurvivor,animatePixelSurvivor,hasPixelSurvivor} from './pixel-survivors.js';
 
-// The nine people of the story (same order as PEOPLE in story.js), drawn in the same anime manner as Rei:
+// The fifteen people of the story (same order as PEOPLE in story.js), drawn in the same anime manner as Rei:
 // smooth lofted bodies, painted faces, hair made of locks, stepped shading and an ink outline.
 // The outline is baked into each mesh as an inverted hull, so it costs no extra draw calls.
 const INK='#2b2630',WHITE='#f6f3ec',D=Math.PI/180;
@@ -19,6 +19,16 @@ export const LOOKS=[
   {who:'gen',skin:'#de9f7e',hair:'#e2e0da',style:'elder',eyes:'#5a4a3a',face:'elder',scale:.95,build:1.04},
   {who:'nagi',skin:'#ffc9b2',hair:'#3f3a5c',style:'pony',eyes:'#5a62b0',face:'calm',scale:.98,build:.94},
   {who:'akari',skin:'#ffccb5',hair:'#a5683a',style:'bob',eyes:'#3f8f5c',face:'soft',scale:.95,build:.92}
+ ],
+ // The modelled figures only stand in until the pictures load, so the newcomers borrow an outfit (`like`).
+ [
+  {who:'mei',like:'mina',skin:'#ffc9b2',hair:'#8a6a3a',style:'long',eyes:'#4f8a4a',face:'soft',scale:.95,build:.92},
+  {who:'daichi',like:'haru',skin:'#eab592',hair:'#2a2a33',style:'short',eyes:'#4a5a7a',face:'sharp',scale:1.05,build:1.08},
+  {who:'rin',like:'ren',skin:'#ffd0ba',hair:'#3fb3a0',style:'bob',eyes:'#b0603c',face:'sharp',scale:.98,build:.94}
+ ],[
+  {who:'kaede',like:'mina',skin:'#f6bfa0',hair:'#7a3238',style:'pony',eyes:'#b0603c',face:'calm',scale:.98,build:.95},
+  {who:'tetsu',like:'yuji',skin:'#de9f7e',hair:'#b4bac2',style:'short',eyes:'#5a4a3a',face:'elder',scale:1,build:1.14},
+  {who:'hina',like:'akari',skin:'#ffd0ba',hair:'#3b2c34',style:'bob',eyes:'#8a5a3a',face:'soft',scale:.78,build:.84}
  ]
 ];
 
@@ -130,7 +140,7 @@ function facePatch(){
 // --- people -------------------------------------------------------------------------------------
 const NECK=1.485,HEAD=.19,ELBOW=.27,KNEE=.4;
 export function createSurvivor(stage,index){
- const look=LOOKS[stage]?.[index]||LOOKS[0][0],who=look.who,b=look.build;if(hasPixelSurvivor(who))return createPixelSurvivor(who,stage,index);
+ const look=LOOKS[stage]?.[index]||LOOKS[0][0],who=look.like||look.who,b=look.build;if(hasPixelSurvivor(look.who))return createPixelSurvivor(look.who,stage,index);
  cloth??=toon({vertexColors:true});glow??=new T.MeshBasicMaterial({vertexColors:true});
  const root=new T.Group();root.name='survivor-'+stage+'-'+index;root.rotation.order='YXZ';const bones=[];
  const bone=(parent,x,y,z)=>{const g=new T.Group();g.position.set(x,y,z);parent.add(g);g.userData.parts=[[],[]];bones.push(g);return g};

@@ -5,7 +5,9 @@ import {gateDetail,heapDetail} from './barricade-models.js';
 const ITEMS=[
  [{name:'ヒューズ',sign:'FUSE',color:'#ffa54a'},{name:'保守キー',sign:'SERVICE KEY',color:'#8edbc7'},{name:'アクセスカード',sign:'ACCESS CARD',color:'#e2bf76'}],
  [{name:'カードキー',sign:'KEY CARD',color:'#81cfe0'},{name:'制御回路',sign:'CIRCUIT',color:'#b5db94'},{name:'認証キー',sign:'SECURITY KEY',color:'#daa9e6'}],
- [{name:'歯車',sign:'GEAR',color:'#e1a86c'},{name:'操作ハンドル',sign:'HANDLE',color:'#dfc789'},{name:'封印の鍵',sign:'GATE KEY',color:'#df9990'}]
+ [{name:'歯車',sign:'GEAR',color:'#e1a86c'},{name:'操作ハンドル',sign:'HANDLE',color:'#dfc789'},{name:'封印の鍵',sign:'GATE KEY',color:'#df9990'}],
+ [{name:'バスの鍵',sign:'BUS KEY',color:'#7fe0cf'},{name:'駅務室の鍵',sign:'STATION KEY',color:'#ffd88a'},{name:'非常レバー',sign:'LEVER',color:'#ff9a8a'}],
+ [{name:'燃料バルブ',sign:'FUEL VALVE',color:'#ffb27a'},{name:'工場の鍵',sign:'FACTORY KEY',color:'#a8d8d0'},{name:'水門の鍵',sign:'SLUICE KEY',color:'#ffd36a'}]
 ];
 export function createExploration(scene,obstacles,blockers){
  const root=new T.Group();scene.add(root);const owned=[];let enabled=false,checkpoints=[],vehicle=null,vehicleEntry=null,arrivalWall=null;

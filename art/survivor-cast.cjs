@@ -1,5 +1,6 @@
-// Draws the other eight survivors with the tools of survivor-mina.cjs and writes dist/survivor-<name>.png.
-// usage: node art/survivor-cast.cjs            all eight sheets
+// Draws the other fourteen survivors with the tools of survivor-mina.cjs and writes dist/survivor-<name>.png.
+// The six of Machida and Adachi are in survivor-suburbs.cjs.
+// usage: node art/survivor-cast.cjs            all fourteen sheets
 //        node art/survivor-cast.cjs out.png a,b  enlarged preview of some of them
 const fs=require('fs'),path=require('path'),{W,H,INK,SOFT,EYE,EYES,Pic,inPoly,inEllipse,inLimb,any,both,not,lay,line,stamp,add,curl,outline,sheet,png}=require('./survivor-mina.cjs');
 const TAU=Math.PI*2,soft={ink:SOFT,dx:1,dy:1},WHITE='#ffffff';
@@ -54,7 +55,7 @@ function front(C,o){
 function side(C,o){
  const k=makeView(C,'side',o),{p,a}=k,len=8.6+C.tall/2,stride=(C.stride??10)/10;
  const legOf=ph=>{const t=a+ph,th=(.18+.85*Math.sin(t))*stride,kn=(.3+1.45*Math.max(0,Math.cos(t-.25)))*stride,kx=33+Math.sin(th)*len,ky=68+Math.cos(th)*len,sh=th-kn;return{pts:[[33,68],[kx,ky],[kx+Math.sin(sh)*(len-.2),ky+Math.cos(sh)*(len-.2)]],r:-sh*.75-(Math.sin(t)>.7?.25:0)}};
- const L=[legOf(0),legOf(Math.PI)],low=Math.max(...L.map(l=>l.pts[2][1]));k.hy=Math.round(Math.max(-3-C.tall,Math.min(3,84-low)));const {at,P}=k,w=C.legW||[6.4,6,5];
+ const L=[legOf(0),legOf(Math.PI)],low=Math.max(...L.map(l=>l.pts[2][1]));k.hy=Math.round(Math.max(-3-C.tall,Math.min(3-Math.min(0,C.tall),84-low)));const {at,P}=k,w=C.legW||[6.4,6,5];
  const leg=(l,far)=>{const pts=at(l.pts),[fx,fy]=pts[2],c=Math.cos(l.r),s=Math.sin(l.r),rot=q=>q.map(([x,y])=>[fx+x*c-y*s,fy+x*s+y*c]),q=lay(p,inLimb(pts,[w[0]+.6,w[1],w[2]]),far?[C.legs[0],C.legs[0],C.legs[1]]:C.legs);if(C.hem)q.paint((x,y)=>(x-fx)**2+(y-fy)**2<30,C.hem);
   const sh=lay(p,inPoly(rot([[-3,-4],[2.4,-4],[3,-1.4],[7,.4],[7.2,3.6],[-3.6,3.6],[-3.8,-.6]])),far?[C.shoe[0],C.shoe[0],C.shoe[1]]:C.shoe,{dy:1});if(C.toe)sh.paint(inPoly(rot(quad(4,-2,9,5))),C.toe);sh.paint(inPoly(rot(quad(-5,2.2,8,5))),C.sole)};
  const arm=(ph,far)=>{const t=.95*Math.sin(a+ph),ex=36+Math.sin(t-.15)*7,ey=53+Math.cos(t-.15)*7,q=t+1.25;sleeve(k,at([[36,53],[ex,ey],[ex+Math.sin(q)*6,ey+Math.cos(q)*6]]),true,far?[C.top[0],C.top[0],C.top[1]]:C.top)};
@@ -234,8 +235,9 @@ CAST.akari={tall:1,skin:['#f0b89c','#ffe3d1','#fff0e6'],hair:['#6a401e','#a56c34
  wearFront:headset,wearSide:headset,wearBack:headset};
 
 const frames=C=>[front(C,{}),front(C,{bob:1,wind:1}),front(C,{eyes:'shut'}),front(C,{pose:'wave',eyes:'happy',mouth:'smile',step:0}),front(C,{pose:'wave',eyes:'happy',mouth:'smile',step:1,wind:1}),front(C,{pose:'wave',mouth:'smile',step:0}),...[0,1,2,3,4,5].map(step=>front(C,{pose:'run',step,wind:1})),...[0,1,2,3,4,5].map(step=>side(C,{step})),...[0,1,2,3,4,5].map(step=>back(C,{step}))];
-module.exports={CAST,frames};
+module.exports={CAST,frames,kit:{W,INK,SOFT,lay,line,any,both,inPoly,inLimb,quad,torso,hips,skirt,band,strap,dome,domeS,hair,shine,strands,hairShort,SHINE,SHINE_S,FRINGE,FRINGE_S,LINES,LINES_S,LINES_B}};
 if(require.main===module){
+ require('./survivor-suburbs.cjs');
  const [out,names]=process.argv.slice(2);
  if(!out)for(const who of Object.keys(CAST)){const file=path.join(__dirname,'../dist/survivor-'+who+'.png');fs.writeFileSync(file,png(sheet(frames(CAST[who]))));console.log(who,fs.statSync(file).size)}
  else{const Z=3,pick=[0,3,7,13,14,19],list=names.split(','),w=W*Z*pick.length,h=H*Z*list.length,d=Buffer.alloc(w*h*4,Buffer.from([74,69,96,255])),hex=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));

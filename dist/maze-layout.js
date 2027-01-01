@@ -2,7 +2,7 @@
 // neighbourhoods is a four-by-five maze, joined by exactly one locked gate.
 export function makeMaze(stage,variant=0){
  const cols=5,rows=12,size=14,x0=-28,z0=-18;
- let seed=(([7139,15251,29411][stage]||7139)^variant)>>>0;const rand=n=>{seed=(seed*1664525+1013904223)>>>0;return seed%n};
+ let seed=(([7139,15251,29411,41077,52361][stage]||7139)^variant)>>>0;const rand=n=>{seed=(seed*1664525+1013904223)>>>0;return seed%n};
  const cell=(c,r)=>({x:x0+c*size,z:z0-r*size}),edge=(a,b)=>[a,b].sort((x,y)=>x-y).join(':');
  const id=(c,r)=>r*cols+c,links=new Set(),gateCols=Array.from({length:3},()=>rand(5));
  const starts=[2,gateCols[0],gateCols[1]];
@@ -29,5 +29,5 @@ export function makeMaze(stage,variant=0){
  }
  // Sealed boss arena beyond the third gate.
  wall(-35,-191,.7,24);wall(35,-191,.7,24);wall(0,-203,70,.7);
- return{variant,walls,gates,items,passages,cell,gateCols,start:{x:0,z:21},survivor:cell([3,1,4][stage],1),exit:{x:gateCols[2]*size+x0,z:-191},bounds:{minX:-35,maxX:35,minZ:-203,maxZ:23}};
+ return{variant,walls,gates,items,passages,cell,gateCols,start:{x:0,z:21},survivor:cell([3,1,4,0,2][stage],1),exit:{x:gateCols[2]*size+x0,z:-191},bounds:{minX:-35,maxX:35,minZ:-203,maxZ:23}};
 }

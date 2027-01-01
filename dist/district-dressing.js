@@ -1,5 +1,6 @@
 import * as T from './vendor/three.module.js';
 import {mergeGeometries} from './vendor/BufferGeometryUtils.js';
+import {SUBURB_STYLE,machida,adachi} from './district-suburbs.js';
 
 // Visual-only city dressing: skyline, landmarks, signage, rooftops and wires.
 // Nothing here collides; every object is a direct child of the stage root so the
@@ -45,8 +46,17 @@ export const DISTRICT_STYLE={
   shops:[['#e2b878','#7a4526','御茶屋','#5c6b3c'],['#e0a868','#74381f','だんご','#a5382c'],['#dfc08c','#6d4a2c','手焼せんべい','#7a4a2a']],
   shopWeights:[.2,.18,.12,.12,.1,.17,.11,0],wood:true,gables:true,lanterns:true,
   landmarks:[{side:-1,z:-30,r:10},{side:1,z:-52,r:8}],drift:{color:'#c9c6c0',count:620,size:.07,rise:-.55}
- }
+ },
+ ...SUBURB_STYLE
 };
+
+// Dust in the air, or rain: with `streak` every drop is a short line (two points that fall together).
+export function driftMesh({color,size,streak},position){const g=new T.BufferGeometry();
+ if(streak){const pair=new Float32Array(position.length*2);for(let i=0;i<position.length/3;i++)for(let k=0;k<2;k++){pair[i*6+k*3]=position[i*3];pair[i*6+k*3+1]=position[i*3+1]+k*streak;pair[i*6+k*3+2]=position[i*3+2]}
+  g.setAttribute('position',new T.BufferAttribute(pair,3));return new T.LineSegments(g,new T.LineBasicMaterial({color,transparent:true,opacity:.5,depthWrite:false}))}
+ g.setAttribute('position',new T.BufferAttribute(position,3));return new T.Points(g,new T.PointsMaterial({color,size,transparent:true,opacity:.85,depthWrite:false}))}
+// Where particle `i` is at time t; `place` receives x, y, z for every vertex that belongs to it.
+export function driftMove({rise,streak},base,attribute,t,place=(x,y,z)=>[x,y,z]){const n=base.length/3;for(let i=0;i<n;i++){const v=rise*(.6+(i%7)*.12),y=(((base[i*3+1]+t*v)%11)+11)%11,[x,yy,z]=place(base[i*3]+(streak?0:Math.sin(t*.5+i)*.8),y,base[i*3+2]);if(streak){attribute.setXYZ(i*2,x,yy,z);attribute.setXYZ(i*2+1,x,yy+streak,z)}else attribute.setXYZ(i,x,yy,z)}attribute.needsUpdate=true}
 
 function rng(seed){let a=seed>>>0;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296}}
 const hasCanvas=()=>typeof document!=='undefined'&&!!document.createElement;
@@ -254,8 +264,8 @@ export function dressDistrict(root,layout,index,roofs,block){
 
  // 2. Landmarks, street markings and opening-square light, per district.
  const railZ=style.railZ??1e6,animated=[];
- const pools=[],kit={add,solid,glow,rand,pick,style,layout,roofs,flicker,animated,pools,windowColor,block};
- [shibuya,shinjuku,asakusa][index](kit);
+ const pools=[],free=[],kit={add,solid,glow,rand,pick,style,layout,roofs,flicker,animated,pools,windowColor,block,gable,free}; // `free`: meshes that place themselves
+ [shibuya,shinjuku,asakusa,machida,adachi][index](kit);
 
  // 5a. Street-facing facades: shop fronts at street level, window bays above.
  const shopTex=shopAtlas(style),winTex=windowAtlas(style.panes,style.facade),shopParts=[],winParts=[];
@@ -279,7 +289,7 @@ export function dressDistrict(root,layout,index,roofs,block){
   const h=roofs[i]??5,horizontal=o.w>o.d,span=horizontal?o.w:o.d,thick=horizontal?o.d:o.w;if(Math.abs(o.x)>35.5)continue;
   const nearRail=Math.abs(o.z-railZ)<o.d/2+3;
   const clear=o.roofHeight!=null; // The boss lands on these roofs; keep them empty.
-  if(style.gables){gable(add,o.w+1.1,o.d+1.1,1.5+Math.min(1.3,thick*.14),i%2?'#46474d':'#3e3f46',o.x,h+.05,o.z);solid(horizontal?span+1.2:.3,.22,horizontal?.3:span+1.2,'#33343a',o.x,h+1.6+Math.min(1.3,thick*.14),o.z)}
+  if(style.gables){gable(add,o.w+1.1,o.d+1.1,1.5+Math.min(1.3,thick*.14),style.tile?style.tile[i%2]:i%2?'#46474d':'#3e3f46',o.x,h+.05,o.z);solid(horizontal?span+1.2:.3,.22,horizontal?.3:span+1.2,'#33343a',o.x,h+1.6+Math.min(1.3,thick*.14),o.z)}
   if(up&&i%up.every===0&&!nearRail&&!clear&&span>8){const extra=up.min+rand()*(up.max-up.min),uw=(horizontal?span:thick)*.55,ud=(horizontal?thick:span)*.55;solid(uw,extra,ud,pick(style.walls),o.x,h+extra/2,o.z);
    if(up.windows&&winTex){for(const [nx,nz] of [[1,0],[-1,0],[0,1],[0,-1]]){const len=nx?ud:uw,count=Math.max(1,Math.round(len/3.4)),seg=len/count;for(let q=0;q<count;q++)for(let y=0;y+2.4<=extra;y+=2.9){const a=-len/2+seg*(q+.5);tile(winParts,4,Math.floor(rand()*4),seg,Math.min(2.9,extra-y),o.x+(nx?nx*(uw/2+.03):a),h+y+Math.min(2.9,extra-y)/2,o.z+(nz?nz*(ud/2+.03):a),nx?nx*Math.PI/2:(nz>0?0:Math.PI))}}
     if(i%6===0)fire(kit,o.x+(rand()-.5)*uw*.5,h+extra,o.z+(rand()-.5)*ud*.5,1.5+rand())}
@@ -321,15 +331,14 @@ export function dressDistrict(root,layout,index,roofs,block){
  if(points.length){const wires=new T.LineSegments(new T.BufferGeometry().setFromPoints(points),new T.LineBasicMaterial({color:'#15131b'}));wires.name='district-wires';root.add(wires)}
 
  // 8. Drifting embers or falling ash across the whole district.
- let drift=null;if(style.drift){const {count,color,size}=style.drift,pos=new Float32Array(count*3);for(let i=0;i<count;i++){pos[i*3]=(rand()-.5)*70;pos[i*3+1]=rand()*11;pos[i*3+2]=23-rand()*(i%3?110:225)}
-  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(pos,3));drift=new T.Points(g,new T.PointsMaterial({color,size,transparent:true,opacity:.85,depthWrite:false}));drift.name='district-drift';drift.frustumCulled=false;root.add(drift)}
- const base=drift?.geometry.attributes.position.array.slice();
+ let drift=null,base=null;if(style.drift){const {count}=style.drift,pos=new Float32Array(count*3);for(let i=0;i<count;i++){pos[i*3]=(rand()-.5)*70;pos[i*3+1]=rand()*11;pos[i*3+2]=23-rand()*(i%3?110:225)}
+  base=pos.slice();drift=driftMesh(style.drift,pos);drift.name='district-drift';drift.frustumCulled=false;root.add(drift)}
 
  return{
-  exclude:[...flicker,...animated].map(f=>f.m),
+  exclude:[...[...flicker,...animated].map(f=>f.m),...free],
   update(t){
    for(const f of animated){if(f.sway)f.m.rotation.z=Math.sin(t*.8)*.03;else f.m.scale.y=.9+Math.sin(t*7+f.phase)*.1+Math.sin(t*12.7+f.phase*2)*.06}
-   if(drift){const a=drift.geometry.attributes.position,rise=style.drift.rise;for(let i=0;i<a.count;i++){const v=rise*(.6+(i%7)*.12),y=base[i*3+1]+t*v;a.array[i*3+1]=((y%11)+11)%11;a.array[i*3]=base[i*3]+Math.sin(t*.5+i)*.8}a.needsUpdate=true}
+   if(drift)driftMove(style.drift,base,drift.geometry.attributes.position,t);
    for(const [k,f] of flicker.entries()){const n=Math.sin(t*(f.kind==='screen'?23:9)+k*1.7),out=f.kind==='screen'?(Math.sin(t*.9+k)>.96?.25:1):(Math.sin(t*1.3+k*2)>.93?.15:1);(f.color??=f.m.material.color.clone(),f.m.material.color.copy(f.color).multiplyScalar(f.base*out*(.9+.1*n)))}
   }
  };

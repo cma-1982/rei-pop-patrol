@@ -1,8 +1,9 @@
-// Run-wide results across the three districts: totals, rank and best records.
-export const STAGE_COUNT=3,SURVIVORS_PER_STAGE=3,MAX_RESCUED=STAGE_COUNT*SURVIVORS_PER_STAGE;
+// Run-wide results across the five districts: totals, rank and best records.
+export const STAGE_COUNT=5,SURVIVORS_PER_STAGE=3,MAX_RESCUED=STAGE_COUNT*SURVIVORS_PER_STAGE;
 // Rank rewards the mission's purpose: rescuing survivors without falling.
-export const RANKS=[{rank:'S',rescued:9,retries:0},{rank:'A',rescued:7,retries:1},{rank:'B',rescued:5,retries:3}];
-const RANK_ORDER='SABC',STORAGE_KEY='adachi-campaign-best-v1',EASY_KEY='adachi-campaign-best-easy-v1';
+export const RANKS=[{rank:'S',rescued:15,retries:0},{rank:'A',rescued:12,retries:1},{rank:'B',rescued:8,retries:3}];
+// v1 held records of the three-district version; they can't be compared, so they stay where they are, unread.
+const RANK_ORDER='SABC',STORAGE_KEY='adachi-campaign-best-v2',EASY_KEY='adachi-campaign-best-easy-v2';
 
 export function rankFor({rescued,retries}){for(const r of RANKS)if(rescued>=r.rescued&&retries<=r.retries)return r.rank;return 'C'}
 export function formatTime(seconds){const s=Math.max(0,Math.floor(seconds));return `${Math.floor(s/60)}分${String(s%60).padStart(2,'0')}秒`}

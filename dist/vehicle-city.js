@@ -2,11 +2,12 @@ import * as T from './vendor/three.module.js';
 import {createBoxKit} from './box-kit.js';
 import {batchStaticMeshes} from './static-batch.js';
 import {BLOCK,ROAD,TURN_RADIUS} from './vehicle-route.js';
-import {DISTRICT_STYLE,shopAtlas,windowAtlas,signAtlas,screenTexture,poolTexture,fire,burningTower,neonArch,thunderGate,pagoda} from './district-dressing.js';
+import {DISTRICT_STYLE,shopAtlas,windowAtlas,signAtlas,screenTexture,poolTexture,fire,burningTower,neonArch,thunderGate,pagoda,driftMesh,driftMove} from './district-dressing.js';
+import {station,townArch,skyDeck,dawnSky,ghostChimneys,ironBridge,welcomeGate} from './district-suburbs.js';
 
 // Scenery for the drive: the same shop fronts, windows, signs and landmarks as the district on foot,
 // laid out on a street grid with real junctions, plus the obstacles on the road.
-const EXTRA=[{walk:'#525f70',trim:'#5d5670',lamp:'#ffe0a0'},{walk:'#5f524d',trim:'#6b5148',lamp:'#ffb46e'},{walk:'#7a7672',trim:'#3e3f46',lamp:'#ffc983'}];
+const EXTRA=[{walk:'#525f70',trim:'#5d5670',lamp:'#ffe0a0'},{walk:'#5f524d',trim:'#6b5148',lamp:'#ffb46e'},{walk:'#7a7672',trim:'#3e3f46',lamp:'#ffc983'},{walk:'#4e6469',trim:'#3f585c',lamp:'#d2f5e4'},{walk:'#7e6d70',trim:'#6a4c48',lamp:'#ffd9a0'}];
 const hash=(a,b,c=0)=>{const n=Math.sin(a*127.1+b*311.7+c*74.7)*43758.5453;return n-Math.floor(n)};
 
 // The atlases are drawn once per district and kept.
@@ -28,7 +29,7 @@ const tile=(cols,rows,n)=>{const c=n%cols,r=Math.floor(n/cols)%rows;return[c/col
 function car(kit,x,z,ry,color){const at=(...b)=>kit.box(...b);kit.at(x,0,z,ry);at(1.85,.62,4.2,color,0,.68,0);at(1.6,.58,2.1,'#1d242d',0,1.24,.15);at(1.5,.1,1.9,color,0,1.55,.15);for(const a of [-1,1])for(const b of [-1.3,1.3])at(.25,.62,.62,'#15181e',a*.88,.34,b);at(1.5,.12,.08,'#7d3b34',0,.8,2.12)}
 
 export function buildCity(route,index){
- const style=DISTRICT_STYLE[index]||DISTRICT_STYLE[0],extra=EXTRA[index]||EXTRA[0],maps=atlasFor(index,style),kit=createBoxKit(),shops=panels(),windows=panels(),signs=panels(),pools=panels(),wires=[],flicker=[],animated=[],cells=new Map();
+ const style=DISTRICT_STYLE[index]||DISTRICT_STYLE[0],extra=EXTRA[index]||EXTRA[0],maps=atlasFor(index,style),kit=createBoxKit(),shops=panels(),windows=panels(),signs=panels(),pools=panels(),wires=[],flicker=[],animated=[],free=[],cells=new Map();
  const pick=(list,v)=>list[Math.floor(v*list.length)%list.length],weighted=(w,v)=>{for(let k=0;k<w.length;k++)if((v-=w[k])<=0)return k;return 0},lit=v=>{for(const [c,p] of style.windows)if((v-=p)<=0)return c;return style.windows[0][0]};
  const xs=route.nodes.map(n=>n.x),zs=route.nodes.map(n=>n.z);kit.at().box(Math.max(...xs)-Math.min(...xs)+420,.2,Math.max(...zs)-Math.min(...zs)+420,style.ground[0],(Math.max(...xs)+Math.min(...xs))/2,-.1,(Math.max(...zs)+Math.min(...zs))/2);
 
@@ -37,7 +38,7 @@ export function buildCity(route,index){
   const floors=near?(style.gables?1+Math.floor(r(1)*2):index===1?3+Math.floor(r(1)*5):2+Math.floor(r(1)*4)):Math.round((lo+r(1)*(hi-lo)-2.6)/3),h=2.85+floors*3;
   kit.at(cx,0,cz).box(size,h,size,pick(near?style.walls:style.skyline,r(2)),0,h/2,0);
   const faces=[];if(col===0)faces.push(-Math.PI/2);if(col===2)faces.push(Math.PI/2);if(row===0)faces.push(Math.PI);if(row===2)faces.push(0);
-  if(style.gables&&h<15){const along=faces[0]!==undefined&&Math.abs(Math.sin(faces[0]))>.5?Math.PI/2:0;kit.at(cx,0,cz,along);for(const s of [-1,1])kit.box(size+1.5,.3,7.3,r(3)<.5?'#46474d':'#3e3f46',0,h+1.25,s*3.15,{rx:s*.4});kit.box(size+1.6,.35,.6,'#33343a',0,h+2.65,0).box(size-.4,1.5,7,pick(style.walls,r(2)),0,h+.6,0);
+  if(style.gables&&h<15){const along=faces[0]!==undefined&&Math.abs(Math.sin(faces[0]))>.5?Math.PI/2:0;kit.at(cx,0,cz,along);for(const s of [-1,1])kit.box(size+1.5,.3,7.3,style.tile?style.tile[+(r(3)<.5)]:r(3)<.5?'#46474d':'#3e3f46',0,h+1.25,s*3.15,{rx:s*.4});kit.box(size+1.6,.35,.6,'#33343a',0,h+2.65,0).box(size-.4,1.5,7,pick(style.walls,r(2)),0,h+.6,0);
   }else{kit.box(size+.35,.4,size+.35,extra.trim,0,h+.05,0);if(r(4)<.6)kit.box(2.6,1.7,2.2,'#5f6472',(r(5)-.5)*6,h+1,(r(6)-.5)*6);if(r(7)<.4){kit.box(.14,4.5,.14,'#6b6f7b',(r(8)-.5)*8,h+2.4,(r(9)-.5)*8)}
    if(h>26)kit.box(.45,.45,.45,'#ff3b3b',0,h+.6,0,{light:true})}
   faces.forEach((ry,f)=>{const nx=Math.sin(ry),nz=Math.cos(ry),tx=Math.cos(ry),tz=-Math.sin(ry),q=n=>r(n+f*23+20),front=size/2+.04,at=(a,out=0)=>[cx+nx*(front+out)+tx*a,cz+nz*(front+out)+tz*a];
@@ -73,7 +74,7 @@ export function buildCity(route,index){
  for(let s=-50;s<BLOCK*(route.nodes.length-1);s+=5){
   const p=route.pose(s),k=Math.round(s/BLOCK),off=Math.abs(s-k*BLOCK),r=n=>hash(Math.round(s),index+3,n),side=r(2)<.5?-1:1,c=Math.cos(p.h),n=-Math.sin(p.h);if(off<(route.turns[k]?TURN_RADIUS+1:11))continue;
   kit.at(p.x,0,p.z,p.h).box(.17,.025,2.4,paint,0,.015,0);
-  if(style.gables)for(const e of [-1,1])for(let q=0;q<3;q++)kit.box(1.3,.02,1.5,['#7c7a78','#868380','#72716f'][q],e*(3.4+(q%2)*1.4),.012,-2+q*1.6);
+  if(style.lanterns)for(const e of [-1,1])for(let q=0;q<3;q++)kit.box(1.3,.02,1.5,['#7c7a78','#868380','#72716f'][q],e*(3.4+(q%2)*1.4),.012,-2+q*1.6);
   else if(r(9)<.35)kit.box(1.5+r(10)*2,.012,1.2+r(11)*1.5,style.ground[1],(r(12)-.5)*8,.012,0,{ry:r(13)*3});
   if(Math.round(s/5)%3===0){for(const e of [-1,1]){kit.box(.15,4.4,.15,'#2c3641',e*7.1,2.2,0).box(1.5,.1,.12,'#2c3641',e*6.4,4.4,0).box(.7,.1,.3,extra.lamp,e*5.9,4.33,0,{light:true});pools.floor(p.x+c*e*5.6,p.z+n*e*5.6,3,extra.lamp)}
    for(let w=0;w<3;w++){let prev=null;for(let q=0;q<=8;q++){const u=q/8,a=(u-.5)*17,pt=[p.x+c*a+Math.sin(p.h)*w*.4,8.2-w*.3-Math.sin(Math.PI*u)*.9,p.z+n*a+Math.cos(p.h)*w*.4];if(prev)wires.push(...prev,...pt);prev=pt}}}
@@ -97,18 +98,19 @@ export function buildCity(route,index){
  const across=(s,draw,scale)=>{const p=route.pose(s);site(p.x,p.z,p.h,draw,scale)};
  function bigScreen({add,solid,glow}){solid(17,30,12,'#2c2738',0,15,-6);solid(19.2,11.2,.5,'#14131b',0,17,.3);const m=add(new T.PlaneGeometry(18,10.1),basic({map:screenTexture(),fog:false}),0,17,.58);flicker.push({m,screen:true});for(let q=0;q<5;q++)glow(.35,.35,.35,q%2?'#ff3b3b':'#ffd34f',-6+q*3,22.9,.3,0,false);for(const s of [-1,1])glow(.3,24,.3,s<0?'#ff4fa3':'#4fe3ff',s*8.6,13,.2)}
  function viaduct({solid,glow}){solid(76,.9,3.6,'#34323f',0,9.4,0);for(const e of [-1.6,1.6])solid(76,.8,.2,'#4b4857',0,10.1,e);for(const x of [-8.2,8.2])solid(1.3,9,1.3,'#37353f',x,4.5,0);for(const [x,ry,rz] of [[-9,.05,.02],[9.5,-.09,-.05]]){solid(17,3,2.9,'#a9b2b8',x,11.5,0,ry).rotation.z=rz;glow(17.05,.28,2.95,'#3f8f5e',x,10.9,0,ry).rotation.z=rz;for(let q=-3;q<=3;q++)if(rand()<.65)glow(1.4,.8,3,rand()<.5?'#dfe8ff':'#9fb2c4',x+q*2.2,11.95+q*2.2*Math.sin(rz),0,ry)}}
- for(const v of vistas)site(v.x,v.z,v.h,k=>{if(index===0)bigScreen(k);else if(index===1){burningTower(k,-4.8,-4,v.n%2?34:42);burningTower(k,5.4,-8,v.n%2?44:33)}else pagoda(k,0,-3)});
- for(const s of [32,462])across(s,k=>{if(index===0)viaduct(k);else if(index===1)neonArch(k);else thunderGate(k)},index===2?1.5:1); // the gunner's head must clear the big lantern
+ for(const v of vistas)site(v.x,v.z,v.h,k=>{if(index===0)bigScreen(k);else if(index===1){burningTower(k,-4.8,-4,v.n%2?34:42);burningTower(k,5.4,-8,v.n%2?44:33)}else if(index===2)pagoda(k,0,-3);else if(index===3)station(k,0,-1,0);else ghostChimneys(k,0,-4,34)});
+ const street=[[-8.4,0],[8.4,0],[-36,0],[36,0]];if(index===4)site(0,0,0,({add})=>free.push(...dawnSky(add)));
+ for(const s of [32,462])across(s,k=>{if(index===0)viaduct(k);else if(index===1)neonArch(k);else if(index===2)thunderGate(k);else if(index===3){if(s<99)townArch(k);else skyDeck(k,0,street,76,9.4)}else if(s<99)welcomeGate(k);else ironBridge(k,0,street,90,9.6)},index===2?1.5:index>2&&s<99?1.3:1); // the gunner's head must clear the big lantern
  if(index===1)for(const s of [80,135,300,350,520]){const e=hash(s,2)<.5?-1:1;across(s,k=>fire(k,e*8.2,.2,0,1.5))}
- batchStaticMeshes(city,{exclude:[...flicker,...animated].map(f=>f.m)});
+ batchStaticMeshes(city,{exclude:[...[...flicker,...animated].map(f=>f.m),...free]});
 
  // Embers or ash that travel with the truck.
- let drift=null,base=null;const span=64;if(style.drift){const count=360;base=new Float32Array(count*3);for(let i=0;i<count;i++){base[i*3]=hash(i,1)*span;base[i*3+1]=hash(i,2)*11;base[i*3+2]=hash(i,3)*span}const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(base.slice(),3));drift=new T.Points(g,new T.PointsMaterial({color:style.drift.color,size:style.drift.size*1.25,transparent:true,opacity:.85,depthWrite:false}));drift.frustumCulled=false;drift.name='vehicle-drift';city.add(drift)}
+ let drift=null,base=null;const span=64;if(style.drift){const count=360;base=new Float32Array(count*3);for(let i=0;i<count;i++){base[i*3]=hash(i,1)*span;base[i*3+1]=hash(i,2)*11;base[i*3+2]=hash(i,3)*span}drift=driftMesh({...style.drift,size:style.drift.size*1.25},base.slice());drift.frustumCulled=false;drift.name='vehicle-drift';city.add(drift)}
  const wrap=(v,c)=>c-span/2+((((v-c+span/2)%span)+span)%span);
  city.userData.update=(t,at)=>{
   for(const f of animated)if(f.sway)f.m.rotation.z=Math.sin(t*2)*.04;else f.m.scale.y=.9+Math.sin(t*7+f.phase)*.1+Math.sin(t*12.7+f.phase*2)*.06;
   for(const [k,f] of flicker.entries()){f.color??=f.m.material.color.clone();f.m.material.color.copy(f.color).multiplyScalar((Math.sin(t*(f.screen?.9:1.3)+k*2)>.95?.3:1)*(.92+.08*Math.sin(t*(f.screen?23:9)+k)))}
-  if(drift){const a=drift.geometry.attributes.position;for(let i=0;i<a.count;i++)a.setXYZ(i,wrap(base[i*3]+Math.sin(t*.5+i)*.8,at.x),(((base[i*3+1]+t*style.drift.rise*(.6+(i%7)*.12))%11)+11)%11,wrap(base[i*3+2],at.z));a.needsUpdate=true}
+  if(drift)driftMove(style.drift,base,drift.geometry.attributes.position,t,(x,y,z)=>[wrap(x,at.x),y,wrap(z,at.z)]);
  };
  return city;
 }

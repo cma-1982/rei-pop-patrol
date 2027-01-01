@@ -22,7 +22,7 @@ v0.99.0（`9e6ae69`）まで公開済み。それより後の版が公開済み�
 - `dist/index.html` → `dist/game.js` → `dist/mission-game.js`（本体、約130KB）
 - 作戦・敵・ボス・再開地点：`dist/mission-game.js`
 - 通しの成績とランク：`dist/campaign.js`
-- 地区ごとの街並み：`dist/district-dressing.js`
+- 地区ごとの街並み：`dist/district-dressing.js`、`dist/district-suburbs.js`（町田と足立区）
 - 街と探索：`dist/stages.js`、`maze-layout.js`、`exploration.js`、`navigation.js`
 - 描画：`dist/portrait-simple.js`、`arm-overlay.js`、`finger-view.js`、`melee-view.js`、`creatures.js`、`threats.js`
 - 戦闘・車両・音：`dist/guns.js`、`ballistics.js`、`limbs.js`、`knockback.js`、`vehicle-scene.js`、`vehicle-cinematic.js`、`audio.js`、`music.js`、`sound-lab.js`
@@ -39,7 +39,7 @@ v0.99.0（`9e6ae69`）まで公開済み。それより後の版が公開済み�
 
 `node verify-fps.cjs` を中心に、変更箇所に応じて `verify-campaign`、`verify-checkpoint`、`verify-district-dressing`、`verify-portrait-size`、`verify-navigation`、`verify-exploration`、`verify-music`、`verify-enemy-hit`、`verify-knockback`、`verify-vehicle`、`verify-creatures`、`verify-controls`、`verify-rescue-effects`、`verify-difficulty`、`verify-preferences`、`verify-guide`、`verify-hit-direction`、`verify-display`、`verify-story`、`verify-upgrades`、`verify-pixel-survivors` を実行する。
 
-2027-01-01に、古くなっていた4本（`verify-autoplay`・`verify-limbs`・`verify-melee`・`verify-portrait`）を今の実装に合わせ、ローカルでは全本が通る。クラウドでは音声ファイルが必要な `verify-sample-audio`・`verify-music`・`verify-melee` が失敗することがある。`verify-autoplay.cjs` は自動操縦で1ステージを遊ぶ。`node verify-autoplay.cjs 1 713` のように、ステージ（0〜2）と乱数の種を渡せる。操縦は単純なので、負けても不具合とは限らない。
+2027-01-01に、古くなっていた4本（`verify-autoplay`・`verify-limbs`・`verify-melee`・`verify-portrait`）を今の実装に合わせ、ローカルでは全本が通る。クラウドでは音声ファイルが必要な `verify-sample-audio`・`verify-music`・`verify-melee` が失敗することがある。`verify-autoplay.cjs` は自動操縦で1ステージを遊ぶ。`node verify-autoplay.cjs 1 713` のように、ステージ（0〜4）と乱数の種を渡せる。操縦は単純なので、負けても不具合とは限らない。
 
 `verify-fps.cjs` などのテストは `mission-game.js` の import を取り除いて動かすので、新しいモジュールを import したら、各テストのサンドボックスにも登録する。
 
@@ -76,6 +76,7 @@ v0.99.0（`9e6ae69`）まで公開済み。それより後の版が公開済み�
 - **v0.98.0（2027-01-01）**：ミナ（渋谷の1人目）だけを、レイと同じ作風のドット絵にした。残りの8人は3Dのまま。平面であることを隠さず、1枚の絵が常にプレイヤーの方を向く（`dist/pixel-survivors.js`）。絵は `dist/survivor-mina.png`（80×96ドットのコマを6×4、24コマ：待つ・まばたき・手を振る・手前／横／奥への走り）。描くコードは `art/survivor-mina.cjs` で、`node art/survivor-mina.cjs` で作り直せる。走る向きとカメラの位置から絵を選び、左向きは横向きの絵を反転する。どのコマを出すかは、描画の直前（`onBeforeRender`）に決める。画像が読み込めないときは3Dのミナが出る。目的地の光の柱は奥側だけを描き、人物に重ならないようにした（`side:T.BackSide`）。v0.97.0 で、逃げる生存者の手足の動きが `updateSurvivors()` の古い処理に上書きされていた不具合を直した（ほかの8人も本来の走り方になる）。テストは `verify-pixel-survivors.cjs`。
 - **v0.99.0（2027-01-01）**：残りの8人もドット絵にし、生存者9人の作風をそろえた。絵は `dist/survivor-<名前>.png`（1人約10〜14KB、コマの並びはミナと同じ24コマ）。8人を描くコードは `art/survivor-cast.cjs`（部品は `art/survivor-mina.cjs` のものを使う）。`node art/survivor-cast.cjs` で8枚を作り直し、`node art/survivor-cast.cjs 出力.png takumi,haru` で拡大した見本を出せる。背の高さは `tall`、肩幅は `broad`、髪・服・持ち物は人物ごとの関数で決める。タクミの荷物とゲンの提灯は、逃げるときも持ったまま。3Dの生存者（`dist/survivors.js`）は、画像が読み込めないときの代わりとして残した。エンディングの絵の人物は以前のまま。
 - **v0.100.0（2027-01-01）**：強化を得ると、自動で時間が止まり、選択画面が開くようにした（ユーザーの希望）。マウスカーソルが出るので、カードをクリックして選ぶ（1〜3キーでも選べる）。「あとで選ぶ」とFキー、左下の案内はなくした。選ぶまでは、Esc・別ウィンドウへの切り替えでも閉じない。救助の約0.35秒後、次の地区では約1秒後に開く。車両に乗った時点の分は、降りてから開く。撃っている途中の誤クリックを防ぐため、開いてから0.45秒はカードを押せない（`upgradeReady`）。カードには「+15% → +30%」のように、今と選んだ後の値を出す（`upgrades.js` の `step`・`unit`）。通し用のテスト（`verify-fps`）では `chooseUpgrades()` で選んで先へ進む。
+- **v0.101.0（2027-01-01）**：ステージを2つ足して5面にした。4面は町田（`MACHIDA / 神奈川県町田市`。実際は東京都で、看板の「東京都」を消して「神奈川県」と落書きし、レイが訂正する冗談）、最終面は夜明け前の足立区。街の色・店・目印は `dist/district-suburbs.js`（町田は止まった時計の駅ビル・歩道橋・立ち往生したバス・雨、足立は4本の煙突・鉄橋・銭湯・桜・朝焼けの空）。`district-dressing.js` と `vehicle-city.js` がこれを読み込む。雨は `drift.streak`。敵の強さは面の番号ではなく、`STAGES` の `threat`（0・1・2・1.7・2.6）で決まる。`creature` は街に出るクモや鳥、`embers` はボスが体力半分で火を降らせるかどうか。ボスは TERMINAL HULK（バスの胴と時計の頭）と PHANTOM STACK（炉と4本の煙突）で、動きは渋谷のボスと同じ。衣装は `boss-style.js`。生存者は6人増えて15人（メイ・ダイチ・リン・カエデ・テツ・ヒナ）。絵を描くコードは `art/survivor-suburbs.cjs`（`art/survivor-cast.cjs` から読み込む）。画像が読み込めないときの3Dは、既存の服を借りる（`like`）。浅草のあとの放送は、アカリを救えたときだけ続き、救えなければレイが一人で話す。ランクは S＝15人・再出撃なし、A＝12人以上・1回以内、B＝8人以上・3回以内。結末は15・10・5・1・0人で分かれ、絵には実際に救えた人が並ぶ。ベスト記録は3面の版と比べられないので、新しいキー（`adachi-campaign-best-v2`・`-easy-v2`）に分けた。古い記録は消さずに残してある。途中で保存する機能はない。自動操縦（強化10〜13個）では、町田が10回中5勝、足立が5回中4勝。`verify-checkpoint.cjs` は `node verify-checkpoint.cjs 面 前半0/後半1` で分けて動かせる。
 - 確認済みで不具合ではないもの：`rollGun` は判定と選択で別の乱数を引いており、3種の武器はほぼ均等に出る。
 
 ## 次の候補

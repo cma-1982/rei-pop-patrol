@@ -4,7 +4,9 @@ import * as T from './vendor/three.module.js';
 // The sheets are made by art/survivor-mina.cjs and art/survivor-cast.cjs. Each cell keeps an empty margin so that mipmaps don't mix frames.
 export const SHEET={cell:[80,96],cols:6,rows:4,feet:90.6,metres:2.05/92};
 export const FRAMES={wait:[0,1],blink:2,wave:[3,4],smile:5,front:6,side:12,back:18,run:6};
-const CAST=['mina','takumi','haru','yuji','sachi','ren','gen','nagi','akari'],loaded=new Map();
+// Same order as PEOPLE in story.js and LOOKS in survivors.js.
+export const CAST=['mina','takumi','haru','yuji','sachi','ren','gen','nagi','akari','mei','daichi','rin','kaede','tetsu','hina'];
+const loaded=new Map();
 
 if(typeof Image!=='undefined')for(const who of CAST){
  const image=new Image();image.onload=()=>{const map=new T.Texture(image);map.colorSpace=T.SRGBColorSpace;map.magFilter=T.NearestFilter;map.minFilter=T.LinearMipmapLinearFilter;map.needsUpdate=true;loaded.set(who,map)};

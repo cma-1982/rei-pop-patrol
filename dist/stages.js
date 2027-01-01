@@ -4,11 +4,15 @@ import {createNavigator} from './navigation.js';
 import {createStreetProps} from './street-props.js';
 import {dressDistrict,DISTRICT_STYLE} from './district-dressing.js';
 import * as T from './vendor/three.module.js';
-const layouts=[0,1,2].map(makeMaze);
+const layouts=[0,1,2,3,4].map(i=>makeMaze(i));
+// `threat` scales enemy health and damage; it grows slowly at the end so that the last districts test stamina, not luck.
+// `creature`: small spiders or birds that hunt in the streets. `embers`: the boss calls down fire below half health.
 export const STAGES=[
- {name:'SHIBUYA / 渋谷区',motif:'崩れた繁華街の迷路',color:'#b56772',fog:'#292439',boss:'CROSSING COLOSSUS',bossHp:32,speed:1,interval:12},
- {name:'SHINJUKU / 新宿区',motif:'炎上する高層街の路地',color:'#658da6',fog:'#192b38',boss:'TOWER WEAVER',bossType:'spider',bossHp:48,speed:1.14,interval:10},
- {name:'ASAKUSA / 台東区',motif:'灰に沈む門前町の迷路',color:'#c77947',fog:'#32232a',boss:'ASH RAPTOR',bossType:'bird',bossHp:68,speed:1.28,interval:8}
+ {name:'SHIBUYA / 渋谷区',motif:'崩れた繁華街の迷路',color:'#b56772',fog:'#292439',boss:'CROSSING COLOSSUS',bossHp:32,speed:1,interval:12,threat:0},
+ {name:'SHINJUKU / 新宿区',motif:'炎上する高層街の路地',color:'#658da6',fog:'#192b38',boss:'TOWER WEAVER',bossType:'spider',bossHp:48,speed:1.14,interval:10,threat:1,creature:['spider']},
+ {name:'ASAKUSA / 台東区',motif:'灰に沈む門前町の迷路',color:'#c77947',fog:'#32232a',boss:'ASH RAPTOR',bossType:'bird',bossHp:68,speed:1.28,interval:8,threat:2,creature:['bird']},
+ {name:'MACHIDA / 神奈川県町田市',motif:'雨に沈む駅前の迷路',color:'#4fa39c',fog:'#1d353c',boss:'TERMINAL HULK',bossHp:60,speed:1.29,interval:8,threat:1.7,creature:['bird']},
+ {name:'ADACHI / 足立区',motif:'夜明け前の下町の迷路',color:'#d98a6a',fog:'#93656a',boss:'PHANTOM STACK',bossHp:92,speed:1.34,interval:7.5,threat:2.6,creature:['spider','bird'],embers:true}
 ].map((stage,i)=>({...stage,radio:[layouts[i].survivor.x,layouts[i].survivor.z],survivors:[[layouts[i].survivor.x,layouts[i].survivor.z]],exit:[layouts[i].exit.x,layouts[i].exit.z]}));
 export function createStageScenery(scene,obstacles=[],blockers=[]){
  const root=new T.Group();scene.add(root);const streetProps=createStreetProps(scene);let layout,dressing=null;const collisionObstacles=[],collisionMeshes=[],flames=[],manholes=[],decorations=[],bossRoofs=[];
@@ -29,14 +33,14 @@ export function createStageScenery(scene,obstacles=[],blockers=[]){
   if(!usable(layout)){if(variant===null)layout=makeMaze(index,Math.floor(Math.random()*4294967295));for(const wall of layout.walls){if(wall.w>wall.d)wall.d=Math.min(wall.d,6.4);else wall.w=Math.min(wall.w,6.4)}}const cfg=STAGES[index];cfg.radio=[layout.survivor.x,layout.survivor.z];cfg.survivors=[[layout.survivor.x,layout.survivor.z]];cfg.exit=[layout.exit.x,layout.exit.z];const look=DISTRICT_STYLE[index];scene.background.set(look?.fog??cfg.fog);scene.fog.color.set(look?.fog??cfg.fog);scene.fog.near=look?.fogNear??22;scene.fog.far=look?.fogFar??75;const roofs=[];
   mesh(72,.2,216,look?.ground[0]??'#435966',0,-.12,-95);mesh(70,.025,214,look?.ground[1]??'#344a54',0,.005,-95);
   if(look)for(const l of scene.children){if(l.name==='world-ground')l.material.color.set(look.apron);if(l.isHemisphereLight){l.color.set(look.light[0]);l.groundColor.set(look.light[1])}else if(l.isDirectionalLight)l.color.set(look.light[2])}
-  if(index<2){
+  if(STAGES[index].bossType!=='bird'){ // roofs that a heavy boss jumps from
    for(const side of [-1,1]){
     const x=layout.exit.x+side*8;
     if(Math.abs(x)>30)continue;
-    layout.walls.push({x,z:layout.exit.z-1.5,w:6,d:5.8,roofHeight:index===0?4.45:4.9});
+    layout.walls.push({x,z:layout.exit.z-1.5,w:6,d:5.8,roofHeight:index===1?4.9:4.45});
    }
   }
-  const names=index===0?['ARCADE','RECORDS','NIGHT MART','SHIBUYA']:index===1?['WEST EXIT','CINEMA','HOTEL','TOWER 02']:['ASAKUSA','TEA','RAMEN','MARKET'];
+  const names=index===0?['ARCADE','RECORDS','NIGHT MART','SHIBUYA']:[['WEST EXIT','CINEMA','HOTEL','TOWER 02'],['ASAKUSA','TEA','RAMEN','MARKET'],['BUS STOP','RECORDS','VINTAGE','MACHIDA'],['SENTO','FACTORY','SENJU','RIVERSIDE']][index-1];
   for(const [i,o] of layout.walls.entries()){
    const h=o.roofHeight??4.2+(i+index)%3*1.15;roofs[i]=h;
    const obstacle=solid(o.w,h,o.d,look?look.walls[i%look.walls.length]:index===2?'#554449':index===1?'#354550':'#403e48',o.x,o.z);
